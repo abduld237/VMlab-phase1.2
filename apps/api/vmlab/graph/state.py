@@ -40,6 +40,10 @@ class AnalysisState(TypedDict, total=False):
     # read by the specialists and the reconcile stage; never written by a node,
     # so it needs no reducer.
     priorities: dict[str, int]
+    # This workspace's approved feedback, keyed by perspective value, each a
+    # short line ready for the prompt. Read once before the graph starts; empty
+    # for a workspace with none, which leaves the prompts exactly as before.
+    guidance: dict[str, list[str]]
 
     # --- stage outputs -----------------------------------------------------
     evidence: VisualEvidence

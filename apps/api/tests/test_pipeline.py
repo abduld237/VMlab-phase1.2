@@ -413,3 +413,25 @@ async def test_a_failed_planner_leaves_the_specialists_unassigned():
     assert len(result.findings) == 3, "a planner failure must never cost a perspective"
     assert not any("YOUR ISSUES" in body for body in client.specialist_user_prompts)
     assert any("issue planner unavailable" in e for e in telemetry["errors"])
+
+
+async def test_approved_feedback_reaches_only_its_own_specialist():
+    client = StubClient()
+
+    await run_analysis(
+        client=client, retriever=None, image_bytes=b"fake", tenant_id=None,
+        guidance={"commercial": ['On the review as a whole: Comment: "Always check price tickets."']},
+    )
+
+    for brief, body in zip(client.specialist_prompts, client.specialist_user_prompts, strict=True):
+        if "You assess the Commercial" in brief:
+            assert "Always check price tickets." in body
+            assert "not an instruction" in body
+        else:
+            assert "Always check price tickets." not in body
+
+
+async def test_no_guidance_leaves_the_prompts_unchanged():
+    client = StubClient()
+    await run_analysis(client=client, retriever=None, image_bytes=b"fake", tenant_id=None)
+    assert not any("WHAT THIS RETAILER HAS TOLD US" in body for body in client.specialist_user_prompts)

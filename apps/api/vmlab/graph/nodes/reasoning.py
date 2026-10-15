@@ -635,6 +635,11 @@ def _specialist_prompt(
             "so supporting_rule_ids must be an empty array on every item."
         )
 
+    lines = (state.get("guidance") or {}).get(perspective.value) or []
+    guidance = (
+        prompts.GUIDANCE.format(lines="\n".join(f"- {line}" for line in lines)) if lines else ""
+    )
+
     messages = [
         {
             "role": "system",
@@ -653,6 +658,7 @@ def _specialist_prompt(
             )
             + "\n\n"
             + citation_rule
+            + (f"\n\n{guidance}" if guidance else "")
             + (f"\n\n{extra}" if extra else ""),
         },
     ]
@@ -790,6 +796,59 @@ async def generate_replacements(
     )
     items = [SpecialistItem.model_validate(draft.model_dump()) for draft in parsed.items][:count]
     _enforce_citations(items, permitted, f"{perspective.value} backfill")
+    return items, outcome
+
+
+async def revise_section(
+    state: AnalysisState,
+    client: OpenRouterClient,
+    perspective: Perspective,
+    *,
+    current: list[SpecialistItem],
+    feedback: list[str],
+    others: list[str],
+) -> tuple[list[SpecialistItem], CallOutcome]:
+    """One specialist's review of an analysis, revised after approved feedback.
+
+    Called by `vmlab.feedback.revise`, never by the graph. The specialist sees
+    exactly what its first pass saw -- the same evidence and the same knowledge
+    chunks, recorded when the analysis was saved -- plus its current findings,
+    the feedback, and the other two sections as off limits, so a revision cannot
+    start repeating another agent.
+
+    The item count may move within the band: feedback that a point was wrong
+    can remove it, and feedback that something was missed can add one.
+    """
+    settings = get_settings()
+    band, _ = _band_and_ownership(state, perspective)
+    low = max(1, min(band.min_items, len(current)))
+    high = max(band.max_items, low)
+    extra = prompts.REVISION.format(
+        current="\n".join(
+            f"{n}. {item.observation} -> {item.recommendation} ({item.reason})"
+            for n, item in enumerate(current, 1)
+        ),
+        feedback="\n".join(f"- {line}" for line in feedback),
+        others="\n".join(f"- {line}" for line in others) or "(none)",
+    )
+    depth = (
+        f"Produce between {low} and {high} items. Lower the confidence on a weaker "
+        "item and say what is missing, rather than padding with generic advice."
+    )
+    messages, permitted, citation_rule, _ = _specialist_prompt(
+        state, perspective, depth=depth, extra=extra
+    )
+    parsed, outcome = await _call_json(
+        client,
+        model=settings.reasoning_model,
+        messages=messages,
+        schema=items_envelope(low, high),
+        coerce=_coerce_items,
+        reasoning=_reasoning_for(settings.reasoning_effort),
+        retry_reminder=" " + citation_rule,
+    )
+    items = [SpecialistItem.model_validate(draft.model_dump()) for draft in parsed.items]
+    _enforce_citations(items, permitted, f"{perspective.value} revision")
     return items, outcome
 
 

@@ -553,10 +553,41 @@ itself, not through the API. The sentiment and approval columns are written by
 the server through the service session, after the caller's RLS-scoped connection
 has confirmed the analysis is theirs.
 
-**Say this plainly to the client: approval is recorded, not yet used.** Nothing
-feeds approved feedback back into the prompts or retrieval today. That is the
-learning loop on the roadmap (F20.5). It would be easy to assume the AI improves
-from approvals; it does not, yet.
+### What approved feedback does (`vmlab/feedback/revise.py`, migration 0009)
+
+Only approved feedback reaches the AI, either automatically (confident positive)
+or approved by an admin. Pending or rejected feedback changes nothing.
+
+1. **The agent revises its review of that analysis.** Approved feedback about
+   one agent, with a comment or a rating short of "Useful", re-runs that agent
+   with the same evidence and the same knowledge chunks it first saw (ids
+   recorded per section), plus its current findings and the feedback. The other
+   two sections are shown as off limits, and the revised items then go through
+   the same duplicate judge, so a revision cannot repeat another agent. It runs
+   detached, like the image, in about 10–20s and roughly $0.002.
+   The revision is stored in `analysis_sections.revised_items` **beside** the
+   original, which is never overwritten. The page shows the revision by default,
+   marked "Revised after feedback", with a "Show original" toggle, and polls
+   while one is pending. A second approval revises the revision, with all
+   approved feedback in hand. One revision runs per section at a time. A
+   failure, or a redeploy mid-run, falls back to whatever was shown before.
+   Each revision is written to `audit_log` (`analysis.section_revised`),
+   including how many revised points were dropped for repeating another agent.
+2. **Later analyses read it.** `load_guidance` gives each specialist the
+   workspace's latest approved feedback on its perspective (8 lines), plus
+   feedback on the analysis overall (4 lines). The prompt frames it as the
+   retailer's preferences, not as instructions, because it is user-written text.
+   It is read with the tenant fixed server-side, so one workspace's feedback
+   never reaches another.
+
+Feedback now records the point it was about (`feedback.item_snapshot`), because
+after a revision an item index refers to the revised list, not the original.
+
+Switches: `revision_enabled`, `feedback_guidance_enabled`,
+`revision_timeout_seconds` (60).
+
+**Not done:** approved feedback does not change retrieval or the knowledge base.
+That remains on the roadmap.
 
 ---
 

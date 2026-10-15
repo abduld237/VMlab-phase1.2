@@ -18,6 +18,7 @@ import {
   PERSPECTIVE_LABELS,
   submitFeedback,
   type Analysis,
+  type AnalysisSection,
   type Perspective,
   type PrioritisedAction,
   type SpecialistItem,
@@ -79,9 +80,11 @@ const TEXTAREA =
 function FeedbackButtons({
   analysisId,
   target,
+  onSent,
 }: {
   analysisId: string;
   target: { perspective?: Perspective; item_index?: number; action_rank?: number };
+  onSent?: () => void;
 }) {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [comment, setComment] = useState("");
@@ -100,6 +103,7 @@ function FeedbackButtons({
         ...target,
       });
       setSent(true);
+      onSent?.();
     } catch {
       setFailed(true);
     } finally {
@@ -168,9 +172,11 @@ function FeedbackButtons({
 function AgentFeedback({
   analysisId,
   perspective,
+  onSent,
 }: {
   analysisId: string;
   perspective: Perspective;
+  onSent?: () => void;
 }) {
   const [comment, setComment] = useState("");
   const [sent, setSent] = useState(false);
@@ -185,6 +191,7 @@ function AgentFeedback({
     try {
       await submitFeedback(analysisId, { perspective, correction: text });
       setSent(true);
+      onSent?.();
     } catch {
       setFailed(true);
     } finally {
@@ -239,11 +246,16 @@ function Item({
   analysisId,
   perspective,
   index,
+  readOnly,
+  onSent,
 }: {
   item: SpecialistItem;
   analysisId: string;
   perspective: Perspective;
   index: number;
+  /** The original of a revised review: shown for reference, not rated. */
+  readOnly?: boolean;
+  onSent?: () => void;
 }) {
   return (
     <li className="border-t border-slate-200 py-4 first:border-t-0 first:pt-0">
@@ -272,11 +284,116 @@ function Item({
         )}
       </div>
 
-      <FeedbackButtons
-        analysisId={analysisId}
-        target={{ perspective, item_index: index }}
-      />
+      {!readOnly && (
+        <FeedbackButtons
+          analysisId={analysisId}
+          target={{ perspective, item_index: index }}
+          onSent={onSent}
+        />
+      )}
     </li>
+  );
+}
+
+function revisedOn(iso: string | null): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString(undefined, {
+    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+  });
+}
+
+/**
+ * One agent's review. Once approved feedback has made the agent revise it, the
+ * revision is shown by default and the original stays one click away: what the
+ * AI first said is part of the record, and a reader should be able to see what
+ * the feedback changed.
+ */
+function SectionCard({
+  section,
+  analysisId,
+  weight,
+  onSent,
+}: {
+  section: AnalysisSection;
+  analysisId: string;
+  weight?: number;
+  onSent?: () => void;
+}) {
+  const perspective = section.perspective;
+  const [showOriginal, setShowOriginal] = useState(false);
+  const revised = section.revised_items;
+  const hasRevision = !!revised && revised.length > 0;
+  const viewingOriginal = !hasRevision || showOriginal;
+  const items = viewingOriginal ? section.items : revised!;
+
+  return (
+    <article className={`rounded-lg border p-4 ${ACCENT[perspective]}`}>
+      <h3 className="flex items-center gap-2 font-semibold text-slate-900">
+        <span className={`h-2.5 w-2.5 rounded-full ${DOT[perspective]}`} />
+        {PERSPECTIVE_LABELS[perspective]}
+        {weight !== undefined && (
+          // The mix is what decided how long this section is and which
+          // contested points it kept, so a reader comparing two reviews of the
+          // same display needs it on the page.
+          <span className="ml-auto shrink-0 text-xs font-normal text-slate-500">
+            {weight}% priority
+          </span>
+        )}
+      </h3>
+
+      {hasRevision && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <span
+            className={`rounded-full px-2 py-0.5 font-medium ${
+              viewingOriginal ? "bg-slate-200 text-slate-700" : "bg-emerald-100 text-emerald-800"
+            }`}
+          >
+            {viewingOriginal
+              ? "Original review"
+              : `Revised after feedback${section.revised_at ? ` · ${revisedOn(section.revised_at)}` : ""}`}
+          </span>
+          <button
+            onClick={() => setShowOriginal((value) => !value)}
+            className="font-medium text-slate-700 underline hover:text-slate-900"
+          >
+            {viewingOriginal ? "Show revised" : "Show original"}
+          </button>
+        </div>
+      )}
+
+      {section.revision_status === "pending" && (
+        <p className="mt-2 flex items-center gap-2 text-xs text-slate-600" aria-live="polite">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-slate-500" />
+          Updating this review with the feedback…
+        </p>
+      )}
+      {section.revision_status === "failed" && !hasRevision && (
+        <p className="mt-2 text-xs text-slate-500">
+          This review could not be updated with the feedback, so the original is shown.
+        </p>
+      )}
+
+      <ul className="mt-3">
+        {items.map((item, index) => (
+          <Item
+            key={`${viewingOriginal ? "o" : "r"}-${index}`}
+            item={item}
+            index={index}
+            perspective={perspective}
+            analysisId={analysisId}
+            readOnly={hasRevision && viewingOriginal}
+            onSent={onSent}
+          />
+        ))}
+      </ul>
+      {hasRevision && viewingOriginal ? (
+        <p className="mt-4 border-t border-slate-200 pt-3 text-xs text-slate-500">
+          This is the review as first written. Feedback goes on the revised version.
+        </p>
+      ) : (
+        <AgentFeedback analysisId={analysisId} perspective={perspective} onSent={onSent} />
+      )}
+    </article>
   );
 }
 
@@ -325,10 +442,13 @@ function ActionCard({
 export default function Results({
   analysis,
   afterActions,
+  onFeedbackSent,
 }: {
   analysis: Analysis;
   /** Shown straight after the top three actions — the before/after picture of them. */
   afterActions?: ReactNode;
+  /** Called after any feedback is recorded, so the page can watch for a revision. */
+  onFeedbackSent?: () => void;
 }) {
   const ordered: Perspective[] = ["creative_vm", "retail_psychology", "commercial"];
   // Empty for analyses run before the sliders existed. Showing nothing is the
@@ -380,35 +500,13 @@ export default function Results({
             const section = analysis.sections.find((s) => s.perspective === perspective);
             if (!section) return null;
             return (
-              <article
+              <SectionCard
                 key={perspective}
-                className={`rounded-lg border p-4 ${ACCENT[perspective]}`}
-              >
-                <h3 className="flex items-center gap-2 font-semibold text-slate-900">
-                  <span className={`h-2.5 w-2.5 rounded-full ${DOT[perspective]}`} />
-                  {PERSPECTIVE_LABELS[perspective]}
-                  {weights[perspective] !== undefined && (
-                    // The mix is what decided how long this section is and
-                    // which contested points it kept, so a reader comparing two
-                    // reviews of the same display needs it on the page.
-                    <span className="ml-auto shrink-0 text-xs font-normal text-slate-500">
-                      {weights[perspective]}% priority
-                    </span>
-                  )}
-                </h3>
-                <ul className="mt-3">
-                  {section.items.map((item, index) => (
-                    <Item
-                      key={index}
-                      item={item}
-                      index={index}
-                      perspective={perspective}
-                      analysisId={analysis.id}
-                    />
-                  ))}
-                </ul>
-                <AgentFeedback analysisId={analysis.id} perspective={perspective} />
-              </article>
+                section={section}
+                analysisId={analysis.id}
+                weight={weights[perspective]}
+                onSent={onFeedbackSent}
+              />
             );
           })}
         </div>

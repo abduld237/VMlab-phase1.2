@@ -35,6 +35,12 @@ const GIVE_UP_MS = 180_000;
 // abandons it after 90s. Polling for it gets its own allowance, counted from the
 // moment the review completed, so a slow picture never cuts the review short.
 const IMAGE_GIVE_UP_MS = 150_000;
+// A revision after approved feedback takes 10-20s, and the server abandons one
+// after two minutes. Counted from when the page first saw it pending.
+const REVISION_GIVE_UP_MS = 150_000;
+// Feedback is classified before the API answers, so by the time the page asks
+// again a revision, if one was started, already shows as pending.
+const AFTER_FEEDBACK_MS = 500;
 
 export default function AnalysisPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -43,6 +49,8 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
   const [imageGaveUp, setImageGaveUp] = useState(false);
   const startedAt = useRef(Date.now());
   const completedAt = useRef<number | null>(null);
+  const revisingSince = useRef<number | null>(null);
+  const refresh = useRef<() => void>(() => {});
 
   useEffect(() => {
     let cancelled = false;
@@ -56,14 +64,21 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
 
         if (next.status === "failed") return;
         if (next.status === "complete") {
-          // The review is done; keep polling only while its picture is coming.
-          if (next.image_status !== "pending") return;
-          completedAt.current ??= Date.now();
-          if (Date.now() - completedAt.current > IMAGE_GIVE_UP_MS) {
-            setImageGaveUp(true);
-            return;
+          // The review is done; keep polling only while its picture is coming
+          // or an agent is revising its review after approved feedback.
+          let waiting = false;
+          if (next.image_status === "pending") {
+            completedAt.current ??= Date.now();
+            if (Date.now() - completedAt.current > IMAGE_GIVE_UP_MS) setImageGaveUp(true);
+            else waiting = true;
           }
-          timer = setTimeout(poll, POLL_MS);
+          if (next.sections.some((s) => s.revision_status === "pending")) {
+            revisingSince.current ??= Date.now();
+            if (Date.now() - revisingSince.current <= REVISION_GIVE_UP_MS) waiting = true;
+          } else {
+            revisingSince.current = null;
+          }
+          if (waiting) timer = setTimeout(poll, POLL_MS);
           return;
         }
 
@@ -81,6 +96,11 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
         );
       }
     }
+
+    refresh.current = () => {
+      clearTimeout(timer);
+      timer = setTimeout(poll, AFTER_FEEDBACK_MS);
+    };
 
     poll();
     return () => {
@@ -180,6 +200,7 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
       <Results
         analysis={analysis}
         afterActions={<BeforeAfter analysis={analysis} gaveUp={imageGaveUp} />}
+        onFeedbackSent={() => refresh.current()}
       />
 
       {totalMs != null && (

@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from vmlab import storage as storage_module
 from vmlab.api.deps import CurrentUser, current_user, db, not_found
 from vmlab.config import get_settings
-from vmlab.feedback import sentiment
+from vmlab.feedback import revise, sentiment
 from vmlab.graph.nodes import visualise
 from vmlab.graph.nodes.validate import ImageRejected, validate_and_normalise
 from vmlab.graph.pipeline import run_analysis
@@ -231,6 +231,12 @@ async def create_analysis(
         await _enforce_daily_limit(cursor)
         brand = await _brand_context(connection, user)
 
+    guidance = (
+        await revise.load_guidance(user.tenant_id)
+        if get_settings().feedback_guidance_enabled
+        else {}
+    )
+
     weights = body.priorities.as_dict()
 
     # Written on its own connection so it is committed before this handler
@@ -272,6 +278,7 @@ async def create_analysis(
             quality_flags=quality_flags,
             brand=brand,
             priorities=weights,
+            guidance=guidance,
         )
     )
     _RUNNING.add(task)
@@ -333,6 +340,7 @@ async def _execute_analysis(
     quality_flags: list[str],
     brand: dict | None,
     priorities: dict[str, int],
+    guidance: dict[str, list[str]] | None = None,
 ) -> None:
     """Run the graph outside the request and record the outcome either way.
 
@@ -367,6 +375,7 @@ async def _execute_analysis(
                 hero_product=hero_product,
                 brand_context=brand,
                 priorities=priorities,
+                guidance=guidance,
                 on_stage=report,
             )
     except Exception as exc:  # noqa: BLE001 - the row must record the failure
@@ -662,9 +671,24 @@ async def get_analysis(
         if analysis is None:
             raise not_found()
 
+        # And for revisions: one cut off by a redeploy falls back to whatever
+        # was on screen before it started.
         await cursor.execute(
             """
-            select perspective::text as perspective, items, evidence_refs
+            update public.analysis_sections
+            set revision_status = case when revised_items is null then 'failed' else 'complete' end,
+                revision_error = 'The revision stopped before completing.'
+            where analysis_id = %s
+              and revision_status = 'pending'
+              and revision_requested_at < now() - make_interval(secs => %s)
+            """,
+            (analysis_id, get_settings().revision_timeout_seconds * 2 + 60),
+        )
+
+        await cursor.execute(
+            """
+            select perspective::text as perspective, items, evidence_refs,
+                   revised_items, revision_status, revised_at
             from public.analysis_sections
             where analysis_id = %s
             order by perspective
@@ -736,6 +760,33 @@ def feedback_classifier():
     return _classify_feedback
 
 
+async def _start_revision(analysis_id: str, tenant_id: str, perspective: str) -> None:
+    """Mark the section as being revised, then revise it detached from the request.
+
+    The person who approved the feedback should not wait ten seconds for an
+    answer; the analysis page polls while a section shows as pending, and swaps
+    the revision in when it lands.
+    """
+    if not get_settings().revision_enabled:
+        return
+    try:
+        if not await revise.mark_pending(analysis_id, tenant_id, perspective):
+            return
+    except Exception:  # noqa: BLE001 - the feedback is saved; the revision is extra
+        logger.warning("could not start a revision", exc_info=True)
+        return
+    task = asyncio.create_task(
+        revise.revise(analysis_id=analysis_id, tenant_id=tenant_id, perspective=perspective)
+    )
+    _RUNNING.add(task)
+    task.add_done_callback(_RUNNING.discard)
+
+
+def section_reviser():
+    """The revision starter as a dependency, so tests can replace it."""
+    return _start_revision
+
+
 @router.post("/analyses/{analysis_id}/feedback", status_code=status.HTTP_201_CREATED)
 async def submit_feedback(
     analysis_id: uuid.UUID,
@@ -743,6 +794,7 @@ async def submit_feedback(
     user: CurrentUser = Depends(current_user),
     connection: AsyncConnection = Depends(db),
     classify=Depends(feedback_classifier),
+    start_revision=Depends(section_reviser),
 ) -> dict:
     """Record feedback (FR-12), classify its sentiment, and decide on approval.
 
@@ -768,26 +820,46 @@ async def submit_feedback(
         if await cursor.fetchone() is None:
             raise not_found()
 
+        # Freeze the point being rated as the person saw it: once a section
+        # has been revised, its item indexes refer to the revised list.
+        item_snapshot = None
+        if body.perspective is not None and body.item_index is not None:
+            await cursor.execute(
+                """
+                select coalesce(
+                    case when revision_status = 'complete' then revised_items end, items
+                ) -> %s ->> 'recommendation' as recommendation
+                from public.analysis_sections
+                where analysis_id = %s and perspective = %s
+                """,
+                (body.item_index, analysis_id, body.perspective),
+            )
+            row = await cursor.fetchone()
+            item_snapshot = row["recommendation"] if row else None
+
     async with service_session() as own:
         async with own.cursor(row_factory=dict_row) as cursor:
             await cursor.execute(
                 """
                 insert into public.feedback
                     (tenant_id, analysis_id, perspective, item_index, action_rank,
-                     verdict, correction, submitted_by)
-                values (%s,%s,%s,%s,%s,%s,%s,%s)
+                     verdict, correction, submitted_by, item_snapshot)
+                values (%s,%s,%s,%s,%s,%s,%s,%s,%s)
                 returning id
                 """,
                 (
                     user.tenant_id, analysis_id, body.perspective, body.item_index,
                     body.action_rank, body.verdict, body.correction, user.user_id,
+                    item_snapshot,
                 ),
             )
             feedback_id = str((await cursor.fetchone())["id"])
 
     outcome = await classify(body.verdict, body.correction)
+    approved = False
     if outcome is not None:
         result = outcome.result
+        approved = sentiment.decide(result) == "approved"
         async with service_session() as own:
             await own.execute(
                 """
@@ -803,6 +875,8 @@ async def submit_feedback(
             )
 
     await _audit(connection, user, "feedback.submitted", "analysis", str(analysis_id))
+    if approved and revise.triggers_revision(body.perspective, body.verdict, body.correction):
+        await start_revision(str(analysis_id), user.tenant_id, body.perspective)
     return {"feedback_id": feedback_id}
 
 
@@ -827,8 +901,9 @@ async def list_feedback(
                    f.correction, f.sentiment, f.sentiment_confidence, f.sentiment_reason,
                    f.approval_status, f.created_at, f.reviewed_at,
                    p.display_name as submitted_by_name,
-                   case when f.item_index is not null
-                        then s.items -> f.item_index ->> 'recommendation' end as item_text,
+                   coalesce(f.item_snapshot,
+                            case when f.item_index is not null
+                                 then s.items -> f.item_index ->> 'recommendation' end) as item_text,
                    aa.action as action_text
             from public.feedback f
             left join public.analysis_sections s
@@ -858,6 +933,7 @@ async def review_feedback(
     body: ReviewRequest,
     user: CurrentUser = Depends(current_user),
     connection: AsyncConnection = Depends(db),
+    start_revision=Depends(section_reviser),
 ) -> dict:
     """Approve or reject one piece of feedback (workspace admins only).
 
@@ -873,7 +949,8 @@ async def review_feedback(
             update public.feedback
             set approval_status = %s, reviewed_by = %s, reviewed_at = now()
             where id = %s
-            returning id
+            returning id, analysis_id, perspective::text as perspective,
+                      verdict::text as verdict, correction
             """,
             (body.decision, user.user_id, feedback_id),
         )
@@ -888,6 +965,10 @@ async def review_feedback(
             raise not_found()
 
     await _audit(connection, user, f"feedback.{body.decision}", "feedback", str(feedback_id))
+    if body.decision == "approved" and revise.triggers_revision(
+        updated["perspective"], updated["verdict"], updated["correction"]
+    ):
+        await start_revision(str(updated["analysis_id"]), user.tenant_id, updated["perspective"])
     return {"id": str(feedback_id), "approval_status": body.decision}
 
 

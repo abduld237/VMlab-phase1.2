@@ -88,8 +88,13 @@ export const BALANCED_PRIORITIES: Priorities = {
 
 export type AnalysisSection = {
   perspective: Perspective;
+  /** What the agent first said. Never overwritten. */
   items: SpecialistItem[];
   evidence_refs: unknown[];
+  /** The agent's review revised after approved feedback; null until one exists. */
+  revised_items: SpecialistItem[] | null;
+  revision_status: "none" | "pending" | "complete" | "failed";
+  revised_at: string | null;
 };
 
 export type PrioritisedAction = {

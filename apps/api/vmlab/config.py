@@ -247,6 +247,15 @@ class Settings(BaseSettings):
     # trades a little worst-case latency for that.
     planner_timeout_seconds: float = 15.0
 
+    # --- Approved feedback --------------------------------------------------
+    # Approved feedback on one agent makes that agent revise its review of the
+    # analysis (shown beside the original), and every later analysis in the
+    # workspace reads the workspace's approved feedback. One revision costs about
+    # one specialist call plus a duplicate check: roughly $0.002 and 10-20s.
+    revision_enabled: bool = True
+    revision_timeout_seconds: float = 60.0
+    feedback_guidance_enabled: bool = True
+
     # --- Feedback sentiment ------------------------------------------------
     # Written feedback is classified as positive, neutral or negative, and only
     # confidently positive feedback is approved without a person looking at it.

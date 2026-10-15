@@ -215,6 +215,7 @@ async def run_analysis(
     hero_product: str | None = None,
     brand_context: dict | None = None,
     priorities: dict[str, int] | None = None,
+    guidance: dict[str, list[str]] | None = None,
     timeout_seconds: int | None = None,
     on_stage: StageCallback = None,
 ) -> tuple[AnalysisResult, dict]:
@@ -227,6 +228,10 @@ async def run_analysis(
     summing to 100. Omitting it means balanced, which resolves to the depth band
     holding the pipeline's original wording -- so a caller that does not care
     gets the behaviour it had before the mix existed.
+
+    `guidance` is the workspace's approved feedback, keyed by perspective value
+    (see `vmlab.feedback.revise.load_guidance`). Omitting it leaves every prompt
+    exactly as it was before feedback could shape them.
     """
     settings = get_settings()
     compiled = build_graph(client, retriever, on_stage)
@@ -241,6 +246,7 @@ async def run_analysis(
         "hero_product": hero_product,
         "brand_context": brand_context,
         "priorities": priorities or balanced_weights(),
+        "guidance": guidance or {},
         "retrieved": {},
         "findings": [],
         "stage_timings_ms": {},

@@ -212,3 +212,44 @@ class Retriever:
                 len(chunks),
             )
         return chunks
+
+    async def fetch(self, ids: list[str], tenant_id: str | None) -> list[RetrievedChunk]:
+        """The chunks with these ids, in the order given.
+
+        Used to give a revision exactly the knowledge the first pass saw: the
+        ids were recorded per perspective when the analysis was saved, so a
+        revision cites the same rules rather than whatever a fresh search would
+        return today. Tenant scoping applies exactly as it does in search.
+        """
+        if not ids:
+            return []
+        async with self.connection.cursor(row_factory=dict_row) as cursor:
+            await cursor.execute(
+                """
+                select c.id, d.document_id, d.title, c.domain::text as domain,
+                       c.authority::text as authority, c.content, c.section_path,
+                       c.page, c.rule_ids
+                from public.kb_chunks c
+                join public.kb_documents d on d.id = c.kb_document_id
+                where c.id = any(%s::uuid[])
+                  and (c.scope = 'universal' or (c.scope = 'tenant' and c.tenant_id = %s))
+                """,
+                (ids, tenant_id),
+            )
+            rows = {str(row["id"]): row for row in await cursor.fetchall()}
+        return [
+            RetrievedChunk(
+                id=chunk_id,
+                document_id=row["document_id"],
+                title=row["title"],
+                domain=row["domain"],
+                authority=row["authority"],
+                content=row["content"],
+                section_path=row["section_path"],
+                page=row["page"],
+                rule_ids=list(row["rule_ids"] or []),
+                distance=0.0,
+            )
+            for chunk_id in ids
+            if (row := rows.get(chunk_id)) is not None
+        ]

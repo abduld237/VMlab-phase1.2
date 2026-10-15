@@ -994,3 +994,294 @@ async def test_another_tenant_cannot_reach_the_image(client):
     analysis_id = await _analysis_with_pending_image()
     response = await client.get(f"/api/analyses/{analysis_id}", headers=auth(BOB))
     assert response.status_code == 404
+
+
+# -- approved feedback: revisions and guidance --------------------------------
+
+
+@pytest.fixture(autouse=True)
+def revisions(api):
+    """Record revision requests instead of starting real ones.
+
+    Autouse, so no test in this module can start a detached revision that
+    outlives it and calls a model. Tests that care read the recorded calls.
+    """
+    from vmlab.api.routes.analyses import section_reviser
+
+    calls: list[tuple[str, str, str]] = []
+
+    async def record(analysis_id, tenant_id, perspective):
+        calls.append((analysis_id, tenant_id, perspective))
+
+    api.dependency_overrides[section_reviser] = lambda: record
+    yield calls
+    api.dependency_overrides.pop(section_reviser, None)
+
+
+ITEM = {
+    "observation": "o", "recommendation": "Original point", "reason": "r",
+    "confidence": 0.7, "severity": "medium", "supporting_rule_ids": [],
+}
+
+
+async def _section(perspective="commercial", items=None, revised=None, status_="none",
+                   requested_ago_seconds=0):
+    import json as _json
+
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        await connection.execute(
+            "delete from public.analysis_sections where analysis_id = %s and perspective = %s",
+            (ALPHA_ANALYSIS, perspective),
+        )
+        await connection.execute(
+            """insert into public.analysis_sections
+                   (tenant_id, analysis_id, perspective, items, revised_items,
+                    revision_status, revision_requested_at)
+               values (%s, %s, %s, %s, %s, %s, now() - make_interval(secs => %s))""",
+            (ALPHA, ALPHA_ANALYSIS, perspective, _json.dumps(items or [ITEM]),
+             _json.dumps(revised) if revised is not None else None, status_,
+             requested_ago_seconds),
+        )
+
+
+async def test_an_approved_comment_on_an_agent_starts_its_revision(client, classifier, revisions):
+    await _section()
+    classifier(_classifier("positive", 0.95))
+    await _post(client, ALICE, {"perspective": "commercial", "correction": "Great, more on pricing please."})
+    assert revisions == [(ALPHA_ANALYSIS, ALPHA, "commercial")]
+
+
+async def test_feedback_waiting_for_review_changes_nothing_until_approved(client, classifier, revisions):
+    await _section()
+    classifier(_classifier("negative", 0.95))
+    fid = await _post(client, ALICE, {"perspective": "commercial", "correction": "Missed the glare."})
+    assert revisions == [], "pending feedback must not reach the AI"
+
+    response = await client.post(f"/api/feedback/{fid}/review", json={"decision": "approved"},
+                                 headers=auth(ALICE))
+    assert response.status_code == 200
+    assert revisions == [(ALPHA_ANALYSIS, ALPHA, "commercial")]
+
+
+async def test_rejected_feedback_never_starts_a_revision(client, classifier, revisions):
+    await _section()
+    classifier(_classifier("negative", 0.95))
+    fid = await _post(client, ALICE, {"perspective": "commercial", "correction": "Rubbish."})
+    await client.post(f"/api/feedback/{fid}/review", json={"decision": "rejected"}, headers=auth(ALICE))
+    assert revisions == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"verdict": "useful", "perspective": "commercial", "item_index": 0},  # nothing to change
+        {"verdict": "useful", "action_rank": 1, "correction": "Good call."},  # not about one agent
+        {"correction": "Nice overall."},  # the analysis as a whole
+    ],
+)
+async def test_approved_feedback_that_gives_an_agent_nothing_to_act_on(client, classifier, revisions, body):
+    await _section()
+    classifier(_classifier("positive", 0.95))
+    await _post(client, ALICE, body)
+    assert revisions == []
+
+
+async def test_feedback_records_the_point_as_the_person_saw_it(client, classifier):
+    """After a revision, item 0 is the revised point, not the original one."""
+    await _section(revised=[{**ITEM, "recommendation": "Revised point"}], status_="complete")
+    classifier(_classifier("negative", 0.9))
+    fid = await _post(client, ALICE, {"verdict": "not_useful", "perspective": "commercial", "item_index": 0})
+
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        cursor = await connection.execute("select item_snapshot from public.feedback where id = %s", (fid,))
+        assert (await cursor.fetchone())[0] == "Revised point"
+    queue = (await client.get("/api/feedback?status=pending", headers=auth(ALICE))).json()
+    assert next(r for r in queue if r["id"] == fid)["item_text"] == "Revised point"
+
+
+async def test_the_page_receives_the_revision_beside_the_original(client):
+    await _section(revised=[{**ITEM, "recommendation": "Revised point"}], status_="complete")
+    body = (await client.get(f"/api/analyses/{ALPHA_ANALYSIS}", headers=auth(ALICE))).json()
+    section = next(s for s in body["sections"] if s["perspective"] == "commercial")
+    assert section["items"][0]["recommendation"] == "Original point"
+    assert section["revised_items"][0]["recommendation"] == "Revised point"
+    assert section["revision_status"] == "complete"
+
+
+async def test_a_revision_cut_off_by_a_restart_falls_back_to_the_original(client):
+    await _section(status_="pending", requested_ago_seconds=3600)
+    body = (await client.get(f"/api/analyses/{ALPHA_ANALYSIS}", headers=auth(ALICE))).json()
+    section = next(s for s in body["sections"] if s["perspective"] == "commercial")
+    assert section["revision_status"] == "failed"
+    assert section["revised_items"] is None
+
+
+async def test_marking_a_revision_pending_needs_a_real_section(client):
+    from vmlab.feedback import revise
+
+    await _section()
+    assert await revise.mark_pending(ALPHA_ANALYSIS, ALPHA, "commercial") is True
+    assert await revise.mark_pending(ALPHA_ANALYSIS, BETA, "commercial") is False, \
+        "another tenant's section must not be touchable"
+
+
+async def _raw_feedback(tenant, analysis, perspective, correction, approval):
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        await connection.execute(
+            """insert into public.feedback
+                   (tenant_id, analysis_id, perspective, correction, submitted_by, approval_status)
+               values (%s, %s, %s, %s, %s, %s)""",
+            (tenant, analysis, perspective, correction, ALICE, approval),
+        )
+
+
+async def test_guidance_holds_only_this_workspaces_approved_feedback(client):
+    from vmlab.feedback import revise
+    from vmlab.tenancy.session import service_session
+
+    tag = uuid.uuid4().hex[:8]
+    await _raw_feedback(ALPHA, ALPHA_ANALYSIS, "commercial", f"approved {tag}", "approved")
+    await _raw_feedback(ALPHA, ALPHA_ANALYSIS, "commercial", f"pending {tag}", "pending")
+    await _raw_feedback(ALPHA, ALPHA_ANALYSIS, "commercial", f"rejected {tag}", "rejected")
+    await _raw_feedback(ALPHA, ALPHA_ANALYSIS, None, f"general {tag}", "approved")
+
+    # Another workspace's approved feedback, on an analysis of its own.
+    upload_id, beta_analysis = uuid.uuid4(), uuid.uuid4()
+    async with service_session() as connection:
+        await connection.execute(
+            """insert into public.uploads (id,tenant_id,uploaded_by,storage_path,mime_type,byte_size)
+               values (%s,%s,%s,%s,'image/jpeg',10)""",
+            (upload_id, BETA, BOB, f"tenant/{BETA}/{upload_id}.jpg"),
+        )
+        await connection.execute(
+            """insert into public.analyses (id,tenant_id,upload_id,requested_by,status)
+               values (%s,%s,%s,%s,'complete')""",
+            (beta_analysis, BETA, upload_id, BOB),
+        )
+    await _raw_feedback(BETA, beta_analysis, "commercial", f"beta {tag}", "approved")
+
+    guidance = await revise.load_guidance(ALPHA)
+    commercial = " ".join(guidance.get("commercial", []))
+    assert f"approved {tag}" in commercial
+    assert f"general {tag}" in commercial, "feedback on the whole analysis reaches every agent"
+    for absent in (f"pending {tag}", f"rejected {tag}", f"beta {tag}"):
+        assert absent not in " ".join(line for lines in guidance.values() for line in lines)
+    assert f"general {tag}" in " ".join(guidance.get("creative_vm", []))
+
+
+class _ReviseStub:
+    """The model for a revision: revised items, then a duplicate judge's verdict."""
+
+    def __init__(self, items, judge_groups=()):
+        self.items = items
+        self.judge_groups = list(judge_groups)
+        self.prompts: list[str] = []
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+    async def complete(self, *, messages, **kwargs):
+        import json as _json
+
+        from vmlab.models.openrouter import Completion
+
+        if kwargs.get("schema_name") == "duplicates":
+            groups = [{"reason": "same", "items": g} for g in self.judge_groups]
+            return Completion(text=_json.dumps({"groups": groups}), model="judge", cost_usd=0.001)
+        self.prompts.append(messages[-1]["content"])
+        return Completion(text=_json.dumps({"items": self.items}), model="reviser", cost_usd=0.002)
+
+
+async def _ready_for_revision():
+    import json as _json
+
+    from tests.test_pipeline import EVIDENCE
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        await connection.execute(
+            "update public.analyses set visual_evidence = %s where id = %s",
+            (_json.dumps(EVIDENCE), ALPHA_ANALYSIS),
+        )
+        await connection.execute("delete from public.feedback where analysis_id = %s", (ALPHA_ANALYSIS,))
+    await _section("commercial", items=[ITEM, {**ITEM, "recommendation": "Second point"},
+                                        {**ITEM, "recommendation": "Third point"}])
+    await _section("creative_vm", items=[{**ITEM, "recommendation": "Creative point"}])
+    await _raw_feedback(ALPHA, ALPHA_ANALYSIS, "commercial", "You missed the glare on the window.", "approved")
+
+
+async def _commercial_section():
+    from psycopg.rows import dict_row
+
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        async with connection.cursor(row_factory=dict_row) as cursor:
+            await cursor.execute(
+                "select items, revised_items, revision_status, revision_feedback_ids, revision_cost_usd "
+                "from public.analysis_sections where analysis_id = %s and perspective = 'commercial'",
+                (ALPHA_ANALYSIS,),
+            )
+            return await cursor.fetchone()
+
+
+async def test_a_revision_keeps_the_original_and_stores_the_revised_review(client):
+    from vmlab.feedback import revise
+
+    await _ready_for_revision()
+    revised = [{**ITEM, "recommendation": f"Revised {n}"} for n in range(3)]
+    stub = _ReviseStub(revised)
+
+    await revise.revise(analysis_id=ALPHA_ANALYSIS, tenant_id=ALPHA, perspective="commercial",
+                        client_factory=lambda: stub)
+
+    row = await _commercial_section()
+    assert row["revision_status"] == "complete"
+    assert [i["recommendation"] for i in row["items"]][0] == "Original point", "never overwritten"
+    assert [i["recommendation"] for i in row["revised_items"]] == ["Revised 0", "Revised 1", "Revised 2"]
+    assert len(row["revision_feedback_ids"]) == 1
+    assert float(row["revision_cost_usd"]) == pytest.approx(0.003)
+    prompt = stub.prompts[0]
+    assert "You missed the glare on the window." in prompt
+    assert "Original point" in prompt, "the agent revises its current review"
+    assert "Creative point" in prompt, "the other agents' points are shown as off limits"
+
+
+async def test_a_revised_point_that_repeats_another_agent_is_dropped(client):
+    from vmlab.feedback import revise
+
+    await _ready_for_revision()
+    revised = [{**ITEM, "recommendation": f"Revised {n}"} for n in range(3)]
+    stub = _ReviseStub(revised, judge_groups=[["COM-2", "CVM-1"]])
+
+    await revise.revise(analysis_id=ALPHA_ANALYSIS, tenant_id=ALPHA, perspective="commercial",
+                        client_factory=lambda: stub)
+
+    row = await _commercial_section()
+    assert [i["recommendation"] for i in row["revised_items"]] == ["Revised 0", "Revised 2"]
+
+
+async def test_a_failed_revision_leaves_the_original_on_screen(client):
+    from vmlab.feedback import revise
+
+    await _ready_for_revision()
+
+    class Broken(_ReviseStub):
+        async def complete(self, **kwargs):
+            raise RuntimeError("model down")
+
+    await revise.revise(analysis_id=ALPHA_ANALYSIS, tenant_id=ALPHA, perspective="commercial",
+                        client_factory=lambda: Broken([]))
+
+    row = await _commercial_section()
+    assert row["revision_status"] == "failed"
+    assert row["revised_items"] is None
