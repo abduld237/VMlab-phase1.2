@@ -13,7 +13,7 @@ import json
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from psycopg import AsyncConnection
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from vmlab import storage as storage_module
 from vmlab.api.deps import CurrentUser, current_user, db, not_found
 from vmlab.config import get_settings
+from vmlab.feedback import sentiment
 from vmlab.graph.nodes.validate import ImageRejected, validate_and_normalise
 from vmlab.graph.pipeline import run_analysis
 from vmlab.graph.priorities import Priorities, default_priorities
@@ -605,39 +606,174 @@ async def get_analysis(
     }
 
 
+async def _classify_feedback(
+    verdict: str | None, text: str | None
+) -> sentiment.Classification | None:
+    """Classify one submission; a rating with no comment needs no model."""
+    if not text:
+        return await sentiment.classify(None, verdict=verdict, text=None)  # type: ignore[arg-type]
+    async with OpenRouterClient() as client:
+        return await sentiment.classify(client, verdict=verdict, text=text)
+
+
+def feedback_classifier():
+    """The classifier as a dependency, so tests can replace it without a network."""
+    return _classify_feedback
+
+
 @router.post("/analyses/{analysis_id}/feedback", status_code=status.HTTP_201_CREATED)
 async def submit_feedback(
     analysis_id: uuid.UUID,
     body: FeedbackRequest,
     user: CurrentUser = Depends(current_user),
     connection: AsyncConnection = Depends(db),
+    classify=Depends(feedback_classifier),
 ) -> dict:
-    """Rate a recommendation (FR-12)."""
+    """Record feedback (FR-12), classify its sentiment, and decide on approval.
+
+    The row is written first, on its own connection so it commits at once:
+    neither a slow classifier nor a crash part-way through can lose what
+    someone took the time to write. Sentiment and approval follow as an update.
+
+    Both writes go through the service session because the review columns are
+    not writable by users at all -- 0008 grants authenticated only the columns a
+    person writes -- so a browser talking to the Data API cannot mark its own
+    feedback approved. That makes the tenant check here explicit: the analysis
+    must be visible through the caller's RLS-scoped connection, and the tenant
+    written is the one resolved server-side for this session, never a value
+    from the request.
+
+    The response does not say whether the feedback was approved. That is an
+    internal review step, not something to report back to its author.
+    """
     async with connection.cursor(row_factory=dict_row) as cursor:
-        # Confirm the analysis is visible to this session before writing. RLS
-        # would reject the insert anyway, but a foreign key violation is a poor
-        # way to tell a user their analysis does not exist.
+        # Another tenant's analysis is invisible here, so this is also the
+        # authorisation check. It must run before the service-session write.
         await cursor.execute("select 1 from public.analyses where id = %s", (analysis_id,))
         if await cursor.fetchone() is None:
             raise not_found()
 
-        await cursor.execute(
-            """
-            insert into public.feedback
-                (tenant_id, analysis_id, perspective, item_index, action_rank,
-                 verdict, correction, submitted_by)
-            values (%s,%s,%s,%s,%s,%s,%s,%s)
-            returning id
-            """,
-            (
-                user.tenant_id, analysis_id, body.perspective, body.item_index,
-                body.action_rank, body.verdict, body.correction, user.user_id,
-            ),
-        )
-        feedback_id = str((await cursor.fetchone())["id"])
+    async with service_session() as own:
+        async with own.cursor(row_factory=dict_row) as cursor:
+            await cursor.execute(
+                """
+                insert into public.feedback
+                    (tenant_id, analysis_id, perspective, item_index, action_rank,
+                     verdict, correction, submitted_by)
+                values (%s,%s,%s,%s,%s,%s,%s,%s)
+                returning id
+                """,
+                (
+                    user.tenant_id, analysis_id, body.perspective, body.item_index,
+                    body.action_rank, body.verdict, body.correction, user.user_id,
+                ),
+            )
+            feedback_id = str((await cursor.fetchone())["id"])
+
+    outcome = await classify(body.verdict, body.correction)
+    if outcome is not None:
+        result = outcome.result
+        async with service_session() as own:
+            await own.execute(
+                """
+                update public.feedback
+                set sentiment = %s, sentiment_confidence = %s, sentiment_reason = %s,
+                    classified_at = now(), approval_status = %s
+                where id = %s
+                """,
+                (
+                    result.sentiment, round(result.confidence, 2), result.reason[:500],
+                    sentiment.decide(result), feedback_id,
+                ),
+            )
 
     await _audit(connection, user, "feedback.submitted", "analysis", str(analysis_id))
     return {"feedback_id": feedback_id}
+
+
+@router.get("/feedback")
+async def list_feedback(
+    approval_status: str = Query("pending", alias="status", pattern="^(pending|approved|rejected)$"),
+    limit: int = Query(50, ge=1, le=200),
+    user: CurrentUser = Depends(current_user),
+    connection: AsyncConnection = Depends(db),
+) -> list[dict]:
+    """Feedback awaiting review, or already reviewed, with what it refers to.
+
+    Admins see the whole workspace; anyone else sees only their own -- the
+    select policy from 0008 decides, so this handler has no role check of its
+    own to drift out of step with it.
+    """
+    async with connection.cursor(row_factory=dict_row) as cursor:
+        await cursor.execute(
+            """
+            select f.id, f.analysis_id, f.perspective::text as perspective,
+                   f.item_index, f.action_rank, f.verdict::text as verdict,
+                   f.correction, f.sentiment, f.sentiment_confidence, f.sentiment_reason,
+                   f.approval_status, f.created_at, f.reviewed_at,
+                   p.display_name as submitted_by_name,
+                   case when f.item_index is not null
+                        then s.items -> f.item_index ->> 'recommendation' end as item_text,
+                   aa.action as action_text
+            from public.feedback f
+            left join public.analysis_sections s
+                   on s.analysis_id = f.analysis_id and s.perspective = f.perspective
+            left join public.analysis_actions aa
+                   on aa.analysis_id = f.analysis_id and aa.rank = f.action_rank
+            left join public.profiles p on p.user_id = f.submitted_by
+            where f.approval_status = %s
+            order by f.created_at desc
+            limit %s
+            """,
+            (approval_status, limit),
+        )
+        rows = await cursor.fetchall()
+    return [
+        {**row, "id": str(row["id"]), "analysis_id": str(row["analysis_id"])} for row in rows
+    ]
+
+
+class ReviewRequest(BaseModel):
+    decision: str = Field(pattern="^(approved|rejected)$")
+
+
+@router.post("/feedback/{feedback_id}/review")
+async def review_feedback(
+    feedback_id: uuid.UUID,
+    body: ReviewRequest,
+    user: CurrentUser = Depends(current_user),
+    connection: AsyncConnection = Depends(db),
+) -> dict:
+    """Approve or reject one piece of feedback (workspace admins only).
+
+    The admin-only update policy is the authorisation: for anyone else the
+    update matches no rows. That alone cannot tell "not an admin" from "no such
+    feedback", so the admin flag is read only *after* a miss, to choose between
+    403 and 404 -- and an admin asking about another workspace's feedback gets
+    404, which reveals nothing.
+    """
+    async with connection.cursor(row_factory=dict_row) as cursor:
+        await cursor.execute(
+            """
+            update public.feedback
+            set approval_status = %s, reviewed_by = %s, reviewed_at = now()
+            where id = %s
+            returning id
+            """,
+            (body.decision, user.user_id, feedback_id),
+        )
+        updated = await cursor.fetchone()
+        if updated is None:
+            await cursor.execute("select public.is_tenant_admin() as admin")
+            if not (await cursor.fetchone())["admin"]:
+                raise HTTPException(
+                    status.HTTP_403_FORBIDDEN,
+                    "Only a workspace administrator can review feedback.",
+                )
+            raise not_found()
+
+    await _audit(connection, user, f"feedback.{body.decision}", "feedback", str(feedback_id))
+    return {"id": str(feedback_id), "approval_status": body.decision}
 
 
 @router.put("/brand")

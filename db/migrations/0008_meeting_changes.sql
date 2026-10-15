@@ -158,11 +158,36 @@ create policy feedback_admin_review on public.feedback
     using (tenant_id = public.current_tenant_id() and public.is_tenant_admin())
     with check (tenant_id = public.current_tenant_id());
 
--- Defence in depth for the Data API, which any signed-in browser can reach with
--- the anon key: even an admin may change only the review fields, never what
--- someone actually wrote. (Test harnesses that grant blanket privileges after
--- migrating mask this; the policy above is what the tests exercise.)
-revoke update on public.feedback from authenticated;
+-- Reading feedback: your own, or everyone's in the workspace if you are its
+-- admin. The generic policy let any member read every comment in the
+-- workspace, which was tolerable for star ratings and is not for written
+-- criticism of a colleague's work.
+drop policy if exists feedback_tenant_select on public.feedback;
+drop policy if exists feedback_select_own_or_admin on public.feedback;
+create policy feedback_select_own_or_admin on public.feedback
+    for select to authenticated
+    using (
+        tenant_id = public.current_tenant_id()
+        and (submitted_by = auth.uid() or public.is_tenant_admin())
+    );
+
+-- Column grants, as defence in depth for the Data API, which any signed-in
+-- browser can reach with the anon key and its own token.
+--
+-- Insert: only what a person writes. Sentiment and approval are the server's
+-- to set, so they fall to their defaults -- otherwise anyone could insert their
+-- own feedback already marked approved. The API writes those columns through
+-- the service session after classifying.
+--
+-- Update: only the review fields, and the policy above confines that to
+-- admins. Even an admin cannot rewrite what someone actually said.
+--
+-- Test harnesses that grant blanket privileges after migrating have to restore
+-- these by hand, as test_api_isolation.py does.
+revoke insert, update on public.feedback from authenticated;
+grant insert (tenant_id, analysis_id, perspective, item_index, action_rank,
+              verdict, correction, submitted_by)
+    on public.feedback to authenticated;
 grant update (approval_status, reviewed_by, reviewed_at) on public.feedback to authenticated;
 
 -- ---------------------------------------------------------------------------

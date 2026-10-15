@@ -146,7 +146,11 @@ def api(tmp_path_factory):
         # The blanket grant above re-grants table-wide UPDATE on feedback, which
         # 0008 deliberately narrowed to the review columns. Restore production's
         # shape, as the audit_log line does, so that restriction is tested too.
-        conn.execute("revoke update on public.feedback from authenticated")
+        conn.execute("revoke insert, update on public.feedback from authenticated")
+        conn.execute(
+            "grant insert (tenant_id, analysis_id, perspective, item_index, action_rank, "
+            "verdict, correction, submitted_by) on public.feedback to authenticated"
+        )
         conn.execute(
             "grant update (approval_status, reviewed_by, reviewed_at) "
             "on public.feedback to authenticated"
@@ -698,3 +702,196 @@ async def test_a_comment_is_capped_in_length(client):
         headers=auth(ALICE),
     )
     assert response.status_code == 422
+
+
+# -- feedback: sentiment and admin review -----------------------------------
+
+CAROL = "dddddddd-dddd-dddd-dddd-dddddddddddd"  # a non-admin member of Alpha
+
+
+def _classifier(kind=None, confidence=0.9):
+    """A stand-in for the model: fixed sentiment for comments, real mapping for ratings."""
+    from vmlab.feedback import sentiment
+
+    async def classify(verdict, text):
+        if not text:
+            return sentiment.Classification(result=sentiment.from_verdict(verdict)) if verdict else None
+        if kind is None:
+            return None
+        return sentiment.Classification(
+            result=sentiment.SentimentResult(sentiment=kind, confidence=confidence, reason="stub")
+        )
+
+    return classify
+
+
+@pytest.fixture
+def classifier(api):
+    """Swap the classifier for the length of one test, then restore it."""
+    from vmlab.api.routes.analyses import feedback_classifier
+
+    def use(fn):
+        api.dependency_overrides[feedback_classifier] = lambda: fn
+
+    yield use
+    api.dependency_overrides.pop(feedback_classifier, None)
+
+
+async def _carol_exists():
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        await connection.execute(
+            "insert into auth.users (id, email) values (%s, 'carol@x.test') on conflict do nothing",
+            (CAROL,),
+        )
+        await connection.execute(
+            "insert into public.profiles (user_id, tenant_id, role, display_name) "
+            "values (%s, %s, 'user', 'Carol') on conflict do nothing",
+            (CAROL, ALPHA),
+        )
+
+
+async def _feedback_row(feedback_id):
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        async with connection.cursor() as cursor:
+            await cursor.execute(
+                "select sentiment, approval_status, sentiment_confidence, reviewed_by "
+                "from public.feedback where id = %s",
+                (feedback_id,),
+            )
+            return await cursor.fetchone()
+
+
+async def _post(client, user, body):
+    response = await client.post(
+        f"/api/analyses/{ALPHA_ANALYSIS}/feedback", json=body, headers=auth(user)
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["feedback_id"]
+
+
+async def test_positive_feedback_is_approved_automatically(client, classifier):
+    classifier(_classifier("positive", 0.92))
+    fid = await _post(client, ALICE, {"perspective": "commercial", "correction": "Spot on."})
+    sentiment, status_, confidence, _ = await _feedback_row(fid)
+    assert (sentiment, status_) == ("positive", "approved")
+    assert float(confidence) == 0.92
+
+
+async def test_negative_feedback_is_kept_for_review_not_discarded(client, classifier):
+    classifier(_classifier("negative", 0.95))
+    fid = await _post(client, ALICE, {"perspective": "commercial", "correction": "Generic advice."})
+    assert await _feedback_row(fid) is not None, "negative feedback must never be thrown away"
+    assert (await _feedback_row(fid))[:2] == ("negative", "pending")
+
+
+async def test_a_hesitant_positive_still_goes_to_review(client, classifier):
+    classifier(_classifier("positive", 0.55))
+    fid = await _post(client, ALICE, {"perspective": "creative_vm", "correction": "Maybe ok?"})
+    assert (await _feedback_row(fid))[1] == "pending"
+
+
+async def test_when_classification_fails_the_feedback_is_saved_and_pending(client, classifier):
+    classifier(_classifier(None))
+    fid = await _post(client, ALICE, {"perspective": "commercial", "correction": "Hmm."})
+    sentiment, status_, *_ = await _feedback_row(fid)
+    assert sentiment is None and status_ == "pending"
+
+
+async def test_a_useful_rating_alone_is_approved(client, classifier):
+    classifier(_classifier(None))  # proves no model call is needed for a bare rating
+    fid = await _post(client, ALICE, {"verdict": "useful", "perspective": "commercial", "item_index": 0})
+    assert (await _feedback_row(fid))[:2] == ("positive", "approved")
+
+
+async def test_the_response_does_not_reveal_approval(client, classifier):
+    classifier(_classifier("negative"))
+    response = await client.post(
+        f"/api/analyses/{ALPHA_ANALYSIS}/feedback",
+        json={"perspective": "commercial", "correction": "Not useful."},
+        headers=auth(ALICE),
+    )
+    assert set(response.json()) == {"feedback_id"}
+
+
+async def test_an_admin_can_approve_and_reject(client, classifier):
+    classifier(_classifier("negative"))
+    fid = await _post(client, ALICE, {"perspective": "commercial", "correction": "Wrong."})
+    for decision in ("approved", "rejected"):
+        response = await client.post(
+            f"/api/feedback/{fid}/review", json={"decision": decision}, headers=auth(ALICE)
+        )
+        assert response.status_code == 200, response.text
+        row = await _feedback_row(fid)
+        assert row[1] == decision and str(row[3]) == ALICE
+
+
+async def test_a_member_cannot_approve_feedback(client, classifier):
+    """The whole point of the gate: nobody approves their own criticism."""
+    await _carol_exists()
+    classifier(_classifier("negative"))
+    fid = await _post(client, CAROL, {"perspective": "commercial", "correction": "Bad."})
+    response = await client.post(
+        f"/api/feedback/{fid}/review", json={"decision": "approved"}, headers=auth(CAROL)
+    )
+    assert response.status_code == 403
+    assert (await _feedback_row(fid))[1] == "pending"
+
+
+async def test_an_admin_cannot_review_another_workspaces_feedback(client, classifier):
+    classifier(_classifier("negative"))
+    fid = await _post(client, ALICE, {"perspective": "commercial", "correction": "Alpha only."})
+    other_admin = str(uuid.uuid4())
+    await _sign_up(other_admin, f"{other_admin}@x.test", '{"self_signup": true, "name": "Eve"}')
+    response = await client.post(
+        f"/api/feedback/{fid}/review", json={"decision": "approved"}, headers=auth(other_admin)
+    )
+    assert response.status_code == 404, "another workspace's feedback must not even be confirmed"
+    assert (await _feedback_row(fid))[1] == "pending"
+
+
+async def test_members_see_their_own_feedback_and_admins_see_all(client, classifier):
+    await _carol_exists()
+    classifier(_classifier("negative"))
+    mine = await _post(client, CAROL, {"perspective": "commercial", "correction": "Carol's note."})
+    alices = await _post(client, ALICE, {"perspective": "commercial", "correction": "Alice's note."})
+
+    carol_sees = {r["id"] for r in (await client.get("/api/feedback", headers=auth(CAROL))).json()}
+    alice_sees = {r["id"] for r in (await client.get("/api/feedback", headers=auth(ALICE))).json()}
+    bob_sees = {r["id"] for r in (await client.get("/api/feedback", headers=auth(BOB))).json()}
+
+    assert mine in carol_sees and alices not in carol_sees
+    assert {mine, alices} <= alice_sees
+    assert not ({mine, alices} & bob_sees), "another workspace sees nothing"
+
+
+async def test_the_data_api_cannot_mark_feedback_approved(client):
+    """A browser can reach Postgres directly with the anon key and its own token.
+
+    So the column grants are tested as Postgres sees them, not via our API:
+    inserting a pre-approved row, or approving an existing one as a member, is
+    refused by the database itself.
+    """
+    await _carol_exists()
+    url = os.environ["DATABASE_URL"]
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute("set role authenticated")
+        conn.execute("select set_config('request.jwt.claim.sub', %s, false)", (CAROL,))
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute(
+                "insert into public.feedback (tenant_id, analysis_id, verdict, submitted_by, approval_status) "
+                "values (%s, %s, 'useful', %s, 'approved')",
+                (ALPHA, ALPHA_ANALYSIS, CAROL),
+            )
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute(
+                "update public.feedback set correction = 'rewritten' where submitted_by = %s", (CAROL,)
+            )
+        # The review fields are grantable, but the policy keeps a member's update at zero rows.
+        cursor = conn.execute(
+            "update public.feedback set approval_status = 'approved' where submitted_by = %s", (CAROL,)
+        )
+        assert cursor.rowcount == 0

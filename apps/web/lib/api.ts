@@ -249,6 +249,48 @@ export async function getMe(): Promise<Me> {
   return handle<Me>(response);
 }
 
+export type ApprovalStatus = "pending" | "approved" | "rejected";
+
+/** One piece of feedback as an admin reviews it, with what it refers to. */
+export type FeedbackRow = {
+  id: string;
+  analysis_id: string;
+  perspective: Perspective | null;
+  item_index: number | null;
+  action_rank: number | null;
+  verdict: "useful" | "partly_useful" | "not_useful" | null;
+  correction: string | null;
+  sentiment: "positive" | "neutral" | "negative" | null;
+  sentiment_confidence: number | null;
+  sentiment_reason: string | null;
+  approval_status: ApprovalStatus;
+  created_at: string;
+  reviewed_at: string | null;
+  submitted_by_name: string | null;
+  item_text: string | null;
+  action_text: string | null;
+};
+
+export async function listFeedback(status: ApprovalStatus): Promise<FeedbackRow[]> {
+  const response = await fetch(`${API_URL}/api/feedback?status=${status}`, {
+    headers: await authHeaders(),
+  });
+  return handle<FeedbackRow[]>(response);
+}
+
+/** Admins only; the API returns 403 for anyone else. */
+export async function reviewFeedback(
+  id: string,
+  decision: "approved" | "rejected",
+): Promise<{ id: string; approval_status: ApprovalStatus }> {
+  const response = await fetch(`${API_URL}/api/feedback/${id}/review`, {
+    method: "POST",
+    headers: { ...(await authHeaders()), "Content-Type": "application/json" },
+    body: JSON.stringify({ decision }),
+  });
+  return handle<{ id: string; approval_status: ApprovalStatus }>(response);
+}
+
 export type Brand = {
   brand_name: string | null;
   tone_of_voice: string | null;

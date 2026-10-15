@@ -220,6 +220,22 @@ class Settings(BaseSettings):
     # stage already degrades to passing findings through untouched.
     reconcile_embed_timeout_seconds: float = 8.0
 
+    # --- Feedback sentiment ------------------------------------------------
+    # Written feedback is classified as positive, neutral or negative, and only
+    # confidently positive feedback is approved without a person looking at it.
+    # Everything else waits for a workspace admin -- nothing is discarded,
+    # because negative feedback is the most useful signal the product gets.
+    #
+    # A small, cheap model is plenty for three-way sentiment on a short comment:
+    # about $0.0001 a classification. It must support strict structured outputs.
+    sentiment_model: str = "google/gemini-2.5-flash-lite"
+    # Below this the classifier's "positive" is not trusted to bypass review.
+    # Raising it sends more to the admin; lowering it approves more on its own.
+    sentiment_approval_threshold: float = 0.7
+    # Classification runs inside the feedback request, so it is capped. Running
+    # out of time leaves the feedback pending review -- never approved.
+    sentiment_timeout_seconds: float = 8.0
+
     # --- Tracing -----------------------------------------------------------
     # LangSmith is off unless explicitly switched on. It is a debugging tool,
     # not part of the product: when enabled, every graph run -- including the

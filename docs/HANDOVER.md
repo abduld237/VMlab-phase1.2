@@ -411,6 +411,46 @@ Without that reservation, similarity returns narrative sections and the
 specialists have nothing citable — which produced three perspectives and zero
 citations on a live run.
 
+### Feedback: written, classified, and reviewed
+
+Each specialist's review ends with its own comment box, and rating an individual
+recommendation opens an optional comment field. Every submission is classified
+as positive, neutral or negative, and **only confidently positive feedback is
+approved without a person looking at it**. Everything else waits for a workspace
+admin at `/feedback`. **Nothing is discarded** — negative feedback is the most
+informative thing the product gets.
+
+The rules that keep the gate honest, all in `apps/api/vmlab/feedback/sentiment.py`:
+
+- **Approval needs confidence.** Positive at or above `sentiment_approval_threshold`
+  (0.7) is approved; a hesitant positive goes to review.
+- **Failure is never approval.** A timeout (`sentiment_timeout_seconds`, 8s), a
+  provider outage or an unparseable answer leaves the feedback pending with no
+  sentiment. The feedback itself is written *before* classification, on its own
+  connection, so it cannot be lost either way.
+- **A rating with no comment needs no model** — useful → positive, partly useful
+  → neutral, not useful → negative.
+- **Whoever wrote the feedback is never told** whether it was approved.
+
+**Where the security sits.** A browser can talk to Postgres directly through
+Supabase's Data API with the anon key and its own token, so the API is not the
+only door. Migration `0008` therefore enforces the gate in the database:
+
+- members can insert only the columns a person writes — sentiment and approval
+  fall to their defaults, so nobody can insert feedback already approved;
+- updating feedback is an admin's act, and even then only the review columns;
+- members read their own feedback, admins read the workspace's.
+
+`test_the_data_api_cannot_mark_feedback_approved` exercises this as Postgres
+itself, not through the API. The sentiment and approval columns are written by
+the server through the service session, after the caller's RLS-scoped connection
+has confirmed the analysis is theirs.
+
+**Say this plainly to the client: approval is recorded, not yet used.** Nothing
+feeds approved feedback back into the prompts or retrieval today. That is the
+learning loop on the roadmap (F20.5). It would be easy to assume the AI improves
+from approvals; it does not, yet.
+
 ---
 
 ## 7. Operational traps worth knowing
