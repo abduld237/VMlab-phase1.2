@@ -21,6 +21,13 @@ real photos rather than assumed:
   models wrote specific prices -- "$199.99", "R6,499.00" -- in whatever currency
   they guessed. A fabricated price on a suggested display reads as a
   recommendation, so added signs must be blank or carry placeholder lines only.
+
+The prompt alone did not hold that line. The ranked actions often quote the
+wording a sign should carry, or a price, and the model copies what it is given:
+an end-to-end run drew a "24499" ticket and a misspelt "Complete the look"
+banner, plus dashed arrows pointing at its own changes. So quoted wording and
+price-like figures are stripped from the actions before they reach the model
+(`clean_action`), and the prompt forbids annotations.
 """
 
 from __future__ import annotations
@@ -28,6 +35,7 @@ from __future__ import annotations
 import asyncio
 import io
 import logging
+import re
 from dataclasses import dataclass
 
 from PIL import Image
@@ -46,8 +54,11 @@ shop, walls, floor, fixtures, furniture, tableware and products. Change as littl
 the actions require.
 
 Any sign, price ticket, card or label you add must be blank or carry only soft,
-unreadable placeholder lines. Never write prices, numbers, currencies, brand names,
-product names or offers -- the retailer will supply their own. Do not add people.
+unreadable placeholder lines. Never write any words, letters, prices, numbers,
+currencies, brand names, product names or offers on anything you add -- the
+retailer will supply their own. Text already in the photograph stays as it is.
+Do not draw arrows, lines, circles, callouts or any other annotation, and do not
+add people.
 
 The result must look like a real photograph of the same display after a visual
 merchandiser has made these changes -- photorealistic, not an illustration."""
@@ -65,9 +76,26 @@ class EditedImage:
     model: str
 
 
+# Quoted wording in any of the usual quote styles, and price-like figures: a
+# currency mark or code next to a number, a percentage, or a long number.
+_QUOTED = re.compile(r"[\"“”][^\"“”]{1,120}[\"“”]|(?<!\w)['‘’][^'‘’]{2,120}['‘’](?!\w)")
+_PRICE = re.compile(
+    r"(?:[$£€₹৳¥R]|\b(?:USD|GBP|EUR|INR|BDT|ZAR|Rs\.?|Tk\.?))\s?\d[\d,.]*"
+    r"|\d[\d,.]*\s?%|\b\d[\d,.]{3,}\b"
+)
+
+
+def clean_action(action: str) -> str:
+    """An action with the wording and figures the image model would copy removed."""
+    action = _QUOTED.sub("(wording omitted)", action)
+    action = _PRICE.sub("(figure omitted)", action)
+    return re.sub(r"\s{2,}", " ", action).strip()
+
+
 def build_prompt(actions: list[str]) -> str:
     """The edit instruction, carrying the analysis's own ranked actions."""
-    lines = "\n".join(f"{n}. {action.strip()}" for n, action in enumerate(actions, 1) if action.strip())
+    cleaned = [clean_action(a) for a in actions]
+    lines = "\n".join(f"{n}. {action}" for n, action in enumerate(cleaned, 1) if action)
     return PROMPT.format(actions=lines)
 
 

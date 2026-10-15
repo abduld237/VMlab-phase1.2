@@ -34,8 +34,36 @@ def test_the_prompt_carries_the_analysis_actions_in_order():
 def test_the_prompt_forbids_invented_prices_and_names():
     """Both models wrote "$199.99"-style prices until this rule existed."""
     prompt = visualise.build_prompt(["Add clear price tags"]).lower()
-    assert "never write prices" in prompt
+    assert "never write any words" in prompt and "prices" in prompt
     assert "brand names" in prompt and "product names" in prompt
+
+
+def test_the_prompt_forbids_annotations():
+    """An end-to-end run drew dashed arrows pointing at its own changes."""
+    prompt = visualise.build_prompt(["x"]).lower()
+    assert "do not draw arrows" in prompt
+
+
+@pytest.mark.parametrize(
+    ("action", "leaked"),
+    [
+        ('Add a banner reading "Complete the look with a denim jacket"', "complete the look"),
+        ("Use a header such as ‘New Season’ in navy", "new season"),
+        ("Show the price ₹2,499 on a ticket by the jacket", "2,499"),
+        ("Price tickets at R6,499.00 and $199.99", "199.99"),
+        ("Add a 20% off sign by the door", "20%"),
+        ("Bring item 24499 forward", "24499"),
+    ],
+)
+def test_wording_and_figures_in_an_action_never_reach_the_image_model(action, leaked):
+    """The model copies what it is given; the prompt rule alone did not stop it."""
+    prompt = visualise.build_prompt([action]).lower()
+    assert leaked.lower() not in prompt
+
+
+def test_an_ordinary_action_passes_through_unchanged():
+    action = "Reposition the retailer's sign to eye level on the left"
+    assert visualise.clean_action(action) == action
 
 
 def test_the_prompt_asks_for_an_edit_not_a_redraw():
