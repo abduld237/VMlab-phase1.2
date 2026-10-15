@@ -232,6 +232,22 @@ export async function submitFeedback(
   return handle<{ feedback_id: string }>(response);
 }
 
+/** Who is signed in, their workspace, and how much of today's allowance is left. */
+export type Me = {
+  email: string | null;
+  display_name: string | null;
+  role: "admin" | "user";
+  workspace: string;
+  /** Null means unlimited — the pilot workspaces. */
+  daily_analysis_limit: number | null;
+  used_today: number;
+};
+
+export async function getMe(): Promise<Me> {
+  const response = await fetch(`${API_URL}/api/me`, { headers: await authHeaders() });
+  return handle<Me>(response);
+}
+
 export type Brand = {
   brand_name: string | null;
   tone_of_voice: string | null;

@@ -39,10 +39,13 @@ import {
   ApiError,
   BALANCED_PRIORITIES,
   createAnalysis,
+  getMe,
   getSupabase,
   uploadImage,
+  type Me,
   type Priorities,
 } from "@/lib/api";
+import AccountMenu from "@/components/AccountMenu";
 
 export default function CapturePage() {
   const router = useRouter();
@@ -54,11 +57,15 @@ export default function CapturePage() {
   const [priorities, setPriorities] = useState<Priorities>(BALANCED_PRIORITIES);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Today's allowance, so a capped workspace learns it is nearly out before it
+  // photographs a display, not after.
+  const [me, setMe] = useState<Me | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const libraryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    getMe().then(setMe).catch(() => setMe(null));
     getSupabase().auth.getSession().then(({ data }) => {
       if (!data.session) router.replace("/login");
     });
@@ -126,13 +133,16 @@ export default function CapturePage() {
             Photograph the display straight on, at eye level, filling most of the frame.
           </p>
         </div>
-        <div className="flex shrink-0 gap-4">
-          <Link href="/brand" className="text-sm font-medium underline">
-            Brand
-          </Link>
-          <Link href="/history" className="text-sm font-medium underline">
-            Past reviews
-          </Link>
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <div className="flex gap-4">
+            <Link href="/brand" className="text-sm font-medium underline">
+              Brand
+            </Link>
+            <Link href="/history" className="text-sm font-medium underline">
+              Past reviews
+            </Link>
+          </div>
+          <AccountMenu />
         </div>
       </header>
 
@@ -261,6 +271,12 @@ export default function CapturePage() {
       >
         {busy ? "Starting analysis…" : "Start analysis"}
       </button>
+      {me && me.daily_analysis_limit !== null && (
+        <p className="mt-2 text-center text-xs text-slate-500">
+          {Math.max(0, me.daily_analysis_limit - me.used_today)} of {me.daily_analysis_limit}{" "}
+          analyses left today
+        </p>
+      )}
     </main>
   );
 }

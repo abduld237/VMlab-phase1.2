@@ -14,6 +14,7 @@ import { use } from "react";
 import Link from "next/link";
 import Results from "@/components/Results";
 import { ApiError, getAnalysis, type Analysis } from "@/lib/api";
+import AccountMenu from "@/components/AccountMenu";
 
 const STAGES: { key: Analysis["status"]; label: string }[] = [
   { key: "validating", label: "Checking the image" },
@@ -145,13 +146,16 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
     <main className="py-8">
       <header className="mb-6 flex items-start justify-between gap-4">
         <h1 className="text-2xl font-semibold text-slate-900">Display review</h1>
-        <div className="flex shrink-0 gap-4">
-          <Link href="/history" className="text-sm font-medium underline">
-            Past reviews
-          </Link>
-          <Link href="/" className="text-sm font-medium underline">
-            New review
-          </Link>
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <div className="flex gap-4">
+            <Link href="/history" className="text-sm font-medium underline">
+              Past reviews
+            </Link>
+            <Link href="/" className="text-sm font-medium underline">
+              New review
+            </Link>
+          </div>
+          <AccountMenu />
         </div>
       </header>
 

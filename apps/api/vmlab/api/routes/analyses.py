@@ -203,6 +203,7 @@ async def create_analysis(
         if upload is None:
             raise not_found()
 
+        await _enforce_daily_limit(cursor)
         brand = await _brand_context(connection, user)
 
     weights = body.priorities.as_dict()
@@ -256,6 +257,42 @@ async def create_analysis(
 
 # Strong references to in-flight analyses; see the note in create_analysis.
 _RUNNING: set[asyncio.Task] = set()
+
+
+async def _enforce_daily_limit(cursor) -> None:
+    """Refuse an analysis once the workspace has used today's allowance.
+
+    Self-serve sign-up means a stranger can create a workspace and run analyses
+    on the client's model account, and until billing exists this cap is the only
+    thing in the way. The day is UTC so the reset is the same moment for every
+    workspace. Every started analysis counts, failed ones included: a run that
+    fails has usually already paid for its model calls.
+
+    Both reads go through the caller's RLS-scoped connection, so a workspace can
+    only ever see -- and be limited by -- its own count. A null limit, which the
+    pilot workspaces carry, means unlimited.
+    """
+    await cursor.execute(
+        """
+        select t.daily_analysis_limit,
+               (select count(*) from public.analyses a
+                where a.tenant_id = t.id
+                  and a.created_at >= date_trunc('day', now() at time zone 'utc')
+                                      at time zone 'utc') as used
+        from public.tenants t
+        where t.id = public.current_tenant_id()
+        """
+    )
+    row = await cursor.fetchone()
+    if row is None or row["daily_analysis_limit"] is None:
+        return
+    limit, used = row["daily_analysis_limit"], row["used"]
+    if used >= limit:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"This workspace has used all {limit} of today's analyses. "
+            "The allowance resets at midnight UTC.",
+        )
 
 
 async def _execute_analysis(
@@ -619,6 +656,39 @@ async def update_brand(
 
     await _audit(connection, user, "brand.updated", "brand_identity", user.tenant_id)
     return {"brand_name": updated["brand_name"]}
+
+
+@router.get("/me")
+async def get_me(
+    user: CurrentUser = Depends(current_user),
+    connection: AsyncConnection = Depends(db),
+) -> dict:
+    """Who the caller is, which workspace they are in, and today's allowance.
+
+    The role is what decides whether the header shows the admin-only feedback
+    review link. It is a convenience for the interface, not an authorisation
+    check: every admin action is enforced again by row-level security, so a
+    client that lies about the role gains nothing.
+    """
+    async with connection.cursor(row_factory=dict_row) as cursor:
+        await cursor.execute(
+            """
+            select p.display_name, p.role::text as role, t.name as workspace,
+                   t.daily_analysis_limit,
+                   (select count(*) from public.analyses a
+                    where a.tenant_id = t.id
+                      and a.created_at >= date_trunc('day', now() at time zone 'utc')
+                                          at time zone 'utc') as used_today
+            from public.profiles p
+            join public.tenants t on t.id = p.tenant_id
+            where p.user_id = %s
+            """,
+            (user.user_id,),
+        )
+        row = await cursor.fetchone()
+    if row is None:
+        raise not_found()
+    return {**row, "email": user.email}
 
 
 @router.get("/brand")

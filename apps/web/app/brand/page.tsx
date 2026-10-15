@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError, getBrand, getSupabase, updateBrand, type Brand } from "@/lib/api";
+import AccountMenu from "@/components/AccountMenu";
 
 const EMPTY: Brand = {
   brand_name: "",
@@ -104,9 +105,12 @@ export default function BrandPage() {
             actually talks and what it sells.
           </p>
         </div>
-        <Link href="/" className="shrink-0 text-sm font-medium underline">
-          New review
-        </Link>
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <Link href="/" className="text-sm font-medium underline">
+            New review
+          </Link>
+          <AccountMenu />
+        </div>
       </header>
 
       {!loaded ? (

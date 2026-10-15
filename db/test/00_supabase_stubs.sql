@@ -11,7 +11,10 @@ create schema if not exists storage;
 
 create table if not exists auth.users (
     id    uuid primary key default gen_random_uuid(),
-    email text unique
+    email text unique,
+    -- What signUp() stores from options.data. The sign-up trigger in 0008 reads
+    -- it, so the stub has to carry it for that trigger to be testable.
+    raw_user_meta_data jsonb not null default '{}'::jsonb
 );
 
 -- Supabase derives auth.uid() from the request JWT. Locally we drive it from a

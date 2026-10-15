@@ -82,15 +82,14 @@ spend an hour testing code you did not just change.
 
 ### Signing in
 
-Login is a magic link, and Supabase's built-in mailer sends only a few messages
-an hour and will not deliver to a made-up domain at all. For local work set
+Create an account at `/signup`; that also creates your own workspace. Sign in
+with email and password at `/login`, or ask for a one-time email link instead.
 
-```
-NEXT_PUBLIC_ALLOW_PASSWORD_LOGIN=true
-```
-
-in `apps/web/.env.local` and restart the frontend. Leave it unset in production
-and configure real SMTP under `Authentication → Emails`.
+Confirmation and reset emails need real SMTP — Supabase's built-in mailer sends
+only a few messages an hour and will not deliver to arbitrary addresses. For
+local work, turn off **Authentication → Providers → Email → Confirm email** and
+sign-up logs you straight in. Turn it back on, with SMTP configured, before
+anyone outside the team signs up.
 
 **A signed-in user still needs a workspace.** Tenants are administrator-created
 (FR-16) and `authenticated` cannot insert into `profiles`, so a new account gets

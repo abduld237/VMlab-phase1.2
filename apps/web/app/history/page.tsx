@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError, getSupabase, listAnalyses, type Analysis } from "@/lib/api";
+import AccountMenu from "@/components/AccountMenu";
 
 function when(iso: string): string {
   const date = new Date(iso);
@@ -64,9 +65,12 @@ export default function HistoryPage() {
           <h1 className="text-2xl font-semibold text-slate-900">Past reviews</h1>
           <p className="mt-1 text-sm text-slate-600">Everything analysed in this workspace.</p>
         </div>
-        <Link href="/" className="shrink-0 text-sm font-medium underline">
-          New review
-        </Link>
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <Link href="/" className="text-sm font-medium underline">
+            New review
+          </Link>
+          <AccountMenu />
+        </div>
       </header>
 
       {error && (

@@ -143,6 +143,14 @@ def api(tmp_path_factory):
             "grant select,insert,update,delete on all tables in schema public to authenticated"
         )
         conn.execute("revoke update,delete on public.audit_log from authenticated")
+        # The blanket grant above re-grants table-wide UPDATE on feedback, which
+        # 0008 deliberately narrowed to the review columns. Restore production's
+        # shape, as the audit_log line does, so that restriction is tested too.
+        conn.execute("revoke update on public.feedback from authenticated")
+        conn.execute(
+            "grant update (approval_status, reviewed_by, reviewed_at) "
+            "on public.feedback to authenticated"
+        )
         conn.execute("grant usage,select on all sequences in schema public to authenticated")
 
     os.environ.update(
@@ -482,3 +490,181 @@ async def test_brand_updates_do_not_cross_tenants(client):
 async def test_brand_update_requires_authentication(client):
     response = await client.put("/api/brand", json={"brand_name": "Anon"})
     assert response.status_code in (401, 403)
+
+
+# -- self-serve sign-up -----------------------------------------------------
+
+
+async def _sign_up(user_id: str, email: str, meta: str) -> None:
+    """Insert an auth user the way Supabase's sign-up does, metadata included."""
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        await connection.execute(
+            "insert into auth.users (id, email, raw_user_meta_data) values (%s, %s, %s::jsonb)",
+            (user_id, email, meta),
+        )
+
+
+async def _workspace_of(user_id: str):
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        async with connection.cursor() as cursor:
+            await cursor.execute(
+                """
+                select t.id, t.name, t.daily_analysis_limit, p.role, p.display_name,
+                       (select brand_name from public.brand_identity b where b.tenant_id = t.id)
+                from public.profiles p join public.tenants t on t.id = p.tenant_id
+                where p.user_id = %s
+                """,
+                (user_id,),
+            )
+            return await cursor.fetchone()
+
+
+async def test_a_self_signup_gets_its_own_workspace(client):
+    """Signing up must land the person in a fresh workspace they administer.
+
+    Before this, every new user hit "not assigned to a workspace" until someone
+    ran SQL by hand -- and the first place they met it was Start analysis.
+    """
+    user = str(uuid.uuid4())
+    await _sign_up(user, f"{user}@x.test",
+                   '{"self_signup": true, "name": "Dana", "company": "Acme Home"}')
+
+    row = await _workspace_of(user)
+    assert row is not None, "no workspace was provisioned"
+    tenant_id, name, limit, role, display_name, brand = row
+    assert name == "Acme Home"
+    assert role == "admin"
+    assert display_name == "Dana"
+    assert brand == "Acme Home", "the brand row is missing, so the Brand page would 403"
+    assert limit == 5, "a new workspace must start capped"
+
+    # And the API resolves them to it: their brand profile is their own.
+    response = await client.get("/api/brand", headers=auth(user))
+    assert response.status_code == 200
+    assert response.json()["brand_name"] == "Acme Home"
+
+
+async def test_a_signup_without_a_company_is_named_after_the_person(client):
+    user = str(uuid.uuid4())
+    await _sign_up(user, f"{user}@x.test", '{"self_signup": true, "name": "Priya"}')
+    assert (await _workspace_of(user))[1] == "Priya's workspace"
+
+
+async def test_users_created_any_other_way_get_no_workspace(client):
+    """The trigger is opt-in, so a dashboard user or a future invitee is untouched.
+
+    Without that, an invitation meant to join an existing workspace would also
+    silently create a second one.
+    """
+    user = str(uuid.uuid4())
+    await _sign_up(user, f"{user}@x.test", "{}")
+    assert await _workspace_of(user) is None
+
+    response = await client.get("/api/analyses", headers=auth(user))
+    assert response.status_code == 403
+
+
+async def test_signup_metadata_cannot_choose_a_tenant_or_a_role(client):
+    """Metadata comes from the browser, so it must not be able to steer anything.
+
+    Naming Alice's tenant and asking for a role is ignored: the person gets a new
+    workspace of their own and nothing in Alpha changes.
+    """
+    user = str(uuid.uuid4())
+    await _sign_up(
+        user, f"{user}@x.test",
+        f'{{"self_signup": true, "tenant_id": "{ALPHA}", "role": "user", "name": "Mallory"}}',
+    )
+    tenant_id, *_ , role, _name, _brand = await _workspace_of(user)
+    assert str(tenant_id) != ALPHA
+    assert role == "admin", "the role is always admin of their own new workspace"
+
+    response = await client.get(f"/api/analyses/{ALPHA_ANALYSIS}", headers=auth(user))
+    assert response.status_code == 404
+
+
+async def test_a_name_full_of_symbols_still_produces_a_usable_slug(client):
+    """A failure inside the trigger fails the whole sign-up, opaquely."""
+    user = str(uuid.uuid4())
+    await _sign_up(user, f"{user}@x.test", '{"self_signup": true, "company": "!!! ★★★ !!!"}')
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        async with connection.cursor() as cursor:
+            await cursor.execute(
+                "select t.slug from public.profiles p join public.tenants t on t.id = p.tenant_id "
+                "where p.user_id = %s",
+                (user,),
+            )
+            slug = (await cursor.fetchone())[0]
+    assert slug.startswith("workspace-")
+
+
+async def test_a_workspace_is_stopped_at_its_daily_limit(client):
+    """Open sign-up must not mean an open tab on the client's model account."""
+    user = str(uuid.uuid4())
+    await _sign_up(user, f"{user}@x.test", '{"self_signup": true, "name": "Capped"}')
+    tenant_id = (await _workspace_of(user))[0]
+
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        await connection.execute(
+            "update public.tenants set daily_analysis_limit = 1 where id = %s", (tenant_id,)
+        )
+
+    async def start() -> int:
+        upload = await client.post(
+            "/api/uploads",
+            files={"file": ("display.jpg", photo_bytes(), "image/jpeg")},
+            headers=auth(user),
+        )
+        assert upload.status_code == 201, upload.text
+        response = await client.post(
+            "/api/analyses", json={"upload_id": upload.json()["upload_id"]}, headers=auth(user)
+        )
+        return response.status_code, response.text
+
+    first = await start()
+    assert first[0] == 202, first[1]
+    second = await start()
+    assert second[0] == 429, second[1]
+    assert "midnight UTC" in second[1]
+
+
+async def test_an_unlimited_workspace_is_never_capped(client):
+    """The pilot workspaces carry a null limit; Alpha stands in for them here."""
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        await connection.execute(
+            "update public.tenants set daily_analysis_limit = null where id = %s", (ALPHA,)
+        )
+    upload = await client.post(
+        "/api/uploads",
+        files={"file": ("display.jpg", photo_bytes(), "image/jpeg")},
+        headers=auth(ALICE),
+    )
+    response = await client.post(
+        "/api/analyses", json={"upload_id": upload.json()["upload_id"]}, headers=auth(ALICE)
+    )
+    assert response.status_code == 202, response.text
+
+
+async def test_me_reports_the_callers_own_workspace(client):
+    user = str(uuid.uuid4())
+    await _sign_up(user, f"{user}@x.test", '{"self_signup": true, "name": "Ola", "company": "Ola Living"}')
+    response = await client.get("/api/me", headers=auth(user))
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["workspace"] == "Ola Living"
+    assert body["role"] == "admin"
+    assert body["daily_analysis_limit"] == 5
+    assert body["used_today"] == 0
+
+    bob = (await client.get("/api/me", headers=auth(BOB))).json()
+    assert bob["role"] == "user" and bob["workspace"] != "Ola Living"

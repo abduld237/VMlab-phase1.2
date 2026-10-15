@@ -559,7 +559,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 
 Next.js inlines `NEXT_PUBLIC_*` at **build** time, not at run time. Changing one
 requires a redeploy, not a restart — and the API must have a domain before the
-web build runs. Do not set `NEXT_PUBLIC_ALLOW_PASSWORD_LOGIN` in production.
+web build runs.
 
 ### Supabase, after the domains exist
 
@@ -608,8 +608,8 @@ API's block into it puts `SUPABASE_SERVICE_ROLE_KEY`, `OPENROUTER_API_KEY` and
 `DATABASE_URL` on a service that serves HTML and nothing else. Next.js inlines
 only `NEXT_PUBLIC_*` into the bundle, so this does not leak to browsers — but
 the service-role key bypasses RLS entirely and has no business being there.
-Delete anything else from that service, `NEXT_PUBLIC_ALLOW_PASSWORD_LOGIN`
-included (§10).
+Delete anything else from that service, including the retired
+`NEXT_PUBLIC_ALLOW_PASSWORD_LOGIN`, which nothing reads any more.
 
 ---
 
@@ -655,12 +655,11 @@ Against the environment you intend to demonstrate:
   do not debug it as one.
 - **Retail psychology rule ids are sparse** (9 of 2,302 chunks). The domain is
   dominated by one 1,792-chunk third-party handbook with no rule ids at all.
-- **Sign-in needs working email.** The login screen sends a magic link, and
-  Supabase's built-in mailer allows only a few messages an hour and will not
-  deliver to a made-up domain at all. Configure real SMTP in
-  `Authentication → Emails` before anyone outside the team tries to sign in.
-  A password path exists behind `NEXT_PUBLIC_ALLOW_PASSWORD_LOGIN=true` for
-  local testing; leave it unset in production.
+- **Sign-up needs working email.** Confirmation and password-reset emails go
+  through Supabase, whose built-in mailer allows only a few messages an hour and
+  will not deliver to arbitrary addresses. Configure real SMTP in
+  `Authentication → SMTP` — with an account the client owns, such as Resend —
+  before sign-up is announced. Until then, confirmation emails never arrive.
 - Test users `remon@vmlab.test` (Pilot Retailer One, admin) and
   `tenant-b@vmlab.test` (Pilot Retailer Two, user) exist for isolation testing.
   Delete both before any real pilot — and note that `tenant-b@vmlab.test` now
@@ -692,9 +691,35 @@ database's: `brand_identity_admin_write` requires `is_tenant_admin()`, and the
 route handler deliberately contains no role check of its own, so there is
 nothing that can drift out of step with the policy.
 
-**Provisioning is manual and deliberately so** (FR-16 — administrator-created
-tenants, no self-service). `authenticated` has no `insert` on `profiles`, so a
-new user must be assigned by someone with database access:
+**Provisioning is automatic for anyone who signs up.** `/signup` calls
+Supabase's `signUp` with `self_signup: true` in the user metadata, and the
+`handle_new_user()` trigger (migration `0008`) creates, in the same transaction:
+a new tenant named after the company (or "{name}'s workspace"), that tenant's
+brand row, and an **admin** profile. The person lands in their own workspace
+with nothing for anyone to do.
+
+Three properties worth knowing before changing it:
+
+- **It is opt-in.** Users created any other way — the Supabase dashboard, a
+  script, a future invitation that must join an *existing* workspace — carry no
+  flag and get nothing. Without that, inviting someone would also silently hand
+  them a second, empty workspace.
+- **Metadata cannot steer it.** The flag and the names come from the browser,
+  so the trigger acts on none of them for anything that matters: it always
+  creates a *new* tenant and always makes its creator the admin. A request naming
+  another tenant's id, or asking for a role, is ignored — there is a test for it.
+- **A failure inside it fails the sign-up**, with an error the user cannot act
+  on. That is why the slug logic survives a company name made of nothing but
+  symbols, and why the trigger is short.
+
+The login box can no longer create accounts. Supabase's magic-link call defaults
+to `shouldCreateUser: true`, which used to mint a workspace-less auth user for
+any unknown address; it now passes `false`.
+
+**Manual provisioning still exists for the cases sign-up does not cover** —
+putting a second person into an existing workspace, or repairing an account
+created before `0008`. `authenticated` has no `insert` on `profiles`, so that
+still takes database access:
 
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
@@ -702,19 +727,16 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
      -v name='Their Name' -f db/provision_user.sql
 ```
 
-A signed-in user with no profile row gets **403 "user is not assigned to a
-workspace"** from `deps.py` before any data is touched. That is the intended
-behaviour, not a bug.
+A signed-in user with no profile row still gets **403 "user is not assigned to a
+workspace"** from `deps.py`. After `0008` that only happens to accounts created
+outside the sign-up page.
 
-**But treat it as a step in inviting someone, not as an error to respond to.**
-Signing up and being provisioned are separate acts and nothing in the product
-connects them: the login screen accepts anyone, issues a magic link, signs them
-in, shows them the capture screen, and lets them choose a photo — and only when
-they press *Start analysis*, at the first call that touches the API, do they
-learn they have no workspace. Everything before that point works, which makes
-the failure look like a fault in the upload rather than an account that was
-never finished. Abdul hit exactly this on 30 August. Provision people the day
-you invite them.
+**Each new workspace is capped at 5 analyses a day** (`tenants.daily_analysis_limit`).
+Open sign-up means a stranger can run analyses on the client's model account,
+and until billing exists the cap is the only thing in the way. The three pilot
+workspaces carry `null` — unlimited. Change one with
+`update public.tenants set daily_analysis_limit = 20 where slug = '…'`. The
+capture screen shows how many are left today.
 
 The workspace assignments as they stand: Abdul is admin of **Pilot Retailer
 Two** (`pilot-two`), which was the empty one — the other two hold test
