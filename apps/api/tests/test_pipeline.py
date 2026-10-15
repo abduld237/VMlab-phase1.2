@@ -11,6 +11,7 @@ instead of taking the whole analysis down.
 from __future__ import annotations
 
 import json
+import re
 import os
 import sys
 
@@ -99,6 +100,8 @@ class StubClient:
         self.embed_calls = 0
         self.specialist_prompts: list[str] = []
         self.judge_calls = 0
+        self.planner_calls = 0
+        self.specialist_user_prompts: list[str] = []
 
     async def describe_image(self, **kwargs):
         self.vision_calls += 1
@@ -120,6 +123,20 @@ class StubClient:
             return Completion(
                 text=json.dumps({"groups": []}), model="stub-judge", provider="TestProvider",
                 prompt_tokens=80, completion_tokens=10, cost_usd=0.0005,
+            )
+        # The issue planner runs alongside retrieval. Three issues each, named so
+        # a test can see which specialist was handed which.
+        if kwargs.get("schema_name") == "issueplan":
+            self.planner_calls += 1
+            if "planner" in self.failing:
+                raise OpenRouterError("stubbed failure for the planner")
+            plan = {"issues": [
+                {"issue": f"{p.value} issue {n}", "owner": p.value}
+                for p in Perspective for n in range(3)
+            ]}
+            return Completion(
+                text=json.dumps(plan), model="stub-planner", provider="TestProvider",
+                prompt_tokens=90, completion_tokens=40, cost_usd=0.0004,
             )
         # The vision call is the one carrying an image part, so its user content
         # is a list of blocks rather than a plain string. Evidence extraction
@@ -143,6 +160,7 @@ class StubClient:
 
         brief = messages[0]["content"]
         self.specialist_prompts.append(brief)
+        self.specialist_user_prompts.append(body)
         for name in self.failing:
             # Matched against the brief's opening line, not against the whole
             # prompt. Each brief now names the other two perspectives when it
@@ -151,8 +169,14 @@ class StubClient:
             if f"you assess the {name}".lower() in brief.lower():
                 raise OpenRouterError(f"stubbed failure for {name}")
 
+        # Answer with as many items as the prompt asked for, as a model would:
+        # "exactly N" for an assigned specialist, the band's floor otherwise.
+        asked = re.search(r"Produce (?:exactly|between) (\d+)", brief)
+        count = int(asked.group(1)) if asked else 3
+        items = {"items": [dict(ITEMS["items"][0], observation=f"observation {i}",
+                                recommendation=f"recommendation {i}") for i in range(count)]}
         return Completion(
-            text=json.dumps(ITEMS), model="stub-text", provider="TestProvider",
+            text=json.dumps(items), model="stub-text", provider="TestProvider",
             prompt_tokens=150, completion_tokens=60, cost_usd=0.0015,
         )
 
@@ -179,13 +203,14 @@ async def test_costs_and_timings_accumulate_across_parallel_branches():
         client=client, retriever=None, image_bytes=b"fake", tenant_id=None
     )
 
-    # 1 vision + 3 specialists + 1 duplicate judge + 1 synthesis. A reducer that
-    # overwrote instead of summing would report only the last branch's cost --
-    # and leaving the judge out would understate every analysis.
-    assert telemetry["cost_usd"] == pytest.approx(0.001 + 3 * 0.0015 + 0.0005 + 0.002)
-    assert telemetry["prompt_tokens"] == 100 + 3 * 150 + 80 + 200
+    # 1 vision + 1 planner + 3 specialists + 1 duplicate judge + 1 synthesis. A
+    # reducer that overwrote instead of summing would report only the last
+    # branch's cost -- and leaving the planner or judge out would understate
+    # every analysis.
+    assert telemetry["cost_usd"] == pytest.approx(0.001 + 0.0004 + 3 * 0.0015 + 0.0005 + 0.002)
+    assert telemetry["prompt_tokens"] == 100 + 90 + 3 * 150 + 80 + 200
 
-    for stage in ("evidence", "retrieval", "synthesis", "total"):
+    for stage in ("evidence", "retrieval", "planner", "synthesis", "total"):
         assert stage in telemetry["stage_timings_ms"]
     for perspective in Perspective:
         assert perspective.value in telemetry["stage_timings_ms"]
@@ -274,8 +299,12 @@ async def test_a_balanced_mix_names_no_leader():
 
 
 async def test_an_omitted_mix_reproduces_the_pre_slider_prompt():
-    """Adding the feature must be a no-op for anyone who ignores it."""
-    client = StubClient()
+    """Adding the feature must be a no-op for anyone who ignores it.
+
+    Checked on the unassigned path, which is the prompt the slider feature
+    shipped with; with a plan, the issue list replaces the depth wording.
+    """
+    client = StubClient(failing={"planner"})
 
     await run_analysis(client=client, retriever=None, image_bytes=b"fake", tenant_id=None)
 
@@ -349,3 +378,38 @@ async def test_the_serving_provider_is_recorded_per_stage():
 
     assert telemetry["model_versions"]["vision"] == "stub-vision via TestProvider"
     assert telemetry["stage_attempts"]["synthesis"] == 1
+
+
+async def test_each_specialist_is_handed_only_its_own_issues():
+    client = StubClient()
+
+    await run_analysis(client=client, retriever=None, image_bytes=b"fake", tenant_id=None)
+
+    assert client.planner_calls == 1
+    assert len(client.specialist_user_prompts) == 3
+    for brief, body in zip(client.specialist_prompts, client.specialist_user_prompts, strict=True):
+        opening = {
+            Perspective.CREATIVE_VM: "You assess the Creative",
+            Perspective.RETAIL_PSYCHOLOGY: "You assess the Retail Psychology",
+            Perspective.COMMERCIAL: "You assess the Commercial",
+        }
+        mine = next(p for p, line in opening.items() if line in brief)
+        own, _, others = body.partition("COVERED BY THE OTHER SPECIALISTS")
+        assert f"1. {mine.value} issue 0" in own
+        assert "Produce exactly 4 items: one for each of your 3 issues" in brief
+        for p in Perspective:
+            if p is not mine:
+                assert f"{p.value} issue 0" in others
+                assert f"{p.value} issue" not in own
+
+
+async def test_a_failed_planner_leaves_the_specialists_unassigned():
+    client = StubClient(failing={"planner"})
+
+    result, telemetry = await run_analysis(
+        client=client, retriever=None, image_bytes=b"fake", tenant_id=None
+    )
+
+    assert len(result.findings) == 3, "a planner failure must never cost a perspective"
+    assert not any("YOUR ISSUES" in body for body in client.specialist_user_prompts)
+    assert any("issue planner unavailable" in e for e in telemetry["errors"])

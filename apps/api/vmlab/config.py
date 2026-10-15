@@ -224,6 +224,28 @@ class Settings(BaseSettings):
     # overruns or fails, the embedding rule above takes over for that analysis,
     # and the switch is recorded in the analysis errors.
     duplicate_judge_timeout_seconds: float = 20.0
+    # Whether a section left short by the duplicate check is asked for new
+    # points. Off by default, on measurement: once the planner was in place,
+    # replacements repeated something again in eight of nine backfills and were
+    # dropped, so sections ended short anyway -- while the extra specialist call
+    # and second judge pass added 10-15s and caused both runs over 60s. A short
+    # section is recorded in the analysis errors either way.
+    duplicate_backfill_enabled: bool = False
+    # The planner divides the display's issues between the specialists before
+    # they run, which is what keeps them from writing the same point in the first
+    # place; the judge above is then a safety net that rarely has anything to do.
+    # Empty model means reasoning_model. If the planner fails or overruns, the
+    # specialists run unassigned as they did before it existed.
+    planner_model: str = ""
+    # Medium, not low: measured on the benchmark photos, low effort split one
+    # problem between two owners (prices to commercial, "missing price cues" to
+    # retail_psychology) where medium merged it, for about two seconds more --
+    # mostly hidden, since the planner runs alongside retrieval.
+    planner_reasoning_effort: str = "medium"
+    # Medium effort usually plans in 3-8s, with a tail to 17s. At 12s two
+    # analyses in twenty lost their plan and dropped twice as many points, so 15
+    # trades a little worst-case latency for that.
+    planner_timeout_seconds: float = 15.0
 
     # --- Feedback sentiment ------------------------------------------------
     # Written feedback is classified as positive, neutral or negative, and only

@@ -44,6 +44,10 @@ class AnalysisState(TypedDict, total=False):
     # --- stage outputs -----------------------------------------------------
     evidence: VisualEvidence
     retrieved: Annotated[dict[str, list[RetrievedChunk]], merge_dicts]
+    # The planner's division of the display's issues, keyed by perspective value.
+    # Empty when the planner failed, which leaves the specialists unassigned and
+    # reconcile as the only guard -- slower and more lossy, but complete.
+    assignments: dict[str, list[str]]
     findings: Annotated[list[SpecialistFinding], operator.add]
     # The same findings with cross-perspective duplicates removed. A separate
     # key rather than a rewrite of `findings`: that one accumulates through

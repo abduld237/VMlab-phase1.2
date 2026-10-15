@@ -1,6 +1,6 @@
 """The analysis graph.
 
-    validate -> extract_evidence -> retrieve -> [3 specialists in parallel]
+    validate -> extract_evidence -> [retrieve | plan] -> [3 specialists in parallel]
              -> reconcile -> synthesise
 
 Evidence extraction runs once and feeds all three specialists. That was the
@@ -9,11 +9,13 @@ perspectives genuinely distinct: each specialist sees the same facts but only it
 own domain's knowledge, so the three outputs differ in substance rather than
 being three rewordings of one answer.
 
-Shared evidence has one cost, and `reconcile` is what pays it. Reasoning from
-identical facts, three specialists reach the same conclusion often enough that
-the client noticed his report saying one thing three times. The specialists
-cannot see each other -- that is what running them in parallel means -- so the
-first point in the graph where a duplicate is even visible is after the fan-in.
+Shared evidence has one cost: reasoning from identical facts, three
+specialists reach the same conclusion often enough that the client noticed his
+report saying one thing three times. The specialists cannot see each other --
+that is what running them in parallel means -- so the `plan` stage divides the
+display's issues between them before they start, alongside retrieval so it
+costs little wall-clock time. `reconcile` remains after the fan-in as the
+safety net, and is the only guard if the planner fails.
 
 Image validation happens before the graph, in the API layer, because a rejected
 image should never become an analysis row at all.
@@ -29,7 +31,12 @@ from typing import Any
 from langgraph.graph import END, START, StateGraph
 
 from vmlab.config import get_settings
-from vmlab.graph.nodes.reasoning import extract_evidence, run_specialist, synthesise
+from vmlab.graph.nodes.reasoning import (
+    extract_evidence,
+    plan_issues,
+    run_specialist,
+    synthesise,
+)
 from vmlab.graph.nodes.reconcile import reconcile_findings
 from vmlab.graph.priorities import balanced_weights
 from vmlab.graph.schemas import AnalysisResult, Perspective
@@ -142,10 +149,13 @@ def build_graph(
         await _announce(on_stage, "retrieving")
         return await retrieve_knowledge(state, client, retriever)
 
+    async def plan_node(state: AnalysisState) -> dict:
+        # No announcement: it runs alongside retrieval, which already has one.
+        return await plan_issues(state, client)
+
     async def reconcile_node(state: AnalysisState) -> dict:
-        # No stage announcement: this is sub-second and has no model call, so a
-        # status the user sees for one frame would read as a flicker. The
-        # pipeline is still "reasoning" as far as the UI is concerned.
+        # No stage announcement: the UI has no step for it, and the pipeline is
+        # still "reasoning" as far as the person waiting is concerned.
         return await reconcile_findings(state, client)
 
     async def synthesis_node(state: AnalysisState) -> dict:
@@ -154,6 +164,7 @@ def build_graph(
 
     graph.add_node("evidence", evidence_node)
     graph.add_node("retrieve", retrieval_node)
+    graph.add_node("plan", plan_node)
     graph.add_node("reconcile", reconcile_node)
     graph.add_node("synthesise", synthesis_node)
 
@@ -174,12 +185,16 @@ def build_graph(
 
     graph.add_edge(START, "evidence")
     graph.add_edge("evidence", "retrieve")
+    graph.add_edge("evidence", "plan")
     # Fan out: all three specialists start once retrieval completes, and fan
     # back in on reconcile rather than straight into synthesis -- LangGraph runs
     # reconcile once, after the last specialist finishes, which is exactly when
     # the full set is first available to compare.
+    #
+    # Retrieval and the planner run in the same step, so each specialist waits
+    # for both: a list of sources makes the edge a join rather than two triggers.
     for perspective in Perspective:
-        graph.add_edge("retrieve", perspective.value)
+        graph.add_edge(["retrieve", "plan"], perspective.value)
         graph.add_edge(perspective.value, "reconcile")
     graph.add_edge("reconcile", "synthesise")
     graph.add_edge("synthesise", END)

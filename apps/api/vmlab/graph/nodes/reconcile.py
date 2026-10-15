@@ -12,8 +12,10 @@ Why repetition happens at all: the three specialists reason over one shared
 focal point is a composition fault, an attention fault and a hero-visibility
 fault at once. `prompts.SPECIALIST_BRIEFS` asks each specialist to stay on its
 own ground, but they run in parallel and cannot see what the others are about to
-say. Only a stage after the fan-in can see the whole set, so this is where the
-guarantee is enforced -- the prompt asks, this makes it true, as with citations.
+say. The issue planner (`reasoning.plan_issues`) now divides the display's
+issues between them before they start, which prevents most repetition; but only
+a stage after the fan-in can see the whole set, so this is where the guarantee
+is enforced -- the planner prevents, this makes it true, as with citations.
 
 Four steps:
 
@@ -50,7 +52,7 @@ from pydantic import BaseModel, Field
 
 from vmlab.config import get_settings
 from vmlab.graph.nodes.reasoning import _reasoning_for, generate_replacements
-from vmlab.graph.priorities import balanced_weights, band_for
+from vmlab.graph.priorities import balanced_weights, band_for, lead_perspective
 from vmlab.graph.schemas import Perspective, SpecialistFinding, SpecialistItem
 from vmlab.graph.state import AnalysisState
 from vmlab.models.openrouter import OpenRouterClient, strict_schema
@@ -79,8 +81,12 @@ Coord = tuple[int, int]  # (finding index, item index)
 
 
 class _Group(BaseModel):
-    items: list[str] = Field(description="Labels of items that make the same point")
+    # Reason before items, deliberately. With items last-but-one, one provider's
+    # constrained decoder let the model emit blank lines after the array until
+    # it ran out of tokens -- half the judge calls on the benchmark set came back
+    # as truncated JSON and fell back to the weaker embedding rule.
     reason: str = Field(description="One short sentence on what they share")
+    items: list[str] = Field(description="Labels of items that make the same point")
 
 
 class _Verdict(BaseModel):
@@ -98,8 +104,11 @@ the other -- even when one is phrased as composition, another as shopper
 attention and the third as sales.
 
 They are DIFFERENT points when they concern the same object but a different
-problem: the hero product's lighting and the hero product's price label are two
-points, not one.
+problem, or when the actions they recommend are different things to do: the hero
+product's lighting and the hero product's price label are two points, not one,
+and adding an accent colour is a different action from adding accent lighting
+even when both aim at contrast. Sharing a goal such as "draw the eye" does not
+make two points the same.
 
 Return every group of items that make the same point. A group must contain items
 from at least two different reviewers. Items that appear in no group are unique;
@@ -173,25 +182,34 @@ async def _judge(
         {"role": "system", "content": JUDGE_SYSTEM},
         {"role": "user", "content": _render(findings, coords)},
     ]
-    try:
-        completion = await asyncio.wait_for(
-            client.complete(
+    async def ask() -> _Verdict:
+        # Two attempts inside one deadline: a malformed answer is usually a
+        # provider's decoder misbehaving, and a second call often lands on a
+        # different provider. Every attempt's cost is counted.
+        last: Exception | None = None
+        for _ in range(2):
+            completion = await client.complete(
                 model=settings.reasoning_model,
                 messages=messages,
-                max_tokens=1500,
+                max_tokens=2000,
                 temperature=0.0,
                 json_schema=strict_schema(_Verdict.model_json_schema()),
                 schema_name="duplicates",
                 reasoning=_reasoning_for(settings.reasoning_effort),
-            ),
-            timeout=settings.duplicate_judge_timeout_seconds,
-        )
-        verdict = _Verdict.model_validate(completion.as_json())
+            )
+            spend.add(completion, "duplicate_judge")
+            try:
+                return _Verdict.model_validate(completion.as_json())
+            except Exception as exc:  # noqa: BLE001 - retried, then reported
+                last = exc
+        raise last  # type: ignore[misc]
+
+    try:
+        verdict = await asyncio.wait_for(ask(), timeout=settings.duplicate_judge_timeout_seconds)
     except Exception as exc:  # noqa: BLE001 - the fallback exists for exactly this
-        reason = "timed out" if isinstance(exc, TimeoutError) else type(exc).__name__
+        reason = "timed out" if isinstance(exc, TimeoutError) else f"{type(exc).__name__}: {str(exc)[:200]}"
         logger.warning("duplicate judge unavailable (%s); using the embedding rule", reason)
         return None
-    spend.add(completion, "duplicate_judge")
 
     groups: list[list[Coord]] = []
     for group in verdict.groups:
@@ -350,12 +368,29 @@ async def reconcile_findings(state: AnalysisState, client: OpenRouterClient) -> 
             if include_removed or (f, i) not in removed
         ]
 
-    # -- 1 and 2: find duplicates; drop every copy but the heaviest perspective's
+    lead = lead_perspective(weights)
+
+    def surviving(f: int) -> int:
+        return sum(1 for i in range(len(findings[f].items)) if (f, i) not in removed)
+
+    def keeper_key(c: Coord) -> tuple:
+        # With a clear lead from the sliders, the lead keeps every point it
+        # shares. Without one, the copy stays in whichever section has the
+        # fewest points left, so the loss is spread rather than landing on one
+        # perspective. Ranking by weight alone, a balanced 34/33/33 gave every
+        # contested point to the same side: on the benchmark set Retail
+        # Psychology lost on all ten photos and once lost its whole section.
+        perspective = findings[c[0]].perspective
+        if lead is not None:
+            return (perspective is not lead, rank[perspective], c[1])
+        return (surviving(c[0]), rank[perspective], c[1])
+
+    # -- 1 and 2: find duplicates; keep one copy, drop the others
     for group in await _find(client, findings, coords_of(), spend):
         live = [c for c in group if c not in removed]
         if len({findings[c[0]].perspective for c in live}) < 2:
             continue
-        winner = min(live, key=lambda c: (rank[findings[c[0]].perspective], c[1]))
+        winner = min(live, key=keeper_key)
         winner_perspective = findings[winner[0]].perspective
         for coord in live:
             loser_perspective = findings[coord[0]].perspective
@@ -380,7 +415,7 @@ async def reconcile_findings(state: AnalysisState, client: OpenRouterClient) -> 
             # the specialist stage has already recorded it.
             shortfall[f] = minimum - surviving
 
-    if shortfall:
+    if shortfall and get_settings().duplicate_backfill_enabled:
         everything = [(findings[f].perspective, findings[f].items[i]) for f, i in coords_of()]
 
         async def backfill(f: int, need: int) -> tuple[int, list[SpecialistItem]]:

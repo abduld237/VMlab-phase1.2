@@ -131,6 +131,70 @@ Respond with a single JSON object: {{"items": [...]}} where each item has
 observation, recommendation, reason, confidence (0-1), severity
 (critical|high|major|medium|low|monitor) and supporting_rule_ids[]. No prose."""
 
+# The planner divides the display's issues between the specialists before any
+# of them writes a word. Measured on the benchmark set, deleting repeats after
+# the fact cost two to five points per review and still left repeats a fresh
+# judge would flag: the specialists genuinely see the same problems, so the
+# reliable fix is to decide who owns each problem first. The specialists still
+# run in parallel; each is handed its own issues and told which belong to the
+# others.
+PLANNER_SYSTEM = """\
+You divide the work of a retail display review between three specialist
+reviewers before they start. Each will write findings only on the issues you
+give them, so no issue may be given to two of them.
+
+The reviewers and what each owns:
+- creative_vm: composition, visual hierarchy, focal point, colour, balance,
+  spacing, styling, fixtures and props, fit to brand identity.
+- retail_psychology: shopper attention, eye flow, stopping power, cognitive
+  load, navigation, trust and behavioural cues.
+- commercial: hero product visibility, pricing and its legibility, offers and
+  promotional messaging, product hierarchy, cross-sell, likely sales impact.
+
+Contested topics always go to the same owner, whichever angle an issue takes:
+- prices, price labels, signage text and offer messaging: commercial
+- where the hero product sits and how visible it is: commercial
+- lighting, accent lighting and stopping power: retail_psychology
+- layout, symmetry, clutter, spacing, colour and contrast: creative_vm
+
+Rules:
+- List distinct issues or opportunities that the observations support. Two
+  issues are NOT distinct if they concern the same physical problem, or if
+  carrying out the fix for one would largely carry out the other -- for example
+  "declutter the display" and "create a clear visual hierarchy" are one issue,
+  and "no prices visible" and "missing price cues raise cognitive load" are one
+  issue. Each physical problem appears exactly once, with one owner.
+- Give each issue to the one reviewer whose ownership above fits it best. If an
+  issue sits between two, give it to the one whose fix it is.
+- Before answering, compare every pair of issues. If two concern the same
+  problem, keep one and replace the other with a different, narrower issue.
+- Give each reviewer exactly the number of issues requested for it. When a
+  reviewer has too few issues of its own, give it a narrower issue only it would
+  notice rather than a share of someone else's.
+- Write each issue as one short sentence naming the specific thing in the
+  display and the problem or opportunity. Do not write recommendations.
+
+Respond with a single JSON object matching the schema. No prose."""
+
+PLANNER_USER = """\
+VISUAL EVIDENCE
+{evidence}
+{context}
+Issues requested: creative_vm {creative_vm}, retail_psychology {retail_psychology}, commercial {commercial}."""
+
+# Appended to a specialist's prompt when the planner succeeded.
+ASSIGNED_ISSUES = """\
+YOUR ISSUES
+The review has been divided between the three specialists. These are yours --
+write exactly one item for each, in this order, from your perspective:
+{own}
+
+COVERED BY THE OTHER SPECIALISTS -- DO NOT ADDRESS
+{others}
+Do not make any of these points, in any wording, and do not make a
+recommendation whose effect would largely accomplish one of them."""
+
+
 SPECIALIST_USER = """\
 VISUAL EVIDENCE
 {evidence}

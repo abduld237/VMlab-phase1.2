@@ -470,6 +470,8 @@ async def test_a_section_left_short_is_backfilled_with_new_points(monkeypatch):
         return [item("com new")], None
 
     monkeypatch.setattr(reconcile_module, "generate_replacements", fake_backfill)
+
+    monkeypatch.setattr(get_settings(), "duplicate_backfill_enabled", True)
     findings = [
         finding(Perspective.CREATIVE_VM, "cvm 0", "cvm 1", "cvm 2", "cvm 3"),
         finding(Perspective.COMMERCIAL, "com 0", "com 1", "com 2"),  # min 3 at 30%
@@ -492,6 +494,8 @@ async def test_a_replacement_that_still_repeats_is_dropped(monkeypatch):
         return [item("com new")], None
 
     monkeypatch.setattr(reconcile_module, "generate_replacements", fake_backfill)
+
+    monkeypatch.setattr(get_settings(), "duplicate_backfill_enabled", True)
     findings = [
         finding(Perspective.CREATIVE_VM, "cvm 0", "cvm 1", "cvm 2", "cvm 3"),
         finding(Perspective.COMMERCIAL, "com 0", "com 1", "com 2"),
@@ -512,6 +516,8 @@ async def test_a_failed_backfill_leaves_a_short_section_not_a_broken_analysis(mo
         raise RuntimeError("provider down")
 
     monkeypatch.setattr(reconcile_module, "generate_replacements", broken)
+
+    monkeypatch.setattr(get_settings(), "duplicate_backfill_enabled", True)
     findings = [
         finding(Perspective.CREATIVE_VM, "cvm 0", "cvm 1", "cvm 2", "cvm 3"),
         finding(Perspective.COMMERCIAL, "com 0", "com 1", "com 2"),
@@ -531,6 +537,35 @@ async def test_the_judges_cost_is_counted():
     result = await reconcile_findings({"findings": findings, "priorities": BALANCED}, JudgeStub([]))
     assert result["cost_usd"] == pytest.approx(0.001)
     assert result["model_versions"]["duplicate_judge"] == "judge-stub"
+
+
+class TruncatingJudge(JudgeStub):
+    """Answers with cut-off JSON first, as one provider's decoder did in production."""
+
+    async def complete(self, **kwargs):
+        self.calls += 1
+        if self.calls == 1:
+            return Completion(text='{"groups": [{"reason": "x", "items": ["CVM-1"\n\n', model="judge-stub",
+                              cost_usd=0.001)
+        payload = {"groups": [{"reason": "same point", "items": ["CVM-1", "COM-1"]}]}
+        return Completion(text=json.dumps(payload), model="judge-stub", cost_usd=0.001)
+
+
+async def test_a_malformed_judge_answer_is_retried_not_abandoned():
+    findings = [
+        finding(Perspective.CREATIVE_VM, "cvm 0", "cvm 1", "cvm 2", "cvm 3"),
+        finding(Perspective.COMMERCIAL, "com 0", "com 1", "com 2", "com 3"),
+    ]
+    client = TruncatingJudge()
+
+    result = await reconcile_findings(
+        {"findings": findings, "priorities": HEAVY_ON_CREATIVE}, client
+    )
+
+    assert client.calls == 2
+    assert "com 0" not in observations(result["reconciled"], Perspective.COMMERCIAL)
+    assert not any("embedding rule" in e for e in result.get("errors", []))
+    assert result["cost_usd"] == pytest.approx(0.002), "both attempts were paid for"
 
 
 @pytest.mark.parametrize(
@@ -564,6 +599,8 @@ async def test_no_two_perspectives_ever_share_a_point(
         return [item(f"topic:{pending.pop(0)} backfill") for _ in range(count) if pending], None
 
     monkeypatch.setattr(reconcile_module, "generate_replacements", repetitive_backfill)
+
+    monkeypatch.setattr(get_settings(), "duplicate_backfill_enabled", True)
     findings = [
         topical(Perspective.CREATIVE_VM, *creative),
         topical(Perspective.RETAIL_PSYCHOLOGY, *psychology),
@@ -580,3 +617,49 @@ async def test_no_two_perspectives_ever_share_a_point(
     assert not repeated, f"points repeated across perspectives: {repeated}"
     if not backfill_topics:
         assert [len(f.items) for f in result["reconciled"]] == [3, 3, 3]
+
+
+async def test_backfill_is_off_unless_switched_on(monkeypatch):
+    async def must_not_run(*args, **kwargs):
+        raise AssertionError("backfill ran while switched off")
+
+    monkeypatch.setattr(reconcile_module, "generate_replacements", must_not_run)
+    findings = [
+        finding(Perspective.CREATIVE_VM, "cvm 0", "cvm 1", "cvm 2"),
+        finding(Perspective.COMMERCIAL, "com 0", "com 1", "com 2"),
+    ]
+    result = await reconcile_findings(
+        {"findings": findings, "priorities": HEAVY_ON_CREATIVE}, JudgeStub([["CVM-1", "COM-1"]])
+    )
+
+    assert observations(result["reconciled"], Perspective.COMMERCIAL) == ["com 1", "com 2"]
+    assert any("commercial shows 2 items" in e for e in result["errors"])
+
+
+async def test_without_a_lead_the_losses_are_spread_across_sections():
+    """A balanced mix must not hand every contested point to the same side."""
+    findings = [
+        finding(Perspective.CREATIVE_VM, "cvm 0", "cvm 1", "cvm 2"),
+        finding(Perspective.RETAIL_PSYCHOLOGY, "rp 0", "rp 1", "rp 2"),
+    ]
+    client = JudgeStub([["CVM-1", "RP-1"], ["CVM-2", "RP-2"]])
+
+    result = await reconcile_findings({"findings": findings, "priorities": BALANCED}, client)
+
+    counts = {f.perspective: len(f.items) for f in result["reconciled"]}
+    assert counts == {Perspective.CREATIVE_VM: 2, Perspective.RETAIL_PSYCHOLOGY: 2}
+
+
+async def test_without_a_lead_no_section_is_emptied():
+    """Every point Retail Psychology made was also made elsewhere -- once each."""
+    findings = [
+        finding(Perspective.CREATIVE_VM, "cvm 0", "cvm 1", "cvm 2"),
+        finding(Perspective.RETAIL_PSYCHOLOGY, "rp 0", "rp 1", "rp 2"),
+        finding(Perspective.COMMERCIAL, "com 0", "com 1", "com 2"),
+    ]
+    client = JudgeStub([["CVM-1", "RP-1"], ["COM-1", "RP-2"], ["CVM-2", "RP-3"]])
+
+    result = await reconcile_findings({"findings": findings, "priorities": BALANCED}, client)
+
+    assert {f.perspective for f in result["reconciled"]} == set(Perspective)
+    assert all(f.items for f in result["reconciled"])

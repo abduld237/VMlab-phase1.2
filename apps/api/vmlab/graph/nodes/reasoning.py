@@ -10,6 +10,7 @@ looking like a complete result.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import logging
 import time
@@ -437,6 +438,140 @@ async def extract_evidence(state: AnalysisState, client: OpenRouterClient) -> di
     }
 
 
+class PlannedIssue(BaseModel):
+    issue: str = Field(description="One short sentence: the thing in the display and its problem")
+    owner: Perspective
+
+
+class IssuePlan(BaseModel):
+    issues: list[PlannedIssue]
+
+
+def _issue_counts(state: AnalysisState) -> dict[Perspective, int]:
+    """How many issues each specialist should be given: its band's floor.
+
+    The floor, not the ceiling. Asking for the ceiling (four each on a balanced
+    mix) was measured to leave room for a dropped point, but twelve issues from
+    one photo overlap more than nine: more points were dropped, not fewer, and
+    two reviews in ten went over the 60s target.
+    """
+    weights = state.get("priorities") or balanced_weights()
+    return {p: band_for(weights.get(p.value, 0)).min_items for p in Perspective}
+
+
+async def plan_issues(state: AnalysisState, client: OpenRouterClient) -> dict:
+    """Stage 2b: divide the display's issues between the specialists.
+
+    Runs alongside retrieval, since both need only the evidence. Its output is
+    advisory in one direction only: a failure here leaves `assignments` empty and
+    the specialists run exactly as they did before the planner existed, with
+    reconcile catching what they repeat. A plan is never allowed to fail an
+    analysis.
+    """
+    settings = get_settings()
+    started = time.monotonic()
+    counts = _issue_counts(state)
+    context = prompts.format_context(
+        state.get("display_type"),
+        state.get("campaign_objective"),
+        state.get("hero_product"),
+        state.get("brand_context"),
+    )
+    messages = [
+        {"role": "system", "content": prompts.PLANNER_SYSTEM},
+        {
+            "role": "user",
+            "content": prompts.PLANNER_USER.format(
+                evidence=state["evidence"].model_dump_json(indent=2),
+                context=context,
+                **{p.value: n for p, n in counts.items()},
+            ),
+        },
+    ]
+    timing = lambda: {"planner": int((time.monotonic() - started) * 1000)}  # noqa: E731
+    try:
+        plan, outcome = await asyncio.wait_for(
+            _call_json(
+                client,
+                model=settings.planner_model or settings.reasoning_model,
+                messages=messages,
+                schema=IssuePlan,
+                max_tokens=2000,
+                attempts=2,
+                reasoning=_reasoning_for(settings.planner_reasoning_effort),
+            ),
+            timeout=settings.planner_timeout_seconds,
+        )
+    except Exception as exc:  # noqa: BLE001 - the unassigned path is the fallback
+        reason = "timed out" if isinstance(exc, TimeoutError) else str(exc)[:200]
+        logger.warning("issue planner unavailable (%s); specialists run unassigned", reason)
+        spent = getattr(exc, "outcome", None)
+        return {
+            "assignments": {},
+            "errors": ["issue planner unavailable; specialists ran unassigned"],
+            "stage_timings_ms": timing(),
+            **(spent.telemetry("planner") if spent else {}),
+        }
+
+    assignments: dict[str, list[str]] = {p.value: [] for p in Perspective}
+    seen: set[str] = set()
+    for planned in plan.issues:
+        text = planned.issue.strip()
+        if text and text.lower() not in seen:
+            seen.add(text.lower())
+            assignments[planned.owner.value].append(text)
+    logger.info(
+        "planned issues: %s",
+        ", ".join(f"{k}={len(v)}" for k, v in assignments.items()),
+    )
+    return {"assignments": assignments, "stage_timings_ms": timing(), **outcome.telemetry("planner")}
+
+
+def _assignment_directive(
+    state: AnalysisState, perspective: Perspective, band: Band
+) -> tuple[str, str, int, int] | None:
+    """The depth directive, issue list and item bounds for an assigned specialist.
+
+    None when there is no plan, which sends the specialist down the unassigned
+    path. A specialist the planner under-served is asked to top itself up with
+    points only it would see; one it over-served keeps up to its band's ceiling.
+    """
+    assignments = state.get("assignments") or {}
+    if not any(assignments.values()):
+        return None
+    own = assignments.get(perspective.value, [])[: band.max_items]
+    others = [
+        f"- {issue}"
+        for p in Perspective
+        if p is not perspective
+        for issue in assignments.get(p.value, [])
+    ]
+    # One point beyond the assigned issues where the band allows it, as a
+    # reserve: the duplicate check can then take one point from a section and
+    # leave it at its floor. Measured without it, most sections ended at two.
+    count = min(max(len(own), band.min_items) + 1, band.max_items)
+    count = max(count, len(own), band.min_items)
+    extra_points = count - len(own)
+    if extra_points <= 0:
+        depth = f"Produce exactly {count} items, one for each of your issues below."
+    else:
+        depth = (
+            f"Produce exactly {count} items: one for each of your {len(own)} issues "
+            f"below, then {extra_points} more on "
+            f"{'a point' if extra_points == 1 else 'points'} only your perspective "
+            "would notice and none of the other specialists' issues touches."
+        )
+    depth += (
+        " Padding with generic advice is not acceptable: where an issue is thinly "
+        "supported, lower its confidence and say what is missing."
+    )
+    extra = prompts.ASSIGNED_ISSUES.format(
+        own="\n".join(f"{n}. {issue}" for n, issue in enumerate(own, 1)) or "(none)",
+        others="\n".join(others) or "(none)",
+    )
+    return depth, extra, count, count
+
+
 def _band_and_ownership(state: AnalysisState, perspective: Perspective) -> tuple[Band, str]:
     """This specialist's depth band, and whether it leads the review.
 
@@ -530,14 +665,23 @@ async def run_specialist(
     """Stage 3: one specialist perspective over shared evidence and its own domain."""
     settings = get_settings()
     started = time.monotonic()
-    messages, permitted, citation_rule, band = _specialist_prompt(state, perspective)
+    band, _ = _band_and_ownership(state, perspective)
+    assigned = _assignment_directive(state, perspective, band)
+    if assigned is None:
+        messages, permitted, citation_rule, band = _specialist_prompt(state, perspective)
+        min_items, max_items = band.min_items, band.max_items
+    else:
+        depth, extra, min_items, max_items = assigned
+        messages, permitted, citation_rule, band = _specialist_prompt(
+            state, perspective, depth=depth, extra=extra
+        )
 
     try:
         parsed, outcome = await _call_json(
             client,
             model=settings.reasoning_model,
             messages=messages,
-            schema=items_envelope(band.min_items, band.max_items),
+            schema=items_envelope(min_items, max_items),
             coerce=_coerce_items,
             reasoning=_reasoning_for(settings.reasoning_effort),
             # The retry message becomes the last thing the model reads, so the
@@ -563,7 +707,7 @@ async def run_specialist(
                 "errors": [
                     f"{perspective.value} returned only {len(salvaged)} "
                     f"{'item' if len(salvaged) == 1 else 'items'} against a floor of "
-                    f"{band.min_items}"
+                    f"{min_items}"
                 ],
                 "stage_timings_ms": timing,
                 **telemetry,

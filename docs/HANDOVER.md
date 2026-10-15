@@ -219,9 +219,10 @@ GET  /api/analyses/{id}   polled by the UI for progress and the result
 ```
 
 The pipeline is a LangGraph `StateGraph`: one vision call extracts evidence, one
-embedding drives three domain-filtered retrievals, three specialists run in
-parallel, a reconcile pass removes findings two of them both made, and synthesis
-merges what is left into a ranked top three.
+embedding drives three domain-filtered retrievals while a planner divides the
+display's issues between the specialists, three specialists run in parallel on
+their own issues, a reconcile pass removes anything two of them still both made,
+and synthesis merges what is left into a ranked top three.
 
 A failing specialist **degrades rather than aborts** — two perspectives plus an
 honest disclosure beats an error page. The missing perspective is named in the
@@ -279,25 +280,57 @@ a composition fault, an attention fault and a hero-visibility fault at once. All
 three reported it honestly and the reader saw one problem three times.
 
 **Since the October meeting the requirement is absolute: no agent may repeat
-another.** The first fix (below) only made repetition rarer. It is now a
-guarantee, enforced in `graph/nodes/reconcile.py` in four steps:
+another.** The first fix (below) only made repetition rarer. It is now
+prevented before the specialists write, and checked after.
+
+**Prevention: the issue planner** (`reasoning.plan_issues`, prompt
+`PLANNER_SYSTEM`). Once the evidence is extracted, one call lists the display's
+distinct issues and gives each to exactly one specialist, with fixed owners for
+the topics they used to fight over (prices and signage to commercial, lighting
+to retail_psychology, layout and colour to creative_vm). Each specialist is
+handed its own issues and shown the others' as "do not address". It runs
+alongside retrieval, so it adds little wall-clock time (2–5s, about $0.001), and
+the specialists still run in parallel. `planner_reasoning_effort` is medium:
+at low effort it split one problem between two owners.
+
+This was not the first design. Deleting repeats after the fact was built first
+and measured on ten benchmark photos: it removed about three points per review,
+cut sections to a single item, and a fresh judge still found repeats in half the
+reviews. A stricter re-checking version removed five per review and was worse
+on every measure. Reading the judge's groups showed why: the specialists
+genuinely see the same problems, so the only reliable fix is to decide who owns
+each problem before anyone writes.
+
+If the planner fails or overruns (`planner_timeout_seconds`, 15s), the
+specialists run unassigned as before, and the failure is recorded in the
+analysis errors. A plan can never fail an analysis.
+
+**Check: `graph/nodes/reconcile.py`**, the safety net, in four steps:
 
 1. **Find.** An LLM judge reads every item from every specialist and groups the
    ones making the same point — the same problem, or recommendations where doing
    one would largely do the other — however differently they are worded. It
    uses `reasoning_model`, costs about $0.001 and is capped at
    `duplicate_judge_timeout_seconds` (20s).
-2. **Drop.** In each group the item from the perspective the user weighted
-   highest survives, and **every** other perspective's copy is removed. The old
-   floor, which kept a duplicate whenever removing it left a section with fewer
-   than two items, is gone — it was exactly the hole the client was objecting to.
-3. **Backfill.** A perspective left below its band's minimum is asked once more,
-   in parallel with any others, for new points. It sees everything already in
-   the review, including the point it just lost, and is told to repeat none of
-   it (`reasoning.generate_replacements`).
-4. **Check.** The replacements are judged against everything else, and any that
-   still repeat a point are removed. A replacement always loses that comparison,
-   which is what guarantees the stage ends.
+2. **Drop.** One copy of each repeated point survives and **every** other copy
+   is removed. If the sliders give one perspective a clear lead (5+ points over
+   the next), the lead keeps it. Otherwise the copy stays in whichever section
+   has the fewest points left, so losses are spread out and no section can be
+   emptied. Ranking by weight alone was measured to hand every contested point
+   on a balanced 34/33/33 mix to the same side: Retail Psychology lost points on
+   all ten benchmark photos and once lost its whole section. The old floor,
+   which kept a duplicate whenever removing it left a section with fewer than
+   two items, is gone. It was exactly the hole the client was objecting to.
+3. **Backfill — off by default** (`duplicate_backfill_enabled`). When it is on,
+   a section left below its band's minimum is asked once more for new points,
+   shown everything already in the review (`reasoning.generate_replacements`).
+   Once the planner was in place, the replacements repeated something again in
+   eight of nine backfills and were dropped, so sections ended short anyway,
+   while the extra calls added 10–15s and caused both runs over 60s.
+4. **Check.** When backfill is on, the replacements are judged against
+   everything else, and any that still repeat a point are removed. A
+   replacement always loses that comparison, which is what guarantees the stage
+   ends.
 
 A section that still ends short is **shown short**, with the shortfall recorded
 in the analysis errors. A perspective left with nothing is omitted, and synthesis
@@ -309,11 +342,10 @@ property of the output, including a case where every replacement tries to repeat
 something already said. It was checked against two deliberately broken versions
 of the stage and fails on both.
 
-**Two layers, as with citations:** `SPECIALIST_BRIEFS` names an owner for each
-contested concept — composition to creative_vm, the shopper to
-retail_psychology, the sale to commercial — so repetition is rare to begin with;
-the reconcile stage is what makes it impossible. The prompt asks, the code makes
-it true.
+**Layers, as with citations:** `SPECIALIST_BRIEFS` names an owner for each
+contested concept, the planner turns that into a concrete division of this
+display's issues, and the reconcile stage removes whatever still repeats. The
+prompts make repetition rare; the code makes it impossible.
 
 **The embedding rule described below is now the fallback**, used only when the
 judge times out or fails, and the switch is recorded in the analysis errors. It
@@ -374,9 +406,11 @@ endpoint once backed off for 21.7 — a third of the latency target spent on
 tidying. Deduplication is the one stage that can be skipped without changing
 what the analysis concludes, so it is the one that gives up first.
 
-**Latency.** The judge adds about 3–5s to every analysis; a backfill, when one is
-needed, adds one more specialist call (~5s), run in parallel across perspectives.
-Worst case is roughly +10s on a p50 of 14.5s — still well inside the 60s target.
+**Latency.** The planner adds 3–8s net (it overlaps retrieval) and the judge 3–5s.
+The judge retries once on malformed JSON within its 20s cap: one provider's
+constrained decoder sometimes loops on blank lines until the output is cut off,
+and before the retry (and putting `reason` before `items` in its schema) half
+the benchmark analyses fell back to the embedding rule.
 
 ### Measured, not estimated
 
