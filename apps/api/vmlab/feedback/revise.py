@@ -168,6 +168,11 @@ async def mark_pending(analysis_id: str, tenant_id: str, perspective: str) -> bo
 _LOCKS: dict[tuple[str, str], asyncio.Lock] = defaultdict(asyncio.Lock)
 
 
+def _norm(text: str) -> str:
+    """Wording compared loosely: case, spacing and punctuation do not make a new point."""
+    return " ".join("".join(ch.lower() if ch.isalnum() else " " for ch in text).split())
+
+
 def _items(value: Any) -> list[SpecialistItem]:
     if isinstance(value, str):
         value = json.loads(value)
@@ -317,13 +322,23 @@ async def _revise(
         # The same guarantee as the first pass: no revised point may repeat
         # another agent. The revision always loses that comparison -- the other
         # sections are already on the reader's screen.
+        #
+        # Only new or reworded points are open to removal. A point the agent
+        # kept word for word already passed this check when it was first
+        # written, and the judge is not perfectly consistent between calls:
+        # without this, a revision after purely positive feedback was measured
+        # dropping an untouched point that the first check had let through.
         findings = [SpecialistFinding(perspective=perspective, items=items), *other_findings]
         coords = [(f, i) for f, finding in enumerate(findings) for i in range(len(finding.items))]
         spend = reconcile._Spend()
+        unchanged = {_norm(item.recommendation) for item in current}
         repeated: set[int] = set()
         for group in await reconcile._find(client, findings, coords, spend):
             if any(f != 0 for f, _ in group):
-                repeated.update(i for f, i in group if f == 0)
+                repeated.update(
+                    i for f, i in group
+                    if f == 0 and _norm(items[i].recommendation) not in unchanged
+                )
 
     survivors = [item for i, item in enumerate(items) if i not in repeated]
     if not survivors:

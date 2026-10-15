@@ -1285,3 +1285,19 @@ async def test_a_failed_revision_leaves_the_original_on_screen(client):
     row = await _commercial_section()
     assert row["revision_status"] == "failed"
     assert row["revised_items"] is None
+
+
+async def test_a_point_the_agent_kept_unchanged_is_never_dropped_as_a_repeat(client):
+    """It passed the duplicate check when first written; a second look must not remove it."""
+    from vmlab.feedback import revise
+
+    await _ready_for_revision()
+    revised = [ITEM, {**ITEM, "recommendation": "Brand new point"}, {**ITEM, "recommendation": "Third point"}]
+    # The judge now groups the untouched first point and the new one with Creative.
+    stub = _ReviseStub(revised, judge_groups=[["COM-1", "CVM-1"], ["COM-2", "CVM-1"]])
+
+    await revise.revise(analysis_id=ALPHA_ANALYSIS, tenant_id=ALPHA, perspective="commercial",
+                        client_factory=lambda: stub)
+
+    row = await _commercial_section()
+    assert [i["recommendation"] for i in row["revised_items"]] == ["Original point", "Third point"]
