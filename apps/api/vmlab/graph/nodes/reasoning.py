@@ -450,13 +450,21 @@ def _band_and_ownership(state: AnalysisState, perspective: Perspective) -> tuple
     return band, prompts.LEAD_PERSPECTIVE_RULE if leads else ""
 
 
-async def run_specialist(
-    state: AnalysisState, client: OpenRouterClient, perspective: Perspective
-) -> dict:
-    """Stage 3: one specialist perspective over shared evidence and its own domain."""
-    settings = get_settings()
-    started = time.monotonic()
+def _specialist_prompt(
+    state: AnalysisState,
+    perspective: Perspective,
+    *,
+    depth: str | None = None,
+    extra: str = "",
+) -> tuple[list[dict[str, Any]], set[str], str, Band]:
+    """Build one specialist's messages; shared by the first pass and backfill.
 
+    Returns the messages, the rule ids it may cite, the citation rule (which has
+    to travel with any retry), and its depth band. A backfill call overrides the
+    depth directive with an exact count and appends its exclusion list as
+    `extra`, so it reasons over precisely the evidence and knowledge the first
+    pass saw and differs only in what it is told not to repeat.
+    """
     band, ownership = _band_and_ownership(state, perspective)
     chunks = (state.get("retrieved") or {}).get(perspective.value, [])
     context = prompts.format_context(
@@ -497,7 +505,7 @@ async def run_specialist(
             "role": "system",
             "content": prompts.SPECIALIST_SYSTEM.format(
                 brief=prompts.SPECIALIST_BRIEFS[perspective],
-                depth=band.depth,
+                depth=depth or band.depth,
                 ownership=ownership,
             ),
         },
@@ -509,9 +517,20 @@ async def run_specialist(
                 context=context,
             )
             + "\n\n"
-            + citation_rule,
+            + citation_rule
+            + (f"\n\n{extra}" if extra else ""),
         },
     ]
+    return messages, permitted, citation_rule, band
+
+
+async def run_specialist(
+    state: AnalysisState, client: OpenRouterClient, perspective: Perspective
+) -> dict:
+    """Stage 3: one specialist perspective over shared evidence and its own domain."""
+    settings = get_settings()
+    started = time.monotonic()
+    messages, permitted, citation_rule, band = _specialist_prompt(state, perspective)
 
     try:
         parsed, outcome = await _call_json(
@@ -567,6 +586,67 @@ async def run_specialist(
         "stage_timings_ms": {perspective.value: int((time.monotonic() - started) * 1000)},
         **outcome.telemetry(perspective.value),
     }
+
+
+async def generate_replacements(
+    state: AnalysisState,
+    client: OpenRouterClient,
+    perspective: Perspective,
+    *,
+    count: int,
+    exclude: list[tuple[Perspective, SpecialistItem]],
+) -> tuple[list[SpecialistItem], CallOutcome | None]:
+    """New findings for a perspective that lost items to duplicates.
+
+    Called by the reconcile stage, never by the graph directly. The specialist
+    sees everything already in the review -- the other perspectives' points and
+    its own -- and is told to repeat none of it, in any wording. It is allowed to
+    return fewer than asked: a display that genuinely affords only two distinct
+    points from this perspective should produce two, not a third that restates
+    something already said.
+
+    Citations are enforced exactly as on the first pass.
+    """
+    settings = get_settings()
+    labels = {
+        Perspective.CREATIVE_VM: "Creative / VM",
+        Perspective.RETAIL_PSYCHOLOGY: "Retail Psychology",
+        Perspective.COMMERCIAL: "Commercial",
+    }
+    covered = "\n".join(
+        f"- [{labels[owner]}] {item.observation} -> {item.recommendation}"
+        for owner, item in exclude
+    )
+    extra = (
+        "ALREADY IN THIS REVIEW -- DO NOT REPEAT\n"
+        "Every point below is already being shown to the reader, by you or by one "
+        "of the other two specialists. Do not make any of them again, in any "
+        "wording, and do not make a point whose recommendation would largely "
+        "accomplish one of them.\n"
+        f"{covered}\n\n"
+        f"Report up to {count} new point(s) that only your perspective can see. "
+        "If the display genuinely affords fewer distinct points, return fewer "
+        "rather than restating one of the above."
+    )
+    depth = (
+        f"Produce between 1 and {count} items, each one new. Lower the confidence "
+        "on a weaker item and say what is missing."
+    )
+    messages, permitted, citation_rule, _ = _specialist_prompt(
+        state, perspective, depth=depth, extra=extra
+    )
+    parsed, outcome = await _call_json(
+        client,
+        model=settings.reasoning_model,
+        messages=messages,
+        schema=items_envelope(1, count),
+        coerce=_coerce_items,
+        reasoning=_reasoning_for(settings.reasoning_effort),
+        retry_reminder=" " + citation_rule,
+    )
+    items = [SpecialistItem.model_validate(draft.model_dump()) for draft in parsed.items][:count]
+    _enforce_citations(items, permitted, f"{perspective.value} backfill")
+    return items, outcome
 
 
 async def synthesise(state: AnalysisState, client: OpenRouterClient) -> dict:

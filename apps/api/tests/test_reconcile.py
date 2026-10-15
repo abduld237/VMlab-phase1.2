@@ -12,6 +12,11 @@ pair against the spread of that analysis's *own* pairs, on mean-centred
 embeddings, so a few tidy axis-aligned vectors produce a degenerate distribution
 that tests nothing. Seeded gaussians reproduce the shape of real embeddings and
 stay deterministic.
+
+Most tests here drive the **embedding fallback**: `VectorStub` has no judge, so
+the judge call fails and the stage falls back, exactly as it does in production
+when the judge times out. The judge itself, backfill and the no-repetition
+guarantee are tested further down with `JudgeStub`.
 """
 
 import asyncio
@@ -202,30 +207,30 @@ async def test_a_specialist_repeating_itself_is_left_alone():
     assert len(observations(result["reconciled"], Perspective.CREATIVE_VM)) == 4
 
 
-async def test_a_perspective_is_never_reduced_below_two_items():
-    """A section showing one line reads as a broken agent, not a quiet one."""
+async def test_a_duplicate_is_removed_even_when_it_leaves_a_section_short():
+    """No more keeping a duplicate to protect a section's length.
+
+    The client's rule is absolute: one agent may never repeat another. The old
+    floor kept a repeated point whenever dropping it left fewer than two items;
+    now it is always dropped, and the shortfall is recorded honestly.
+    """
     findings, client = two_sections(duplicates=4, size=4)
 
     result = await reconcile_findings(
         {"findings": findings, "priorities": HEAVY_ON_CREATIVE}, client
     )
 
-    kept = observations(result["reconciled"], Perspective.COMMERCIAL)
-    assert len(kept) == 2, "the floor holds even when everything duplicates"
-    # The ones that could not be dropped are still credited, so the reader is
-    # not left thinking two perspectives found them independently.
-    creative = next(
-        f for f in result["reconciled"] if f.perspective is Perspective.CREATIVE_VM
-    )
+    perspectives = {f.perspective for f in result["reconciled"]}
+    assert Perspective.COMMERCIAL not in perspectives, "every repeated point was removed"
+    creative = next(f for f in result["reconciled"] if f.perspective is Perspective.CREATIVE_VM)
     assert sum(1 for entry in creative.items if entry.also_raised_by) == 4
 
 
 async def test_a_slow_embedding_call_is_abandoned_rather_than_waited_out():
     """A rate-limited endpoint once backed off for 21s: a third of the budget.
 
-    Deduplication is the one stage in the graph that can be skipped without
-    changing what the analysis concludes, so it is the one that should give up
-    first when the clock matters.
+    Here the judge is absent too, so this is the last line of defence: with
+    neither, the findings pass through untouched and the failure is recorded.
     """
 
     class Slow:
@@ -237,8 +242,8 @@ async def test_a_slow_embedding_call_is_abandoned_rather_than_waited_out():
     with patch.object(get_settings(), "reconcile_embed_timeout_seconds", 0.01):
         result = await reconcile_findings({"findings": findings}, Slow())
 
-    assert result["reconciled"] == findings
-    assert result["errors"] == ["duplicate findings were not reconciled: timed out"]
+    assert [len(f.items) for f in result["reconciled"]] == [4, 4]
+    assert any("no judge and no embeddings" in e for e in result["errors"])
 
 
 async def test_a_failed_embedding_call_costs_the_dedup_and_nothing_else():
@@ -247,8 +252,8 @@ async def test_a_failed_embedding_call_costs_the_dedup_and_nothing_else():
 
     result = await reconcile_findings({"findings": findings}, client)
 
-    assert result["reconciled"] == findings
-    assert result["errors"] and "not reconciled" in result["errors"][0]
+    assert [len(f.items) for f in result["reconciled"]] == [4, 4]
+    assert any("not reconciled" in e for e in result["errors"])
 
 
 async def test_zero_vectors_are_similar_to_nothing():
@@ -303,3 +308,275 @@ async def test_the_original_findings_are_not_mutated():
 async def test_no_findings_is_not_an_error(state):
     result = await reconcile_findings(state, VectorStub({}))
     assert result["reconciled"] == []
+
+
+# -- the judge, backfill and the guarantee ----------------------------------
+
+import json  # noqa: E402
+import re  # noqa: E402
+
+from vmlab.graph.nodes import reconcile as reconcile_module  # noqa: E402
+from vmlab.models.openrouter import Completion  # noqa: E402
+
+BALANCED = {"creative_vm": 34, "retail_psychology": 33, "commercial": 33}
+HEAVY_ON_COMMERCIAL = {"creative_vm": 20, "retail_psychology": 20, "commercial": 60}
+
+
+class JudgeStub:
+    """The duplicate judge, answering each call from a scripted list of groups.
+
+    Embeddings are deliberately unavailable: when the judge answers, the
+    fallback must not be touched.
+    """
+
+    def __init__(self, *rounds):
+        self.rounds = list(rounds)
+        self.calls = 0
+
+    async def complete(self, **kwargs):
+        self.calls += 1
+        groups = self.rounds.pop(0) if self.rounds else []
+        payload = {"groups": [{"items": g, "reason": "same point"} for g in groups]}
+        return Completion(text=json.dumps(payload), model="judge-stub", cost_usd=0.001)
+
+    async def embed(self, texts, **kwargs):
+        raise AssertionError("the judge answered; the embedding fallback must not run")
+
+
+class TopicJudge:
+    """A judge that groups items by a topic tag hidden in their observation.
+
+    Stands in for a model that recognises the same point in different words:
+    "topic:lighting the spots are harsh" and "topic:lighting shoppers squint"
+    are one point, whoever made them.
+    """
+
+    calls = 0
+
+    async def complete(self, *, messages, **kwargs):
+        TopicJudge.calls += 1
+        by_topic: dict[str, list[tuple[str, str]]] = {}
+        for line in messages[-1]["content"].splitlines():
+            match = re.match(r"\[(\S+)\] \(([^)]+)\) topic:(\w+)", line)
+            if match:
+                label, owner, topic = match.groups()
+                by_topic.setdefault(topic, []).append((label, owner))
+        groups = [
+            [label for label, _ in members]
+            for members in by_topic.values()
+            if len({owner for _, owner in members}) >= 2
+        ]
+        payload = {"groups": [{"items": g, "reason": "same topic"} for g in groups]}
+        return Completion(text=json.dumps(payload), model="topic-judge")
+
+    async def embed(self, texts, **kwargs):
+        raise AssertionError("not needed")
+
+
+def topical(perspective, *topics):
+    return SpecialistFinding(
+        perspective=perspective,
+        items=[item(f"topic:{t} point {n}") for n, t in enumerate(topics)],
+    )
+
+
+def topics_by_perspective(findings):
+    return {
+        f.perspective: {entry.observation.split()[0] for entry in f.items} for f in findings
+    }
+
+
+async def test_the_judge_catches_a_paraphrase_the_embeddings_would_miss():
+    """Embeddings see wording; the judge sees the point.
+
+    These two items are far apart as vectors -- they would sail through the old
+    rule -- but say the same thing, and the judge groups them.
+    """
+    findings = [
+        finding(Perspective.CREATIVE_VM, "cvm 0", "cvm 1", "cvm 2", "cvm 3"),
+        finding(Perspective.COMMERCIAL, "com 0", "com 1", "com 2"),
+    ]
+    client = JudgeStub([["CVM-1", "COM-1"]])
+
+    result = await reconcile_findings(
+        {"findings": findings, "priorities": HEAVY_ON_CREATIVE}, client
+    )
+
+    assert "com 0" not in observations(result["reconciled"], Perspective.COMMERCIAL)
+    survivor = result["reconciled"][0].items[0]
+    assert survivor.observation == "cvm 0"
+    assert survivor.also_raised_by == [Perspective.COMMERCIAL]
+
+
+async def test_when_the_judge_finds_nothing_nothing_is_dropped():
+    findings = [
+        finding(Perspective.CREATIVE_VM, "a", "b", "c"),
+        finding(Perspective.COMMERCIAL, "d", "e", "f"),
+    ]
+    result = await reconcile_findings({"findings": findings, "priorities": BALANCED}, JudgeStub([]))
+    assert [len(f.items) for f in result["reconciled"]] == [3, 3]
+
+
+async def test_a_judged_group_within_one_perspective_is_ignored():
+    """A specialist repeating itself is a different fault, not this stage's."""
+    findings = [
+        finding(Perspective.CREATIVE_VM, "a", "b", "c"),
+        finding(Perspective.COMMERCIAL, "d", "e", "f"),
+    ]
+    client = JudgeStub([["CVM-1", "CVM-2"]])
+    result = await reconcile_findings({"findings": findings, "priorities": BALANCED}, client)
+    assert [len(f.items) for f in result["reconciled"]] == [3, 3]
+
+
+async def test_labels_the_judge_invented_are_ignored():
+    findings = [
+        finding(Perspective.CREATIVE_VM, "a", "b", "c"),
+        finding(Perspective.COMMERCIAL, "d", "e", "f"),
+    ]
+    client = JudgeStub([["CVM-1", "XYZ-9"]])
+    result = await reconcile_findings({"findings": findings, "priorities": BALANCED}, client)
+    assert [len(f.items) for f in result["reconciled"]] == [3, 3]
+
+
+async def test_a_three_way_repeat_keeps_only_the_heaviest_perspectives_copy():
+    findings = [
+        finding(Perspective.CREATIVE_VM, "cvm a", "cvm b", "cvm c", "cvm d"),
+        finding(Perspective.RETAIL_PSYCHOLOGY, "rp a", "rp b", "rp c", "rp d"),
+        finding(Perspective.COMMERCIAL, "com a", "com b", "com c", "com d", "com e"),
+    ]
+    client = JudgeStub([["CVM-1", "RP-1", "COM-1"]])
+    result = await reconcile_findings(
+        {"findings": findings, "priorities": HEAVY_ON_COMMERCIAL}, client
+    )
+    by = {f.perspective: f for f in result["reconciled"]}
+    assert by[Perspective.COMMERCIAL].items[0].observation == "com a"
+    assert set(by[Perspective.COMMERCIAL].items[0].also_raised_by) == {
+        Perspective.CREATIVE_VM, Perspective.RETAIL_PSYCHOLOGY,
+    }
+    assert "cvm a" not in [i.observation for i in by[Perspective.CREATIVE_VM].items]
+    assert "rp a" not in [i.observation for i in by[Perspective.RETAIL_PSYCHOLOGY].items]
+
+
+async def test_a_section_left_short_is_backfilled_with_new_points(monkeypatch):
+    """Losing a duplicate should not cost the reader a point from that specialist.
+
+    The specialist is asked again, shown everything already in the review --
+    including the point it just lost -- and told to repeat none of it.
+    """
+    seen = {}
+
+    async def fake_backfill(state, client, perspective, *, count, exclude):
+        seen.update(perspective=perspective, count=count, exclude=[i.observation for _, i in exclude])
+        return [item("com new")], None
+
+    monkeypatch.setattr(reconcile_module, "generate_replacements", fake_backfill)
+    findings = [
+        finding(Perspective.CREATIVE_VM, "cvm 0", "cvm 1", "cvm 2", "cvm 3"),
+        finding(Perspective.COMMERCIAL, "com 0", "com 1", "com 2"),  # min 3 at 30%
+    ]
+    client = JudgeStub([["CVM-1", "COM-1"]], [])  # second round: the check finds nothing
+
+    result = await reconcile_findings(
+        {"findings": findings, "priorities": HEAVY_ON_CREATIVE}, client
+    )
+
+    assert seen["perspective"] is Perspective.COMMERCIAL and seen["count"] == 1
+    assert "com 0" in seen["exclude"], "it must not hand back the point it just lost"
+    assert {"cvm 0", "cvm 1", "com 1"} <= set(seen["exclude"])
+    assert observations(result["reconciled"], Perspective.COMMERCIAL) == ["com 1", "com 2", "com new"]
+    assert client.calls == 2, "the replacements are checked too"
+
+
+async def test_a_replacement_that_still_repeats_is_dropped(monkeypatch):
+    async def fake_backfill(state, client, perspective, *, count, exclude):
+        return [item("com new")], None
+
+    monkeypatch.setattr(reconcile_module, "generate_replacements", fake_backfill)
+    findings = [
+        finding(Perspective.CREATIVE_VM, "cvm 0", "cvm 1", "cvm 2", "cvm 3"),
+        finding(Perspective.COMMERCIAL, "com 0", "com 1", "com 2"),
+    ]
+    # Round two: the replacement (now COM-4) repeats a Creative point.
+    client = JudgeStub([["CVM-1", "COM-1"]], [["CVM-2", "COM-4"]])
+
+    result = await reconcile_findings(
+        {"findings": findings, "priorities": HEAVY_ON_CREATIVE}, client
+    )
+
+    assert observations(result["reconciled"], Perspective.COMMERCIAL) == ["com 1", "com 2"]
+    assert any("commercial shows 2 items against a floor of 3" in e for e in result["errors"])
+
+
+async def test_a_failed_backfill_leaves_a_short_section_not_a_broken_analysis(monkeypatch):
+    async def broken(*args, **kwargs):
+        raise RuntimeError("provider down")
+
+    monkeypatch.setattr(reconcile_module, "generate_replacements", broken)
+    findings = [
+        finding(Perspective.CREATIVE_VM, "cvm 0", "cvm 1", "cvm 2", "cvm 3"),
+        finding(Perspective.COMMERCIAL, "com 0", "com 1", "com 2"),
+    ]
+    result = await reconcile_findings(
+        {"findings": findings, "priorities": HEAVY_ON_CREATIVE}, JudgeStub([["CVM-1", "COM-1"]])
+    )
+    assert observations(result["reconciled"], Perspective.COMMERCIAL) == ["com 1", "com 2"]
+    assert any("floor of 3" in e for e in result["errors"])
+
+
+async def test_the_judges_cost_is_counted():
+    findings = [
+        finding(Perspective.CREATIVE_VM, "a", "b", "c"),
+        finding(Perspective.COMMERCIAL, "d", "e", "f"),
+    ]
+    result = await reconcile_findings({"findings": findings, "priorities": BALANCED}, JudgeStub([]))
+    assert result["cost_usd"] == pytest.approx(0.001)
+    assert result["model_versions"]["duplicate_judge"] == "judge-stub"
+
+
+@pytest.mark.parametrize(
+    ("creative", "psychology", "commercial", "backfill_topics"),
+    [
+        # Heavy overlap: lighting and signage appear in every section.
+        (["lighting", "signage", "spacing", "colour"],
+         ["lighting", "signage", "eyeflow"],
+         ["lighting", "signage", "price"],
+         ["lighting", "bundle", "price"]),
+        # Every replacement tries to repeat something already said.
+        (["focal", "colour", "balance"],
+         ["focal", "dwell", "navigation"],
+         ["focal", "price", "hero"],
+         ["colour", "dwell", "focal"]),
+        # No overlap at all: nothing may be removed.
+        (["a1", "a2", "a3"], ["b1", "b2", "b3"], ["c1", "c2", "c3"], []),
+    ],
+)
+async def test_no_two_perspectives_ever_share_a_point(
+    monkeypatch, creative, psychology, commercial, backfill_topics
+):
+    """The client's requirement, stated as a property of the final output.
+
+    However much the specialists overlap, and even when every replacement tries
+    to repeat a point already made, no topic survives in two perspectives.
+    """
+    pending = list(backfill_topics)
+
+    async def repetitive_backfill(state, client, perspective, *, count, exclude):
+        return [item(f"topic:{pending.pop(0)} backfill") for _ in range(count) if pending], None
+
+    monkeypatch.setattr(reconcile_module, "generate_replacements", repetitive_backfill)
+    findings = [
+        topical(Perspective.CREATIVE_VM, *creative),
+        topical(Perspective.RETAIL_PSYCHOLOGY, *psychology),
+        topical(Perspective.COMMERCIAL, *commercial),
+    ]
+
+    result = await reconcile_findings({"findings": findings, "priorities": BALANCED}, TopicJudge())
+
+    owners: dict[str, set] = {}
+    for perspective, topics in topics_by_perspective(result["reconciled"]).items():
+        for topic in topics:
+            owners.setdefault(topic, set()).add(perspective)
+    repeated = {topic: who for topic, who in owners.items() if len(who) > 1}
+    assert not repeated, f"points repeated across perspectives: {repeated}"
+    if not backfill_topics:
+        assert [len(f.items) for f in result["reconciled"]] == [3, 3, 3]

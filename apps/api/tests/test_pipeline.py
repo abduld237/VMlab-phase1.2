@@ -98,6 +98,7 @@ class StubClient:
         self.vision_calls = 0
         self.embed_calls = 0
         self.specialist_prompts: list[str] = []
+        self.judge_calls = 0
 
     async def describe_image(self, **kwargs):
         self.vision_calls += 1
@@ -111,6 +112,15 @@ class StubClient:
         return [[0.0] * 1024 for _ in texts]
 
     async def complete(self, *, model, messages, **kwargs):
+        # The duplicate judge (reconcile stage) is its own kind of call. Answer
+        # "nothing repeats" so these tests exercise the pipeline, not the judge,
+        # and keep it out of specialist_prompts, which counts specialists.
+        if kwargs.get("schema_name") == "duplicates":
+            self.judge_calls += 1
+            return Completion(
+                text=json.dumps({"groups": []}), model="stub-judge", provider="TestProvider",
+                prompt_tokens=80, completion_tokens=10, cost_usd=0.0005,
+            )
         # The vision call is the one carrying an image part, so its user content
         # is a list of blocks rather than a plain string. Evidence extraction
         # routes through complete() (not describe_image) so that it gets the
@@ -169,10 +179,11 @@ async def test_costs_and_timings_accumulate_across_parallel_branches():
         client=client, retriever=None, image_bytes=b"fake", tenant_id=None
     )
 
-    # 1 vision + 3 specialists + 1 synthesis. A reducer that overwrote instead
-    # of summing would report only the last branch's cost.
-    assert telemetry["cost_usd"] == pytest.approx(0.001 + 3 * 0.0015 + 0.002)
-    assert telemetry["prompt_tokens"] == 100 + 3 * 150 + 200
+    # 1 vision + 3 specialists + 1 duplicate judge + 1 synthesis. A reducer that
+    # overwrote instead of summing would report only the last branch's cost --
+    # and leaving the judge out would understate every analysis.
+    assert telemetry["cost_usd"] == pytest.approx(0.001 + 3 * 0.0015 + 0.0005 + 0.002)
+    assert telemetry["prompt_tokens"] == 100 + 3 * 150 + 80 + 200
 
     for stage in ("evidence", "retrieval", "synthesis", "total"):
         assert stage in telemetry["stage_timings_ms"]

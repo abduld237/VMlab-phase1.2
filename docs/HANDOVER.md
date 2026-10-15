@@ -278,26 +278,54 @@ the domains genuinely overlap on the same physical facts — a weak focal point 
 a composition fault, an attention fault and a hero-visibility fault at once. All
 three reported it honestly and the reader saw one problem three times.
 
-Two mechanisms, and only the second one holds:
+**Since the October meeting the requirement is absolute: no agent may repeat
+another.** The first fix (below) only made repetition rarer. It is now a
+guarantee, enforced in `graph/nodes/reconcile.py` in four steps:
 
-1. **`SPECIALIST_BRIEFS` names an owner** for each contested concept — composition
-   to creative_vm, the shopper to retail_psychology, the sale to commercial —
-   with an explicit "what you do not own" clause naming the other two.
-2. **`graph/nodes/reconcile.py` enforces it.** The specialists run in parallel
-   and cannot see what they are about to duplicate, so the first point in the
-   graph where a duplicate is even visible is after the fan-in. One batched
-   embedding call over every item; the higher-weighted perspective keeps a
-   contested point and the other's copy is dropped.
+1. **Find.** An LLM judge reads every item from every specialist and groups the
+   ones making the same point — the same problem, or recommendations where doing
+   one would largely do the other — however differently they are worded. It
+   uses `reasoning_model`, costs about $0.001 and is capped at
+   `duplicate_judge_timeout_seconds` (20s).
+2. **Drop.** In each group the item from the perspective the user weighted
+   highest survives, and **every** other perspective's copy is removed. The old
+   floor, which kept a duplicate whenever removing it left a section with fewer
+   than two items, is gone — it was exactly the hole the client was objecting to.
+3. **Backfill.** A perspective left below its band's minimum is asked once more,
+   in parallel with any others, for new points. It sees everything already in
+   the review, including the point it just lost, and is told to repeat none of
+   it (`reasoning.generate_replacements`).
+4. **Check.** The replacements are judged against everything else, and any that
+   still repeat a point are removed. A replacement always loses that comparison,
+   which is what guarantees the stage ends.
 
-Same division of labour as the citation guard: the prompt asks, the code makes
+A section that still ends short is **shown short**, with the shortfall recorded
+in the analysis errors. A perspective left with nothing is omitted, and synthesis
+discloses the missing perspective as it always has. An honest shorter section is
+the right trade for "never repeats".
+
+`test_no_two_perspectives_ever_share_a_point` states the requirement as a
+property of the output, including a case where every replacement tries to repeat
+something already said. It was checked against two deliberately broken versions
+of the stage and fails on both.
+
+**Two layers, as with citations:** `SPECIALIST_BRIEFS` names an owner for each
+contested concept — composition to creative_vm, the shopper to
+retail_psychology, the sale to commercial — so repetition is rare to begin with;
+the reconcile stage is what makes it impossible. The prompt asks, the code makes
 it true.
+
+**The embedding rule described below is now the fallback**, used only when the
+judge times out or fails, and the switch is recorded in the analysis errors. It
+under-removes by design, so an analysis that fell back carries the weaker
+guarantee — which is why the fallback is noted rather than silent.
 
 The survivor records the loser in `also_raised_by`, shown in the UI as *"also
 raised by Commercial"*. Three specialists independently reaching one finding is
 a severity signal — deleting the duplicate without recording it would throw that
 away with the noise.
 
-#### Why there is no similarity threshold
+#### The embedding fallback, and why it has no similarity threshold
 
 A fixed cosine cutoff is the obvious design and it does not work. Measured on
 two real analyses against hand-labelled duplicates:
@@ -336,16 +364,19 @@ synthetic distributions from zero duplicates to all-duplicates: every labelled
 duplicate caught, no false positives. 3.5 is the middle of a working range of
 about 3.0–3.9 on that set.
 
-Three guards protect against over-deletion: no perspective drops below two items
-(a one-line section reads as a broken agent, not a quiet one); the floor stops
-the relative rule inventing duplicates; and a failed embedding call degrades to
-no deduplication with a note in `errors` rather than failing the run.
+Two guards protect the fallback against over-deletion: the floor stops the
+relative rule inventing duplicates, and a failed embedding call degrades to no
+deduplication with a note in `errors` rather than failing the run.
 
 **The embedding call is capped at 8 seconds** (`reconcile_embed_timeout_seconds`)
 and abandoned if it overruns. It normally takes 2–4s, but a rate-limited
 endpoint once backed off for 21.7 — a third of the latency target spent on
 tidying. Deduplication is the one stage that can be skipped without changing
 what the analysis concludes, so it is the one that gives up first.
+
+**Latency.** The judge adds about 3–5s to every analysis; a backfill, when one is
+needed, adds one more specialist call (~5s), run in parallel across perspectives.
+Worst case is roughly +10s on a p50 of 14.5s — still well inside the 60s target.
 
 ### Measured, not estimated
 

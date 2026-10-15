@@ -219,6 +219,11 @@ class Settings(BaseSettings):
     # capping. A tidier report is not worth a third of the 60s budget, and the
     # stage already degrades to passing findings through untouched.
     reconcile_embed_timeout_seconds: float = 8.0
+    # The duplicate judge reads every item and groups those making the same
+    # point; it is what makes "no agent repeats another" a guarantee. If it
+    # overruns or fails, the embedding rule above takes over for that analysis,
+    # and the switch is recorded in the analysis errors.
+    duplicate_judge_timeout_seconds: float = 20.0
 
     # --- Feedback sentiment ------------------------------------------------
     # Written feedback is classified as positive, neutral or negative, and only
