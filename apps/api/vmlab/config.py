@@ -241,6 +241,30 @@ class Settings(BaseSettings):
     # out of time leaves the feedback pending review -- never approved.
     sentiment_timeout_seconds: float = 8.0
 
+    # --- The AI-edited image ------------------------------------------------
+    # After the text review is saved, the user's own photo is edited to show the
+    # top three actions applied -- the deck's "Before / After" view. It is
+    # labelled illustrative in the interface, because it is.
+    #
+    # Measured on real photos from the live database, 2026-10-15:
+    #
+    #   gemini-3.1-flash-lite-image   9s  $0.034   redraws the scene: replaced the
+    #                                              place settings, removed the table
+    #                                              runner, invented a brand logo
+    #   gemini-2.5-flash-image       11-20s $0.039  edits: keeps the room, furniture
+    #                                              and products; changes only what
+    #                                              the actions ask for
+    #
+    # The cheaper model is not an editor, so the dearer one is the default. Both
+    # invented legible prices until the prompt forbade them (visualise.py); that
+    # rule matters as much as the model. Any replacement must accept an image as
+    # input and return one -- check with OpenRouter's /models before switching.
+    image_generation_enabled: bool = True
+    image_edit_model: str = "google/gemini-2.5-flash-image"
+    # Generous: a slow image only delays the picture, never the review, which
+    # is already on screen by the time this starts.
+    image_timeout_seconds: float = 90.0
+
     # --- Tracing -----------------------------------------------------------
     # LangSmith is off unless explicitly switched on. It is a debugging tool,
     # not part of the product: when enabled, every graph run -- including the

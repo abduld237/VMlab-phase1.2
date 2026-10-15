@@ -12,7 +12,7 @@
  * rendered as a qualitative band rather than a spurious "87% confident".
  */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   EFFORT_LABELS,
   PERSPECTIVE_LABELS,
@@ -322,7 +322,14 @@ function ActionCard({
   );
 }
 
-export default function Results({ analysis }: { analysis: Analysis }) {
+export default function Results({
+  analysis,
+  afterActions,
+}: {
+  analysis: Analysis;
+  /** Shown straight after the top three actions — the before/after picture of them. */
+  afterActions?: ReactNode;
+}) {
   const ordered: Perspective[] = ["creative_vm", "retail_psychology", "commercial"];
   // Empty for analyses run before the sliders existed. Showing nothing is the
   // honest rendering of that -- filling in 34/33/33 would claim a mix the user
@@ -363,6 +370,8 @@ export default function Results({ analysis }: { analysis: Analysis }) {
           </ul>
         </section>
       )}
+
+      {afterActions}
 
       <section>
         <h2 className="text-lg font-semibold text-slate-900">Specialist reviews</h2>

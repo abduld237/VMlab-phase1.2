@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import { use } from "react";
 import Link from "next/link";
+import BeforeAfter from "@/components/BeforeAfter";
 import Results from "@/components/Results";
 import { ApiError, getAnalysis, type Analysis } from "@/lib/api";
 import AccountMenu from "@/components/AccountMenu";
@@ -30,12 +31,18 @@ const POLL_MS = 2000;
 // cannot reach the server at all rather than for a slow analysis. It was ten
 // minutes when a run could genuinely take six.
 const GIVE_UP_MS = 180_000;
+// The AI-edited picture starts only once the review is saved, and the server
+// abandons it after 90s. Polling for it gets its own allowance, counted from the
+// moment the review completed, so a slow picture never cuts the review short.
+const IMAGE_GIVE_UP_MS = 150_000;
 
 export default function AnalysisPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [imageGaveUp, setImageGaveUp] = useState(false);
   const startedAt = useRef(Date.now());
+  const completedAt = useRef<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,7 +54,18 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
         if (cancelled) return;
         setAnalysis(next);
 
-        if (next.status === "complete" || next.status === "failed") return;
+        if (next.status === "failed") return;
+        if (next.status === "complete") {
+          // The review is done; keep polling only while its picture is coming.
+          if (next.image_status !== "pending") return;
+          completedAt.current ??= Date.now();
+          if (Date.now() - completedAt.current > IMAGE_GIVE_UP_MS) {
+            setImageGaveUp(true);
+            return;
+          }
+          timer = setTimeout(poll, POLL_MS);
+          return;
+        }
 
         if (Date.now() - startedAt.current > GIVE_UP_MS) {
           setError("This is taking longer than expected. Please try again.");
@@ -159,7 +177,10 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
         </div>
       </header>
 
-      <Results analysis={analysis} />
+      <Results
+        analysis={analysis}
+        afterActions={<BeforeAfter analysis={analysis} gaveUp={imageGaveUp} />}
+      />
 
       {totalMs != null && (
         <p className="mt-8 border-t border-slate-200 pt-4 text-xs text-slate-400">

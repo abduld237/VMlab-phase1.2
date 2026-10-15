@@ -22,6 +22,7 @@ from vmlab import storage as storage_module
 from vmlab.api.deps import CurrentUser, current_user, db, not_found
 from vmlab.config import get_settings
 from vmlab.feedback import sentiment
+from vmlab.graph.nodes import visualise
 from vmlab.graph.nodes.validate import ImageRejected, validate_and_normalise
 from vmlab.graph.pipeline import run_analysis
 from vmlab.graph.priorities import Priorities, default_priorities
@@ -384,9 +385,73 @@ async def _execute_analysis(
             logger.exception("could not mark analysis %s failed", analysis_id)
         return
 
+    actions = [action.action for action in result.synthesis.actions]
+    make_image = settings.image_generation_enabled and bool(actions)
+
     async with service_session() as connection:
-        await _persist_result(connection, user, analysis_id, result, telemetry)
+        await _persist_result(
+            connection, user, analysis_id, result, telemetry, image_pending=make_image
+        )
         await _audit(connection, user, "analysis.completed", "analysis", analysis_id)
+
+    # Only now, with the review saved and on screen: the picture never delays it.
+    if make_image:
+        await _generate_display_image(
+            analysis_id=analysis_id,
+            tenant_id=tenant_id,
+            photo=image_bytes,
+            mime_type=mime_type,
+            actions=actions,
+        )
+
+
+async def _generate_display_image(
+    *,
+    analysis_id: str,
+    tenant_id: str,
+    photo: bytes,
+    mime_type: str,
+    actions: list[str],
+    client_factory=OpenRouterClient,
+) -> None:
+    """Edit the user's photo to show the top actions applied. Never raises.
+
+    image_status is already 'pending' -- set in the same write that completed
+    the review, so the page never sees a finished review with no image coming
+    and stops polling early. This only ever moves it to 'complete' or 'failed'.
+
+    A failure costs the picture and nothing else: the review is already saved,
+    so the error is logged and recorded, not propagated.
+    """
+    settings = get_settings()
+    try:
+        async with client_factory() as client:
+            edited = await visualise.edit_display(
+                client, photo=photo, mime_type=mime_type, actions=actions
+            )
+        path = storage_module.build_path(tenant_id, "jpg")
+        await storage_module.for_settings(settings).put(path, edited.data, edited.mime_type)
+    except Exception as exc:  # noqa: BLE001 - the picture is optional, the review is not
+        logger.warning("display image for analysis %s failed: %s", analysis_id, exc)
+        try:
+            async with service_session() as connection:
+                await connection.execute(
+                    "update public.analyses set image_status = 'failed' where id = %s",
+                    (analysis_id,),
+                )
+        except Exception:  # noqa: BLE001
+            logger.exception("could not mark the image for %s failed", analysis_id)
+        return
+
+    async with service_session() as connection:
+        await connection.execute(
+            """
+            update public.analyses
+            set image_status = 'complete', generated_image_path = %s, image_cost_usd = %s
+            where id = %s
+            """,
+            (path, edited.cost_usd, analysis_id),
+        )
 
 
 def _failure_detail(exc: Exception) -> str:
@@ -428,6 +493,7 @@ async def _persist_result(
     analysis_id: str,
     result: AnalysisResult,
     telemetry: dict,
+    image_pending: bool = False,
 ) -> None:
     """Write the analysis, its sections and its ranked actions in one go."""
     chunk_ids = sorted({ref for refs in telemetry.get("evidence_refs", {}).values() for ref in refs})
@@ -445,6 +511,7 @@ async def _persist_result(
                 stage_timings_ms = %s,
                 total_tokens = %s,
                 cost_usd = %s,
+                image_status = %s,
                 completed_at = now()
             where id = %s
             """,
@@ -457,6 +524,7 @@ async def _persist_result(
                 json.dumps(telemetry.get("stage_timings_ms", {})),
                 telemetry.get("prompt_tokens", 0) + telemetry.get("completion_tokens", 0),
                 telemetry.get("cost_usd", 0.0),
+                "pending" if image_pending else "none",
                 analysis_id,
             ),
         )
@@ -558,14 +626,33 @@ async def get_analysis(
             """,
             (analysis_id, get_settings().analysis_timeout_seconds + 120),
         )
+        # The same sweep for the picture: a redeploy while it was being made
+        # would otherwise leave the page waiting for an image that never comes.
+        await cursor.execute(
+            """
+            update public.analyses
+            set image_status = 'failed'
+            where id = %s
+              and image_status = 'pending'
+              and created_at < now() - make_interval(secs => %s)
+            """,
+            (
+                analysis_id,
+                get_settings().analysis_timeout_seconds
+                + get_settings().image_timeout_seconds + 120,
+            ),
+        )
 
         await cursor.execute(
             """
-            select id, status::text as status, visual_evidence, overall_summary,
-                   uncertainty_note, stage_timings_ms, model_versions, cost_usd,
-                   priority_weights, error_detail, created_at, completed_at
-            from public.analyses
-            where id = %s
+            select a.id, a.status::text as status, a.visual_evidence, a.overall_summary,
+                   a.uncertainty_note, a.stage_timings_ms, a.model_versions, a.cost_usd,
+                   a.priority_weights, a.error_detail, a.created_at, a.completed_at,
+                   a.image_status, a.generated_image_path, a.image_cost_usd,
+                   u.storage_path
+            from public.analyses a
+            join public.uploads u on u.id = a.upload_id
+            where a.id = %s
             """,
             (analysis_id,),
         )
@@ -598,12 +685,40 @@ async def get_analysis(
         )
         actions = await cursor.fetchall()
 
+    # Storage paths stay server-side; the browser gets short-lived signed URLs.
+    photo_path = analysis.pop("storage_path")
+    generated_path = analysis.pop("generated_image_path")
+    store = storage_module.for_settings()
+    photo_url = await _signed(store, photo_path) if analysis["status"] == "complete" else None
+    generated_url = (
+        await _signed(store, generated_path)
+        if analysis["image_status"] == "complete" and generated_path
+        else None
+    )
+
     return {
         **analysis,
         "id": str(analysis["id"]),
+        "photo_url": photo_url,
+        "generated_image_url": generated_url,
         "sections": sections,
         "actions": actions,
     }
+
+
+async def _signed(store, path: str | None) -> str | None:
+    """A 15-minute signed URL, or None if signing fails.
+
+    A storage hiccup should cost the before/after view, not the whole review,
+    which is what an exception here would do.
+    """
+    if not path:
+        return None
+    try:
+        return await store.signed_url(path, expires_in=900)
+    except Exception:  # noqa: BLE001
+        logger.warning("could not sign a storage URL", exc_info=True)
+        return None
 
 
 async def _classify_feedback(

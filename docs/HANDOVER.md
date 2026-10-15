@@ -442,6 +442,48 @@ Without that reservation, similarity returns narrative sections and the
 specialists have nothing citable — which produced three perspectives and zero
 citations on a live run.
 
+### The AI-edited "before and after" image
+
+After every review is saved, the user's own photo is sent to an image model with
+the analysis's top three actions and edited to show them applied. The result
+appears under the actions as a drag-to-compare slider, **labelled illustrative**
+— an image model drew what the changes might look like; it measured nothing.
+
+It is built so it can never cost the review:
+
+- It starts only **after** the review is saved, and `image_status` is set to
+  `pending` in the same write that completes the review — otherwise the page
+  could see a finished review with no image coming and stop polling early.
+- Any failure marks `image_status = failed` and is logged. The review is
+  untouched and the page says so quietly.
+- A row left `pending` by a redeploy is swept to `failed` on the next read, the
+  same way stranded analyses are.
+
+**Chosen by looking at real output, not by price.** On photos from the live
+database: `gemini-3.1-flash-lite-image` ($0.034, 9s) redrew the scene — it
+replaced the place settings, removed the table runner and invented a brand logo.
+`gemini-2.5-flash-image` ($0.039, 11–20s) edits: the room, furniture and
+products stay, and only what the actions ask for changes. The dearer one is the
+default (`image_edit_model`).
+
+**Both models invented legible prices** — "$199.99", "R6,499.00", in whatever
+currency they guessed from the photo — until the prompt in
+`graph/nodes/visualise.py` forbade any legible prices, numbers, brand or product
+names on added signs. That rule matters as much as the model choice; a
+fabricated price on a suggested display reads as a recommendation. Re-check it
+on real photos if the model or the prompt changes.
+
+**One limit worth knowing:** a photo of a printed page rather than of a display
+(one real upload was a photographed guideline sheet) is edited as best the model
+can, which may not be what the user expected. Validation accepts such photos
+because they are legible images.
+
+**Cost:** about $0.039 per analysis on top of $0.0067 — roughly 6×. This is why
+new workspaces are capped at five analyses a day. Turn it off with
+`IMAGE_GENERATION_ENABLED=false`. Images are stored as JPEG under the tenant's
+own storage path and served through 15-minute signed URLs; raw paths never reach
+the browser.
+
 ### Feedback: written, classified, and reviewed
 
 Each specialist's review ends with its own comment box, and rating an individual

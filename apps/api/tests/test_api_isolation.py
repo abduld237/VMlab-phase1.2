@@ -895,3 +895,102 @@ async def test_the_data_api_cannot_mark_feedback_approved(client):
             "update public.feedback set approval_status = 'approved' where submitted_by = %s", (CAROL,)
         )
         assert cursor.rowcount == 0
+
+
+# -- the AI-edited image ----------------------------------------------------
+
+
+class _ImageClient:
+    """Stands in for OpenRouterClient inside _generate_display_image."""
+
+    fail = False
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return None
+
+    async def generate_image(self, *, model, prompt, image_bytes, mime_type):
+        from vmlab.models.openrouter import Completion, OpenRouterError
+
+        if _ImageClient.fail:
+            raise OpenRouterError("the model answered without an image")
+        buffer = io.BytesIO()
+        Image.new("RGB", (80, 60), (10, 120, 200)).save(buffer, format="PNG")
+        return buffer.getvalue(), "image/png", Completion(text="", model="stub-image", cost_usd=0.039)
+
+
+async def _analysis_with_pending_image() -> str:
+    from vmlab.tenancy.session import service_session
+
+    analysis_id = str(uuid.uuid4())
+    async with service_session() as connection:
+        upload = await connection.execute(
+            """insert into public.uploads (tenant_id, uploaded_by, storage_path, mime_type, byte_size)
+               values (%s, %s, %s, 'image/jpeg', 10) returning id""",
+            (ALPHA, ALICE, f"tenant/{ALPHA}/{uuid.uuid4()}.jpg"),
+        )
+        upload_id = (await upload.fetchone())[0]
+        await connection.execute(
+            """insert into public.analyses (id, tenant_id, upload_id, requested_by, status, image_status)
+               values (%s, %s, %s, %s, 'complete', 'pending')""",
+            (analysis_id, ALPHA, upload_id, ALICE),
+        )
+    return analysis_id
+
+
+async def test_a_generated_image_is_stored_and_served_signed(client):
+    from vmlab.api.routes.analyses import _generate_display_image
+
+    _ImageClient.fail = False
+    analysis_id = await _analysis_with_pending_image()
+    await _generate_display_image(
+        analysis_id=analysis_id, tenant_id=ALPHA, photo=photo_bytes(),
+        mime_type="image/jpeg", actions=["Add signage"], client_factory=_ImageClient,
+    )
+
+    body = (await client.get(f"/api/analyses/{analysis_id}", headers=auth(ALICE))).json()
+    assert body["image_status"] == "complete"
+    assert body["generated_image_url"] and body["photo_url"]
+    assert f"tenant/{ALPHA}/" in body["generated_image_url"], "stored under the tenant's own path"
+    assert float(body["image_cost_usd"]) == pytest.approx(0.039)
+    assert "storage_path" not in body and "generated_image_path" not in body, "raw paths stay server-side"
+
+
+async def test_a_failed_image_never_breaks_the_review(client):
+    """The review is already saved; losing the picture must cost only the picture."""
+    from vmlab.api.routes.analyses import _generate_display_image
+
+    _ImageClient.fail = True
+    analysis_id = await _analysis_with_pending_image()
+    await _generate_display_image(  # must not raise
+        analysis_id=analysis_id, tenant_id=ALPHA, photo=photo_bytes(),
+        mime_type="image/jpeg", actions=["Add signage"], client_factory=_ImageClient,
+    )
+    _ImageClient.fail = False
+
+    body = (await client.get(f"/api/analyses/{analysis_id}", headers=auth(ALICE))).json()
+    assert body["status"] == "complete"
+    assert body["image_status"] == "failed"
+    assert body["generated_image_url"] is None
+
+
+async def test_an_image_left_pending_by_a_restart_is_marked_failed(client):
+    """Otherwise the page would wait forever for a picture nobody is making."""
+    from vmlab.tenancy.session import service_session
+
+    analysis_id = await _analysis_with_pending_image()
+    async with service_session() as connection:
+        await connection.execute(
+            "update public.analyses set created_at = now() - interval '1 hour' where id = %s",
+            (analysis_id,),
+        )
+    body = (await client.get(f"/api/analyses/{analysis_id}", headers=auth(ALICE))).json()
+    assert body["image_status"] == "failed"
+
+
+async def test_another_tenant_cannot_reach_the_image(client):
+    analysis_id = await _analysis_with_pending_image()
+    response = await client.get(f"/api/analyses/{analysis_id}", headers=auth(BOB))
+    assert response.status_code == 404

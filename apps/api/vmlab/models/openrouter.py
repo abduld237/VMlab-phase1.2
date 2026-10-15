@@ -265,6 +265,64 @@ class OpenRouterClient:
             raw=body,
         )
 
+    async def generate_image(
+        self,
+        *,
+        model: str,
+        prompt: str,
+        image_bytes: bytes,
+        mime_type: str = "image/jpeg",
+    ) -> tuple[bytes, str, Completion]:
+        """Edit a photograph with an image-output model; return the new image.
+
+        The photo goes in as an image part and the model is asked for image
+        output. OpenRouter returns generated images as base64 data URLs on
+        `message.images`, not in `content`, so they are read from the raw
+        body. Raises OpenRouterError if the model answers without an image --
+        a text-only reply ("I can't edit this") is a failure, not a result.
+        """
+        encoded = base64.b64encode(image_bytes).decode("ascii")
+        payload: dict[str, Any] = {
+            "model": model,
+            "modalities": ["image", "text"],
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{encoded}"}},
+                    ],
+                }
+            ],
+            "usage": {"include": True},
+        }
+        response = await self.client.post("/chat/completions", json=payload)
+        if response.status_code >= 400:
+            raise OpenRouterError(f"{model} returned {response.status_code}: {response.text[:400]}")
+        body = response.json()
+        choices = body.get("choices") or []
+        if not choices:
+            raise OpenRouterError(f"{model} returned no choices: {str(body)[:400]}")
+        message = choices[0].get("message") or {}
+        images = message.get("images") or []
+        url = ((images[0] or {}).get("image_url") or {}).get("url", "") if images else ""
+        if not url.startswith("data:") or ";base64," not in url:
+            said = (message.get("content") or "")[:200]
+            raise OpenRouterError(f"{model} returned no image" + (f": {said}" if said else ""))
+        header, data = url.split(",", 1)
+        out_mime = header[5:].split(";", 1)[0] or "image/png"
+        usage = body.get("usage") or {}
+        completion = Completion(
+            text=message.get("content") or "",
+            model=body.get("model", model),
+            provider=body.get("provider") or "",
+            prompt_tokens=usage.get("prompt_tokens", 0),
+            completion_tokens=usage.get("completion_tokens", 0),
+            cost_usd=float(usage.get("cost") or 0.0),
+            raw={"model": body.get("model"), "usage": usage},
+        )
+        return base64.b64decode(data), out_mime, completion
+
     async def describe_image(
         self,
         *,

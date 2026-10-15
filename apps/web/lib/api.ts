@@ -114,6 +114,14 @@ export type Analysis = {
   cost_usd: number | null;
   /** The mix this analysis ran with. `{}` for anything run before sliders existed. */
   priority_weights: Partial<Priorities>;
+  /**
+   * The AI-edited picture of the display: "none" for analyses made before it
+   * existed, "pending" while it is being made after the review has completed.
+   */
+  image_status: "none" | "pending" | "complete" | "failed";
+  /** Short-lived signed URLs; null until available. They expire after 15 minutes. */
+  photo_url: string | null;
+  generated_image_url: string | null;
   error_detail: string | null;
   created_at: string;
   completed_at: string | null;
