@@ -217,7 +217,8 @@ export async function getAnalysis(id: string): Promise<Analysis> {
 export async function submitFeedback(
   analysisId: string,
   body: {
-    verdict: "useful" | "partly_useful" | "not_useful";
+    /** Optional: a written comment on its own is valid feedback. */
+    verdict?: "useful" | "partly_useful" | "not_useful";
     perspective?: Perspective;
     item_index?: number;
     action_rank?: number;

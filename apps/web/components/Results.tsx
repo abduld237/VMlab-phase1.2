@@ -50,6 +50,32 @@ function confidenceLabel(value: number | null): string {
   return "Low confidence";
 }
 
+type Verdict = "useful" | "partly_useful" | "not_useful";
+
+const VERDICT_LABELS: Record<Verdict, string> = {
+  useful: "Useful",
+  partly_useful: "Partly useful",
+  not_useful: "Not useful",
+};
+
+/** Must match the API's limit on a comment. */
+const MAX_COMMENT = 2000;
+
+const TEXTAREA =
+  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm " +
+  "focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500";
+
+/**
+ * Rate one recommendation, with an optional comment.
+ *
+ * Choosing a verdict no longer sends it straight away: it opens a comment box,
+ * because the written reason is what makes a rating useful to whoever reviews
+ * it. One submission, one row, verdict and comment together.
+ *
+ * Whether the feedback was approved is deliberately not shown. Approval is an
+ * internal review step, and telling someone their criticism is "pending" would
+ * read as being ignored.
+ */
 function FeedbackButtons({
   analysisId,
   target,
@@ -57,16 +83,27 @@ function FeedbackButtons({
   analysisId: string;
   target: { perspective?: Perspective; item_index?: number; action_rank?: number };
 }) {
-  const [sent, setSent] = useState<string | null>(null);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [comment, setComment] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  async function send(verdict: "useful" | "partly_useful" | "not_useful") {
+  async function send() {
+    if (!verdict) return;
+    setBusy(true);
     setFailed(false);
     try {
-      await submitFeedback(analysisId, { verdict, ...target });
-      setSent(verdict);
+      await submitFeedback(analysisId, {
+        verdict,
+        correction: comment.trim() || undefined,
+        ...target,
+      });
+      setSent(true);
     } catch {
       setFailed(true);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -77,22 +114,121 @@ function FeedbackButtons({
   return (
     <div className="mt-3">
       <div className="flex flex-wrap gap-2">
-        {(["useful", "partly_useful", "not_useful"] as const).map((verdict) => (
+        {(Object.keys(VERDICT_LABELS) as Verdict[]).map((option) => (
           <button
-            key={verdict}
-            onClick={() => send(verdict)}
-            className="rounded-full border border-slate-300 px-3 py-1 text-xs font-medium
-                       text-slate-700 transition hover:border-slate-500 hover:bg-white
-                       focus:outline-none focus:ring-2 focus:ring-slate-400"
+            key={option}
+            onClick={() => setVerdict(option)}
+            aria-pressed={verdict === option}
+            className={`rounded-full border px-3 py-1 text-xs font-medium transition
+                        focus:outline-none focus:ring-2 focus:ring-slate-400 ${
+                          verdict === option
+                            ? "border-slate-900 bg-slate-900 text-white"
+                            : "border-slate-300 text-slate-700 hover:border-slate-500 hover:bg-white"
+                        }`}
           >
-            {verdict === "useful" ? "Useful" : verdict === "partly_useful" ? "Partly useful" : "Not useful"}
+            {VERDICT_LABELS[option]}
           </button>
         ))}
       </div>
+
+      {verdict && (
+        <div className="mt-2 space-y-2">
+          <textarea
+            value={comment}
+            onChange={(event) => setComment(event.target.value.slice(0, MAX_COMMENT))}
+            rows={2}
+            placeholder="Anything to add? (optional)"
+            className={TEXTAREA}
+          />
+          <button
+            onClick={send}
+            disabled={busy}
+            className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white
+                       disabled:bg-slate-300 hover:bg-slate-800"
+          >
+            {busy ? "Sending…" : "Send feedback"}
+          </button>
+        </div>
+      )}
+
       {failed && (
-        <p className="mt-2 text-xs text-red-600">
-          Could not record that — please try again.
-        </p>
+        <p className="mt-2 text-xs text-red-600">Could not record that — please try again.</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A written comment on one agent's review as a whole.
+ *
+ * Separate from the per-recommendation ratings because the question is
+ * different: not "was this one point useful?" but "how did this specialist do?"
+ * — which is what the client wants to hear about each agent individually.
+ */
+function AgentFeedback({
+  analysisId,
+  perspective,
+}: {
+  analysisId: string;
+  perspective: Perspective;
+}) {
+  const [comment, setComment] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function send() {
+    const text = comment.trim();
+    if (!text) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await submitFeedback(analysisId, { perspective, correction: text });
+      setSent(true);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <p className="mt-4 border-t border-slate-200 pt-3 text-xs text-slate-500">
+        Thanks — your comments on this review were recorded.
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-4 border-t border-slate-200 pt-3">
+      <label className="block">
+        <span className="text-xs font-medium text-slate-700">
+          What did you think of the {SHORT_LABELS[perspective]} review?
+        </span>
+        <textarea
+          value={comment}
+          onChange={(event) => setComment(event.target.value.slice(0, MAX_COMMENT))}
+          rows={3}
+          placeholder="What was useful, what was missing, what was wrong…"
+          className={`mt-1 ${TEXTAREA}`}
+        />
+      </label>
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <span className="text-xs text-slate-400">
+          {comment.length > MAX_COMMENT - 200 ? `${MAX_COMMENT - comment.length} characters left` : ""}
+        </span>
+        <button
+          onClick={send}
+          disabled={busy || !comment.trim()}
+          className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white
+                     disabled:bg-slate-300 hover:bg-slate-800"
+        >
+          {busy ? "Sending…" : "Send comments"}
+        </button>
+      </div>
+      {failed && (
+        <p className="mt-2 text-xs text-red-600">Could not record that — please try again.</p>
       )}
     </div>
   );
@@ -262,6 +398,7 @@ export default function Results({ analysis }: { analysis: Analysis }) {
                     />
                   ))}
                 </ul>
+                <AgentFeedback analysisId={analysis.id} perspective={perspective} />
               </article>
             );
           })}

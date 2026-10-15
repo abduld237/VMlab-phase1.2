@@ -668,3 +668,33 @@ async def test_me_reports_the_callers_own_workspace(client):
 
     bob = (await client.get("/api/me", headers=auth(BOB))).json()
     assert bob["role"] == "user" and bob["workspace"] != "Ola Living"
+
+
+# -- feedback: written comments ---------------------------------------------
+
+
+async def test_a_comment_on_an_agent_needs_no_verdict(client):
+    """Each agent's review has its own comment box; a rating is optional."""
+    response = await client.post(
+        f"/api/analyses/{ALPHA_ANALYSIS}/feedback",
+        json={"perspective": "commercial", "correction": "The pricing advice was spot on."},
+        headers=auth(ALICE),
+    )
+    assert response.status_code == 201, response.text
+
+
+async def test_feedback_must_say_something(client):
+    for body in ({"perspective": "commercial"}, {"perspective": "commercial", "correction": "   "}):
+        response = await client.post(
+            f"/api/analyses/{ALPHA_ANALYSIS}/feedback", json=body, headers=auth(ALICE)
+        )
+        assert response.status_code == 422, body
+
+
+async def test_a_comment_is_capped_in_length(client):
+    response = await client.post(
+        f"/api/analyses/{ALPHA_ANALYSIS}/feedback",
+        json={"perspective": "commercial", "correction": "x" * 2001},
+        headers=auth(ALICE),
+    )
+    assert response.status_code == 422

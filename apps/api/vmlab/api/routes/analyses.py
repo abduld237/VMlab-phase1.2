@@ -16,7 +16,7 @@ import uuid
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from psycopg import AsyncConnection
 from psycopg.rows import dict_row
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from vmlab import storage as storage_module
 from vmlab.api.deps import CurrentUser, current_user, db, not_found
@@ -85,11 +85,34 @@ class BrandRequest(BaseModel):
 
 
 class FeedbackRequest(BaseModel):
-    verdict: str = Field(pattern="^(useful|partly_useful|not_useful)$")
+    """A rating, a written comment, or both.
+
+    The verdict became optional when each agent's review gained its own comment
+    box: someone can now write what they thought of the Commercial review
+    without also picking Useful or Not useful. A submission still has to say
+    *something* -- the database enforces the same rule.
+    """
+
+    verdict: str | None = Field(default=None, pattern="^(useful|partly_useful|not_useful)$")
     perspective: str | None = Field(default=None, pattern="^(creative_vm|retail_psychology|commercial)$")
     item_index: int | None = Field(default=None, ge=0)
     action_rank: int | None = Field(default=None, ge=1, le=3)
-    correction: str | None = None
+    correction: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("correction")
+    @classmethod
+    def blank_is_absent(cls, value: str | None) -> str | None:
+        """An empty or whitespace-only comment is no comment at all."""
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @model_validator(mode="after")
+    def says_something(self) -> "FeedbackRequest":
+        if self.verdict is None and self.correction is None:
+            raise ValueError("feedback needs a rating, a comment, or both")
+        return self
 
 
 async def _audit(
