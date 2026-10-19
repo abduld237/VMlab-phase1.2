@@ -44,8 +44,10 @@ import {
   type Me,
   type Priorities,
 } from "@/lib/api";
-import { Button, Card, Field, FootNote, Notice, PageTitle, SectionHeader, TipBox, TopBar } from "@/components/ui";
-import { ArrowRight, Camera, Clock, ImageIcon, Lock, Store, Tag, Target, Upload } from "@/components/icons";
+import Image from "next/image";
+import AppShell from "@/components/AppShell";
+import { Button, Card, Field, Notice, PageTitle, SectionHeader } from "@/components/ui";
+import { Camera, Check, Clock, ImageIcon, Info, Lock, Sparkles, Store, Tag, Target, Upload } from "@/components/icons";
 
 export default function CapturePage() {
   const router = useRouter();
@@ -127,91 +129,101 @@ export default function CapturePage() {
     : null;
 
   return (
-    <main>
-      <TopBar me={me} />
-
-      <PageTitle sub="Photograph the display straight on, at eye level, filling most of the frame. VMlab's three specialists review it in under a minute.">
-        Analyse any display
+    <AppShell me={me}>
+      <PageTitle sub="Capture one clear photograph of your display and VMlab's three specialists will review it against your brand profile, shopper psychology and commercial goals.">
+        Let&rsquo;s review your display
       </PageTitle>
-
-      <TipBox className="mt-5">
-        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-          <Clock size={16} /> Less than 60 seconds
-        </span>
-        <span className="block">Creative, shopper-psychology and commercial feedback, plus an AI-edited picture of the top changes.</span>
-      </TipBox>
 
       <input ref={libraryRef} type="file" accept="image/*" className="sr-only" onChange={pick} />
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={pick} />
 
-      <Card className="mt-6">
-        <SectionHeader number={1} title="Your display" sub="A photo from this device, or take one now." />
-        {preview ? (
-          <div className="space-y-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={preview}
-              alt="The display you photographed"
-              className="w-full rounded-2xl border border-line object-cover"
-            />
-            <div className="flex gap-2">
-              <Button variant="secondary" size="sm" onClick={() => libraryRef.current?.click()} icon={<ImageIcon size={16} />}>
-                Choose a different photo
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => cameraRef.current?.click()}
-                className="hidden [@media(pointer:coarse)]:inline-flex"
-                icon={<Camera size={16} />}
-              >
-                Retake
-              </Button>
-            </div>
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        {/* ---- left: the dark capture panel ---- */}
+        <section className="flex flex-col overflow-hidden rounded-card bg-ink text-white shadow-card">
+          <div className="relative min-h-[18rem] w-full flex-1 sm:min-h-[22rem]">
+            {preview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={preview} alt="The display you photographed" className="absolute inset-0 h-full w-full object-contain" />
+            ) : (
+              <>
+                <Image src="/images/boutique.webp" alt="" fill priority sizes="(min-width: 1024px) 40rem, 100vw" className="object-cover opacity-45" />
+                <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-ink/10" />
+                <button
+                  onClick={() => libraryRef.current?.click()}
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center"
+                >
+                  <span className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white/80 bg-white/10 backdrop-blur transition hover:bg-white/20">
+                    <Upload size={28} />
+                  </span>
+                  <span className="text-lg font-semibold">Choose a photo of your display</span>
+                  <span className="text-xs text-white/70">JPEG, PNG or WebP · straight on, at eye level</span>
+                </button>
+              </>
+            )}
+            {preview && (
+              <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 px-3 py-1 text-xs font-semibold">
+                <Check size={14} strokeWidth={2.4} /> Photo ready
+              </span>
+            )}
           </div>
-        ) : (
-          // Reversed on a phone so the camera sits on top: the common case there
-          // is a merchandiser standing in front of the display. On desktop the
-          // camera button is not rendered at all, so order is moot.
-          <div className="flex flex-col gap-3 [@media(pointer:coarse)]:flex-col-reverse">
+
+          {/* the deck's capture toolbar, limited to what a browser can really do */}
+          <div className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 px-4 py-4">
+            <button
+              onClick={() => cameraRef.current?.click()}
+              className="hidden flex-col items-center gap-1 rounded-xl px-4 py-2 text-xs font-medium text-white/85 transition hover:bg-white/10 [@media(pointer:coarse)]:flex"
+            >
+              <Camera size={22} /> Take photo
+            </button>
             <button
               onClick={() => libraryRef.current?.click()}
-              className="flex h-56 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed
-                         border-violet-300 bg-violet-50/50 text-ink-soft transition hover:border-violet-500 hover:bg-violet-50"
+              className="flex flex-col items-center gap-1 rounded-xl px-4 py-2 text-xs font-medium text-white/85 transition hover:bg-white/10"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-violet-600 shadow-card">
-                <Upload size={24} />
-              </span>
-              <span className="font-semibold text-ink">Choose a photo</span>
-              <span className="text-xs text-ink-muted">JPEG, PNG or WebP · from this device</span>
+              <ImageIcon size={22} /> {preview ? "Choose another image" : "Upload from gallery"}
             </button>
-            <Button
-              variant="secondary"
-              size="lg"
-              block
-              onClick={() => cameraRef.current?.click()}
-              className="hidden [@media(pointer:coarse)]:flex"
-              icon={<Camera size={20} />}
-            >
-              Take a photo now
-            </Button>
           </div>
-        )}
-      </Card>
+        </section>
 
-      <Card className="mt-4">
-        <SectionHeader number={2} title="Context" sub="Optional, but it sharpens the advice." />
-        <div className="space-y-3">
-          <Field label="Display type" icon={<Store />} value={displayType} placeholder="Window, end-cap, table…"
-                 onChange={(event) => setDisplayType(event.target.value)} />
-          <Field label="Campaign or objective" icon={<Target />} value={campaignObjective}
-                 placeholder="Summer sale, new arrivals…" onChange={(event) => setCampaignObjective(event.target.value)} />
-          <Field label="Hero product" icon={<Tag />} value={heroProduct} placeholder="The product this should sell"
-                 onChange={(event) => setHeroProduct(event.target.value)} />
+        {/* ---- right: what happens, details, mix ---- */}
+        <div className="space-y-4">
+          <Card>
+            <SectionHeader icon={<Sparkles size={20} />} title="What I'll analyse" />
+            <ul className="space-y-2.5 text-sm text-ink-soft">
+              {[
+                "Your brand profile and guidelines",
+                "Creative & visual merchandising",
+                "Retail psychology & customer behaviour",
+                "Commercial performance",
+                "An AI-edited picture of the top changes",
+              ].map((line) => (
+                <li key={line} className="flex items-center gap-2.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lavender text-violet-700">
+                    <Check size={12} strokeWidth={2.6} />
+                  </span>
+                  {line}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 flex items-center gap-1.5 border-t border-line pt-3 text-xs text-ink-muted">
+              <Clock size={14} /> Usually less than 60 seconds
+            </p>
+          </Card>
+
+          <Card>
+            <SectionHeader number={1} title="Display details" sub="Optional, but it sharpens the advice." />
+            <div className="space-y-3">
+              <Field label="Display type" icon={<Store />} value={displayType} placeholder="Window, end-cap, table…"
+                     onChange={(event) => setDisplayType(event.target.value)} />
+              <Field label="Campaign or objective" icon={<Target />} value={campaignObjective}
+                     placeholder="Summer sale, new arrivals…" onChange={(event) => setCampaignObjective(event.target.value)} />
+              <Field label="Hero product" icon={<Tag />} value={heroProduct} placeholder="The product this should sell"
+                     onChange={(event) => setHeroProduct(event.target.value)} />
+            </div>
+          </Card>
         </div>
-      </Card>
+      </div>
 
-      <Card className="mt-4">
+      <Card className="mt-6">
         <PriorityMix value={priorities} onChange={setPriorities} disabled={busy} />
       </Card>
 
@@ -228,16 +240,39 @@ export default function CapturePage() {
       {error && <Notice tone="error" className="mt-4">{error}</Notice>}
 
       <div className="mt-6">
-        <Button onClick={submit} disabled={!file} busy={busy} size="lg" block icon={<ArrowRight size={20} />}>
-          {busy ? "Starting analysis…" : "Start AI Review"}
+        <Button onClick={submit} disabled={!file} busy={busy} size="lg" block icon={<Sparkles size={20} />}>
+          {busy ? "Starting analysis…" : "Start AI Display Review"}
         </Button>
+        {left !== null && me && (
+          <p className="mt-3 text-center text-xs text-ink-muted lg:hidden">
+            {left} of {me.daily_analysis_limit} analyses left today
+          </p>
+        )}
       </div>
-      {left !== null && me && (
-        <p className="mt-3 text-center text-xs text-ink-muted">
-          {left} of {me.daily_analysis_limit} analyses left today
+
+      {/* the deck's "Better images = better recommendations" band */}
+      <section className="mt-8 rounded-card border border-amber-200/70 bg-[#FBF4EA] p-5">
+        <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <Info size={18} className="text-amber-700" /> Better images = better recommendations
         </p>
-      )}
-      <FootNote icon={<Lock size={14} />}>Your photos stay private to your workspace.</FootNote>
-    </main>
+        <ul className="mt-3 grid gap-x-6 gap-y-2 text-sm text-ink-soft sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            "Stand directly in front of the display",
+            "Include the complete display",
+            "Avoid customers blocking products",
+            "Make sure the lighting is good",
+            "Keep the camera level",
+            "Step back rather than zooming",
+          ].map((tip) => (
+            <li key={tip} className="flex items-center gap-2">
+              <Check size={14} className="shrink-0 text-amber-700" strokeWidth={2.4} /> {tip}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 flex items-center gap-1.5 text-xs text-ink-muted">
+          <Lock size={13} /> Your photos stay private to your workspace.
+        </p>
+      </section>
+    </AppShell>
   );
 }

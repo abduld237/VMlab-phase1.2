@@ -14,7 +14,8 @@ import { use } from "react";
 import BeforeAfter from "@/components/BeforeAfter";
 import Results from "@/components/Results";
 import { ApiError, getAnalysis, type Analysis } from "@/lib/api";
-import { ButtonLink, Card, Loading, Notice, PageTitle, TipBox, TopBar } from "@/components/ui";
+import AppShell from "@/components/AppShell";
+import { ButtonLink, Card, Loading, Notice, PageTitle, TipBox } from "@/components/ui";
 import { ArrowRight, Check, Clock } from "@/components/icons";
 
 const STAGES: { key: Analysis["status"]; label: string }[] = [
@@ -111,44 +112,41 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
 
   if (error) {
     return (
-      <main>
-        <TopBar />
+      <AppShell>
         <Notice tone="error">{error}</Notice>
         <div className="mt-4">
           <ButtonLink href="/" variant="secondary" icon={<ArrowRight size={16} />}>Start another review</ButtonLink>
         </div>
-      </main>
+      </AppShell>
     );
   }
 
   if (!analysis) {
     return (
-      <main>
-        <TopBar />
+      <AppShell>
         <Loading />
-      </main>
+      </AppShell>
     );
   }
 
   if (analysis.status === "failed") {
     return (
-      <main>
-        <TopBar />
+      <AppShell>
         <PageTitle sub={analysis.error_detail ?? "Something went wrong while analysing this image. Your photo was saved."}>
           Analysis failed
         </PageTitle>
         <div className="mt-6">
           <ButtonLink href="/" icon={<ArrowRight size={18} />}>Try another photo</ButtonLink>
         </div>
-      </main>
+      </AppShell>
     );
   }
 
   if (analysis.status !== "complete") {
     const currentIndex = STAGES.findIndex((stage) => stage.key === analysis.status);
     return (
-      <main>
-        <TopBar />
+      <AppShell>
+        <div className="max-w-2xl">
         <PageTitle sub="Three specialists are reviewing your photo. This usually takes under a minute.">
           Analysing your display
         </PageTitle>
@@ -187,19 +185,19 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
             })}
           </ol>
         </Card>
-        <TipBox className="mt-4">You can leave this page. The review keeps running and appears under Past reviews.</TipBox>
-      </main>
+        <TipBox className="mt-4">You can leave this page. The review keeps running and appears under Past Reviews.</TipBox>
+        </div>
+      </AppShell>
     );
   }
 
   const totalMs = analysis.stage_timings_ms?.total;
 
   return (
-    <main>
-      <TopBar />
+    <AppShell>
 
       <PageTitle sub="Three specialist perspectives on your display, the actions that matter most, and a picture of them applied.">
-        Your display review
+        AI Display Review
       </PageTitle>
 
       <div className="mt-6">
@@ -215,6 +213,6 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
           <Clock size={14} /> Completed in {(totalMs / 1000).toFixed(1)}s
         </p>
       )}
-    </main>
+    </AppShell>
   );
 }

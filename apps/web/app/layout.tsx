@@ -1,12 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Libre_Caslon_Text, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
 // Self-hosted by next/font at build time: no request to Google from the
 // browser, and no layout shift while a web font arrives.
-const display = Fraunces({
+// Libre Caslon Text: of the serifs compared side by side with the client's
+// mockups (Fraunces, Playfair Display, DM Serif, Libre Caslon), it is the one
+// whose contrast and proportions match their page titles.
+const display = Libre_Caslon_Text({
   subsets: ["latin"],
-  weight: ["500", "600"],
+  weight: ["400", "700"],
   variable: "--font-display",
   display: "swap",
 });
@@ -35,7 +38,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-GB" className={`${display.variable} ${sans.variable}`}>
       <body>
-        <div className="mx-auto min-h-screen w-full max-w-3xl px-4 pb-16 sm:px-6">{children}</div>
+        {/* Signed-in pages get their frame from AppShell; welcome and auth set their own. */}
+        {children}
       </body>
     </html>
   );

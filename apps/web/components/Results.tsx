@@ -382,7 +382,7 @@ function ActionCard({
   analysisId: string;
 }) {
   return (
-    <li className="rounded-card border border-line bg-white/90 p-5 shadow-card">
+    <li className="h-full rounded-card border border-line bg-white/90 p-5 shadow-card">
       <div className="flex items-start gap-4">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-gradient text-sm font-bold text-white shadow-glow">
           {action.rank}
@@ -412,6 +412,36 @@ function ActionCard({
   );
 }
 
+/**
+ * The top action, set apart as the deck's dark highlight card. It is the one
+ * thing to do if the reader does nothing else, so it reads first.
+ */
+function TopActionCard({ action, analysisId }: { action: PrioritisedAction; analysisId: string }) {
+  return (
+    <div className="relative overflow-hidden rounded-card bg-ink p-6 text-white shadow-card">
+      <div aria-hidden className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-violet-500/30 blur-3xl" />
+      <p className="relative inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-violet-200">
+        <Sparkles size={14} /> Biggest opportunity
+      </p>
+      <p className="relative mt-3 font-display text-2xl font-normal leading-snug">{action.action}</p>
+      <p className="relative mt-3 text-sm leading-relaxed text-white/75">{action.rationale}</p>
+      {action.trade_off && (
+        <p className="relative mt-3 rounded-xl bg-white/10 px-3 py-2 text-sm text-white/85">
+          <span className="font-semibold">Trade-off: </span>
+          {action.trade_off}
+        </p>
+      )}
+      <div className="relative mt-4 flex flex-wrap gap-2">
+        <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium">{EFFORT_LABELS[action.effort]}</span>
+        <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium">{confidenceLabel(action.confidence)}</span>
+      </div>
+      <div className="relative mt-2 rounded-2xl bg-white p-3 pt-0 text-ink [&>div]:mt-3">
+        <FeedbackButtons analysisId={analysisId} target={{ action_rank: action.rank }} />
+      </div>
+    </div>
+  );
+}
+
 export default function Results({
   analysis,
   afterActions,
@@ -431,34 +461,54 @@ export default function Results({
   const present = new Set(analysis.sections.map((s) => s.perspective));
   const missing = ordered.filter((p) => !present.has(p));
 
+  const [top, ...rest] = analysis.actions;
+
   return (
-    <div className="space-y-6">
-      {analysis.overall_summary && (
-        <Card>
-          <SectionHeader icon={<Sparkles size={20} />} title="Summary" />
-          <p className="text-[0.98rem] leading-relaxed text-ink-soft">{analysis.overall_summary}</p>
-        </Card>
-      )}
-
-      {(analysis.uncertainty_note || missing.length > 0) && (
-        <Notice tone="warning" title="Read this result with care">
-          {analysis.uncertainty_note && <p>{analysis.uncertainty_note}</p>}
-          {missing.length > 0 && (
-            <p className={analysis.uncertainty_note ? "mt-1" : undefined}>
-              Missing perspective{missing.length > 1 ? "s" : ""}:{" "}
-              {missing.map((p) => PERSPECTIVE_LABELS[p]).join(", ")}.
-            </p>
+    <div className="space-y-8">
+      {/* ---- hero: the display itself beside what VMlab made of it ---- */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        {analysis.photo_url && (
+          <div className="relative overflow-hidden rounded-card bg-cream-deep shadow-card">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={analysis.photo_url}
+              alt="The display that was reviewed"
+              className="h-full max-h-[30rem] w-full object-cover"
+            />
+            <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-ink backdrop-blur">
+              Your display
+            </span>
+          </div>
+        )}
+        <div className="space-y-4">
+          {analysis.overall_summary && (
+            <Card>
+              <SectionHeader icon={<Sparkles size={20} />} title="Summary" />
+              <p className="text-[0.98rem] leading-relaxed text-ink-soft">{analysis.overall_summary}</p>
+            </Card>
           )}
-        </Notice>
-      )}
+          {(analysis.uncertainty_note || missing.length > 0) && (
+            <Notice tone="warning" title="Read this result with care">
+              {analysis.uncertainty_note && <p>{analysis.uncertainty_note}</p>}
+              {missing.length > 0 && (
+                <p className={analysis.uncertainty_note ? "mt-1" : undefined}>
+                  Missing perspective{missing.length > 1 ? "s" : ""}:{" "}
+                  {missing.map((p) => PERSPECTIVE_LABELS[p]).join(", ")}.
+                </p>
+              )}
+            </Notice>
+          )}
+          {top && <TopActionCard action={top} analysisId={analysis.id} />}
+        </div>
+      </div>
 
-      {analysis.actions.length > 0 && (
+      {rest.length > 0 && (
         <section>
-          <h2 className="mb-3 font-display text-2xl font-semibold text-ink">
+          <h2 className="mb-3 font-display text-2xl font-normal text-ink">
             Top priorities<span className="text-violet-600">.</span>
           </h2>
-          <ul className="space-y-3">
-            {analysis.actions.map((action) => (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {rest.map((action) => (
               <ActionCard key={action.rank} action={action} analysisId={analysis.id} />
             ))}
           </ul>
@@ -468,10 +518,10 @@ export default function Results({
       {afterActions}
 
       <section>
-        <h2 className="mb-3 font-display text-2xl font-semibold text-ink">
-          Specialist reviews<span className="text-violet-600">.</span>
+        <h2 className="mb-3 font-display text-2xl font-normal text-ink">
+          AI Specialist Review<span className="text-violet-600">.</span>
         </h2>
-        <div className="space-y-4">
+        <div className="grid items-start gap-4 xl:grid-cols-3">
           {ordered.map((perspective) => {
             const section = analysis.sections.find((s) => s.perspective === perspective);
             if (!section) return null;

@@ -17,7 +17,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/api";
-import { BackButton, Button, Field, Notice, OrDivider, PageTitle, TipBox } from "@/components/ui";
+import AuthFrame from "@/components/AuthFrame";
+import { BackButton, Button, Field, Notice, OrDivider, PageTitle, TipBox, Wordmark } from "@/components/ui";
 import { ArrowRight, Lock, Mail } from "@/components/icons";
 
 /** Supabase's messages are written for developers; these are written for people. */
@@ -63,10 +64,13 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto max-w-xl py-8">
+    <AuthFrame>
+    <main>
       <BackButton href="/welcome" />
 
-      <PageTitle className="mt-8" sub="Sign in to your workspace to review a display or pick up where you left off.">
+      <Wordmark className="mt-8 text-5xl" />
+
+      <PageTitle className="mt-6" sub="Sign in to your workspace to review a display or pick up where you left off.">
         Welcome back
       </PageTitle>
 
@@ -114,5 +118,6 @@ export default function LoginPage() {
         </Link>
       </p>
     </main>
+    </AuthFrame>
   );
 }

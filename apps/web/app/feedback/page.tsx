@@ -18,7 +18,9 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button, Loading, Notice, PageTitle, Pill, TipBox, TopBar } from "@/components/ui";
+import Image from "next/image";
+import AppShell from "@/components/AppShell";
+import { Button, Loading, Notice, PageTitle, Pill, TipBox } from "@/components/ui";
 import { Check, Close } from "@/components/icons";
 import {
   ApiError,
@@ -104,8 +106,7 @@ export default function FeedbackReviewPage() {
   }
 
   return (
-    <main>
-      <TopBar />
+    <AppShell width="narrow">
 
       <PageTitle sub="Positive feedback is approved automatically. Everything else waits here for you.">
         Feedback review
@@ -135,9 +136,15 @@ export default function FeedbackReviewPage() {
       {rows === null && !error && <Loading />}
 
       {rows?.length === 0 && (
-        <p className="mt-4 rounded-card border border-dashed border-line-strong bg-white/60 p-8 text-center text-sm text-ink-muted">
-          {tab === "pending" ? "Nothing waiting for review." : "Nothing here yet."}
-        </p>
+        <div className="mt-4 overflow-hidden rounded-card border border-line bg-white/90 shadow-card">
+          <div className="relative h-40">
+            <Image src="/images/studio.webp" alt="" fill sizes="(min-width: 1024px) 48rem, 100vw" className="object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-white via-white/30 to-transparent" />
+          </div>
+          <p className="px-6 pb-6 text-center text-sm text-ink-muted">
+            {tab === "pending" ? "Nothing waiting for review. You're all caught up." : "Nothing here yet."}
+          </p>
+        </div>
       )}
 
       <ul className="mt-4 space-y-3">
@@ -195,6 +202,6 @@ export default function FeedbackReviewPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </AppShell>
   );
 }

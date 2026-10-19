@@ -15,7 +15,9 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, getBrand, requireSession, updateBrand, type Brand } from "@/lib/api";
-import { Button, Card, Field, FootNote, Loading, Notice, PageTitle, SectionHeader, TextArea, TipBox, TopBar } from "@/components/ui";
+import Image from "next/image";
+import AppShell from "@/components/AppShell";
+import { Button, Card, Field, FootNote, Loading, Notice, PageTitle, SectionHeader, TextArea, TipBox } from "@/components/ui";
 import { Check, Close, Lock, Palette, Pencil, Store, Type } from "@/components/icons";
 
 const EMPTY: Brand = {
@@ -177,22 +179,27 @@ export default function BrandPage() {
   }
 
   return (
-    <main>
-      <TopBar />
-
-      <PageTitle sub="The more VMlab understands your brand, the better every recommendation becomes. This is used as context in every review.">
-        Let&rsquo;s get to know your brand
-      </PageTitle>
-
-      <TipBox className="mt-5">
-        VMlab remembers your brand identity, so every display review judges against how this brand
-        actually talks and what it sells.
-      </TipBox>
+    <AppShell>
+      <div className="grid items-center gap-6 lg:grid-cols-[1fr_minmax(0,22rem)]">
+        <div>
+          <PageTitle sub="The more VMlab understands your brand, the better every recommendation becomes. This is used as context in every review.">
+            Let&rsquo;s get to know your brand
+          </PageTitle>
+          <TipBox className="mt-5">
+            VMlab remembers your brand identity, so every display review judges against how this brand
+            actually talks and what it sells.
+          </TipBox>
+        </div>
+        <div className="relative hidden aspect-[4/3] overflow-hidden rounded-card shadow-card lg:block">
+          <Image src="/images/brand.webp" alt="" fill priority sizes="22rem" className="object-cover" />
+        </div>
+      </div>
 
       {!loaded ? (
         <Loading />
       ) : (
-        <div className="mt-6 space-y-4">
+        <div className="mt-6 grid gap-4 lg:grid-cols-2 lg:items-start">
+          <div className="space-y-4">
           <Card>
             <SectionHeader number={1} title="Brand identity" sub="Who you are, in your own words." />
             <div className="space-y-3">
@@ -203,6 +210,14 @@ export default function BrandPage() {
                         onChange={(event) => set("tone_of_voice", event.target.value)} />
             </div>
           </Card>
+
+          <Card>
+            <SectionHeader number={3} title="Merchandising guidelines" sub="House rules a reviewer should judge against." />
+            <TextArea rows={6} value={brand.guidelines ?? ""}
+                      placeholder="Fixture standards, signage conventions, anything a new merchandiser would need told."
+                      onChange={(event) => set("guidelines", event.target.value)} />
+          </Card>
+          </div>
 
           <Card>
             <SectionHeader number={2} title="Look and range" sub="What a shopper should recognise as yours." />
@@ -216,13 +231,7 @@ export default function BrandPage() {
             </div>
           </Card>
 
-          <Card>
-            <SectionHeader number={3} title="Merchandising guidelines" sub="House rules a reviewer should judge against." />
-            <TextArea rows={6} value={brand.guidelines ?? ""}
-                      placeholder="Fixture standards, signage conventions, anything a new merchandiser would need told."
-                      onChange={(event) => set("guidelines", event.target.value)} />
-          </Card>
-
+          <div className="space-y-4 lg:col-span-2">
           {error && <Notice tone="error">{error}</Notice>}
           {saved && (
             <Notice tone="success">
@@ -234,8 +243,9 @@ export default function BrandPage() {
             {busy ? "Saving…" : "Save brand profile"}
           </Button>
           <FootNote icon={<Lock size={14} />}>You can update your brand details anytime.</FootNote>
+          </div>
         </div>
       )}
-    </main>
+    </AppShell>
   );
 }

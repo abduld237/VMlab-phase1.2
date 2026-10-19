@@ -18,6 +18,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/api";
+import AuthFrame from "@/components/AuthFrame";
 import { BackButton, Button, Card, Field, Notice, OrDivider, PageTitle, TipBox } from "@/components/ui";
 import { Building, Lock, Mail, Shield, Sparkles, User } from "@/components/icons";
 
@@ -71,7 +72,8 @@ export default function SignUpPage() {
   }
 
   return (
-    <main className="mx-auto max-w-xl py-8">
+    <AuthFrame>
+    <main>
       <BackButton href="/welcome" />
 
       <PageTitle
@@ -129,5 +131,6 @@ export default function SignUpPage() {
         <Link href="/login" className="font-semibold text-violet-700 underline-offset-4 hover:underline">Sign in</Link>
       </p>
     </main>
+    </AuthFrame>
   );
 }

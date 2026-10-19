@@ -10,11 +10,8 @@
  */
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
-import AccountMenu from "@/components/AccountMenu";
-import { getMe, type Me } from "@/lib/api";
-import { ArrowLeft, Check, Eye, EyeOff, History, Inbox, Info, Sparkles, Store, Camera } from "@/components/icons";
+import { forwardRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { ArrowLeft, Check, Eye, EyeOff, Info, Sparkles } from "@/components/icons";
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
@@ -40,13 +37,43 @@ export function Logo({ size = "md", href = "/" }: { size?: "md" | "lg" | "xl"; h
 }
 
 /**
+ * The "V//Mlab." wordmark from the client's mobile screens: a navy stem and a
+ * violet slash form the V, a navy slash opens the M, and a violet dot closes it.
+ */
+export function Wordmark({ className }: { className?: string }) {
+  return (
+    <span
+      aria-label="VMlab"
+      role="img"
+      className={cx("inline-flex select-none items-baseline font-sans font-extrabold leading-none tracking-[-0.04em] text-ink", className)}
+    >
+      <span aria-hidden>I</span>
+      <span aria-hidden className="-ml-[0.02em] bg-gradient-to-b from-violet-500 to-violet-700 bg-clip-text text-transparent">/</span>
+      <span aria-hidden className="ml-[0.06em]">/Mlab</span>
+      <span aria-hidden className="text-violet-600">.</span>
+    </span>
+  );
+}
+
+/** The desktop sidebar mark from the deck: a sparkle above "VMLAB", with "Creative OS". */
+export function SidebarLogo() {
+  return (
+    <Link href="/" aria-label="VMlab home" className="flex flex-col items-center gap-1 rounded-xl py-1 text-center">
+      <Sparkles size={22} className="text-violet-600" />
+      <span className="font-display text-xl font-normal tracking-[0.18em] text-ink">VMLAB</span>
+      <span className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-violet-700">Creative OS</span>
+    </Link>
+  );
+}
+
+/**
  * A page title in the display serif, closed by a violet full stop -- the most
  * recognisable detail of the design. Pass the words without the stop.
  */
 export function PageTitle({ children, sub, className }: { children: ReactNode; sub?: ReactNode; className?: string }) {
   return (
     <div className={className}>
-      <h1 className="font-display text-[2rem] font-semibold leading-[1.1] tracking-tight text-ink text-balance sm:text-[2.6rem]">
+      <h1 className="font-display text-[2.1rem] font-normal leading-[1.12] tracking-[-0.01em] text-ink text-balance sm:text-[2.6rem]">
         {children}
         <span className="text-violet-600">.</span>
       </h1>
@@ -384,56 +411,6 @@ export function OrDivider() {
       <span className="rounded-full border border-line bg-white px-3 py-1">or</span>
       <span className="h-px flex-1 bg-line" />
     </div>
-  );
-}
-
-// ---------------------------------------------------------------- top bar ---
-
-const NAV = [
-  { href: "/", label: "New review", icon: Camera },
-  { href: "/history", label: "Past reviews", icon: History },
-  { href: "/brand", label: "Brand", icon: Store },
-];
-
-/**
- * The header shared by every signed-in page: wordmark, the main destinations,
- * and the account menu. It used to be rebuilt by hand on six pages, each with a
- * slightly different set of links.
- */
-export function TopBar({ me: given }: { me?: Me | null }) {
-  const pathname = usePathname();
-  const [fetched, setFetched] = useState<Me | null>(null);
-  useEffect(() => {
-    if (given === undefined) getMe().then(setFetched).catch(() => setFetched(null));
-  }, [given]);
-  const me = given === undefined ? fetched : given;
-  const items = me?.role === "admin" ? [...NAV, { href: "/feedback", label: "Feedback", icon: Inbox }] : NAV;
-  return (
-    <header className="sticky top-0 z-20 -mx-4 mb-6 border-b border-line/70 bg-cream/85 px-4 backdrop-blur sm:-mx-6 sm:px-6">
-      <div className="flex h-16 items-center justify-between gap-4">
-        <Logo />
-        <AccountMenu me={me} />
-      </div>
-      <nav aria-label="Main" className="-mx-1 flex gap-1 overflow-x-auto pb-3">
-        {items.map(({ href, label, icon: Icon }) => {
-          const active = href === "/" ? pathname === "/" : pathname?.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={cx(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition",
-                active ? "bg-white text-violet-800 shadow-card" : "text-ink-muted hover:bg-white/70 hover:text-ink",
-              )}
-            >
-              <Icon size={16} />
-              {label}
-            </Link>
-          );
-        })}
-      </nav>
-    </header>
   );
 }
 

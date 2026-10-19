@@ -42,10 +42,12 @@ export default function BeforeAfter({
 
       {image_status === "complete" && photo_url && generated_image_url ? (
         <>
-          <div className="relative select-none overflow-hidden rounded-2xl border border-line bg-cream-deep">
+          <div className="relative mx-auto w-fit max-w-full select-none overflow-hidden rounded-2xl border border-line bg-cream-deep">
             {/* The original sits in normal flow and sets the frame's height. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo_url} alt="Your display as photographed" className="block w-full" />
+            {/* Height-capped so a portrait photo does not fill three screens; the
+                frame takes the photo's own proportions, which the edit shares. */}
+            <img src={photo_url} alt="Your display as photographed" className="block max-h-[40rem] w-auto max-w-full" />
             {/* The edit fills the same frame, revealed from the left. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

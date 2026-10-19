@@ -12,7 +12,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError, listAnalyses, requireSession, type Analysis } from "@/lib/api";
-import { ButtonLink, Loading, Notice, PageTitle, Pill, TopBar } from "@/components/ui";
+import Image from "next/image";
+import AppShell from "@/components/AppShell";
+import { ButtonLink, Loading, Notice, PageTitle, Pill } from "@/components/ui";
 import { ArrowRight, Camera, Clock } from "@/components/icons";
 
 function when(iso: string): string {
@@ -56,8 +58,7 @@ export default function HistoryPage() {
   }, [router]);
 
   return (
-    <main>
-      <TopBar />
+    <AppShell>
 
       <PageTitle sub="Everything analysed in this workspace, newest first.">Past reviews</PageTitle>
 
@@ -65,26 +66,31 @@ export default function HistoryPage() {
       {!analyses && !error && <Loading />}
 
       {analyses?.length === 0 && (
-        <div className="mt-8 flex flex-col items-center rounded-card border border-dashed border-violet-300 bg-violet-50/40 px-6 py-12 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-violet-600 shadow-card">
-            <Camera size={24} />
-          </span>
-          <p className="mt-4 font-semibold text-ink">No reviews yet</p>
-          <p className="mt-1 text-sm text-ink-muted">Your first display review takes under a minute.</p>
-          <div className="mt-5">
-            <ButtonLink href="/" icon={<ArrowRight size={18} />}>Analyse your first display</ButtonLink>
+        <div className="mt-8 overflow-hidden rounded-card border border-line bg-white/90 shadow-card md:grid md:grid-cols-2">
+          <div className="relative h-56 md:h-full">
+            <Image src="/images/boutique.webp" alt="" fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />
+          </div>
+          <div className="flex flex-col items-start justify-center p-8">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-lavender text-violet-700">
+              <Camera size={22} />
+            </span>
+            <p className="mt-4 font-display text-2xl font-normal text-ink">No reviews yet<span className="text-violet-600">.</span></p>
+            <p className="mt-2 text-sm text-ink-muted">Your first display review takes under a minute.</p>
+            <div className="mt-6">
+              <ButtonLink href="/" icon={<ArrowRight size={18} />}>Analyse your first display</ButtonLink>
+            </div>
           </div>
         </div>
       )}
 
-      <ul className="mt-6 space-y-3">
+      <ul className="mt-6 grid gap-3 md:grid-cols-2">
         {analyses?.map((analysis) => {
           const status = STATUS[analysis.status] ?? { label: "In progress", tone: "violet" as const };
           return (
             <li key={analysis.id}>
               <Link
                 href={`/analysis/${analysis.id}`}
-                className="group flex items-start gap-4 rounded-card border border-line bg-white/90 p-4 shadow-card transition
+                className="group flex h-full items-start gap-4 rounded-card border border-line bg-white/90 p-4 shadow-card transition
                            hover:border-violet-300 hover:shadow-lg sm:p-5"
               >
                 <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lavender text-violet-700">
@@ -110,6 +116,6 @@ export default function HistoryPage() {
           );
         })}
       </ul>
-    </main>
+    </AppShell>
   );
 }

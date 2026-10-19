@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/api";
+import AuthFrame from "@/components/AuthFrame";
 import { BackButton, Button, Field, Notice, PageTitle, TipBox } from "@/components/ui";
 import { Lock, Mail } from "@/components/icons";
 
@@ -73,7 +74,8 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="mx-auto max-w-xl py-8">
+    <AuthFrame>
+    <main>
       <BackButton href="/login" />
 
       <PageTitle
@@ -119,5 +121,6 @@ export default function ResetPasswordPage() {
         </Link>
       </p>
     </main>
+    </AuthFrame>
   );
 }

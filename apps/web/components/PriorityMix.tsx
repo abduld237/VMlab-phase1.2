@@ -150,7 +150,7 @@ export default function PriorityMix({
   return (
     <section>
       <SectionHeader
-        number={3}
+        number={2}
         title="Priority mix"
         sub="Decide how much of this review each specialist takes. Raising one lowers the others; together they always make 100%."
         aside={
