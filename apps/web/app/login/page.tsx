@@ -17,10 +17,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/api";
-
-const INPUT =
-  "mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-base " +
-  "focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500";
+import { BackButton, Button, Field, Notice, OrDivider, PageTitle, TipBox } from "@/components/ui";
+import { ArrowRight, Lock, Mail } from "@/components/icons";
 
 /** Supabase's messages are written for developers; these are written for people. */
 function explain(message: string): string {
@@ -65,58 +63,55 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col justify-center py-12">
-      <h1 className="text-2xl font-semibold text-slate-900">VMlab</h1>
-      <p className="mt-1 text-sm text-slate-600">Sign in to your workspace.</p>
+    <main className="mx-auto max-w-xl py-8">
+      <BackButton href="/welcome" />
+
+      <PageTitle className="mt-8" sub="Sign in to your workspace to review a display or pick up where you left off.">
+        Welcome back
+      </PageTitle>
 
       {sent ? (
-        <div className="mt-8 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700">
-          Check <span className="font-medium">{email}</span> for a sign-in link.
-        </div>
+        <TipBox className="mt-8">
+          Check <span className="font-semibold">{email}</span> for a sign-in link.
+        </TipBox>
       ) : (
-        <form onSubmit={signIn} className="mt-8 space-y-4">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Work email</span>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-                   autoComplete="email" className={INPUT} />
-          </label>
+        <form onSubmit={signIn} className="mt-8 space-y-3">
+          <Field label="Email address" icon={<Mail />} type="email" required value={email}
+                 onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@company.com" />
 
           {!useLink && (
-            <label className="block">
-              <span className="flex items-baseline justify-between">
-                <span className="text-sm font-medium text-slate-700">Password</span>
-                <Link href="/reset-password" className="text-xs text-slate-600 underline">
+            <>
+              <Field label="Password" icon={<Lock />} type="password" required value={password}
+                     onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+              <div className="flex justify-end px-1">
+                <Link href="/reset-password" className="text-xs font-medium text-violet-700 hover:underline">
                   Forgot password?
                 </Link>
-              </span>
-              <input type="password" required value={password}
-                     onChange={(e) => setPassword(e.target.value)}
-                     autoComplete="current-password" className={INPUT} />
-            </label>
+              </div>
+            </>
           )}
 
-          {error && (
-            <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="error">{error}</Notice>}
 
-          <button type="submit" disabled={busy}
-                  className="w-full rounded-lg bg-slate-900 py-3 font-medium text-white
-                             disabled:bg-slate-300 hover:bg-slate-800">
-            {busy ? "Signing in…" : useLink ? "Email me a sign-in link" : "Sign in"}
-          </button>
+          <div className="pt-3">
+            <Button type="submit" size="lg" block busy={busy} icon={<ArrowRight size={20} />}>
+              {busy ? "Signing in…" : useLink ? "Email me a sign-in link" : "Sign in"}
+            </Button>
+          </div>
 
           <button type="button" onClick={() => { setUseLink(!useLink); setError(null); }}
-                  className="w-full text-sm text-slate-600 underline">
+                  className="w-full pt-2 text-sm font-medium text-ink-muted hover:text-violet-700">
             {useLink ? "Sign in with a password instead" : "Email me a sign-in link instead"}
           </button>
         </form>
       )}
 
-      <p className="mt-6 text-sm text-slate-600">
+      <OrDivider />
+      <p className="text-center text-sm text-ink-muted">
         New to VMlab?{" "}
-        <Link href="/signup" className="font-medium underline">Create an account</Link>
+        <Link href="/signup" className="font-semibold text-violet-700 underline-offset-4 hover:underline">
+          Create your workspace
+        </Link>
       </p>
     </main>
   );

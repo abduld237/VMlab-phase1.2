@@ -7,8 +7,9 @@
  * pending. Nothing is ever discarded: negative feedback is the most useful
  * signal the product gets, so the admin's job is to read it, not to hide it.
  *
- * Approving does not yet change how the AI behaves. It marks the feedback as
- * vetted, ready for the learning loop that will consume it (roadmap F20.5).
+ * Approving feedback about one agent makes that agent revise its review of the
+ * analysis, and every later analysis in the workspace reads approved feedback
+ * (vmlab/feedback/revise.py). Rejected feedback changes nothing.
  *
  * A non-admin who opens this page sees only their own feedback and buttons that
  * do nothing — the database enforces both, so the page needs no guard of its own.
@@ -17,11 +18,12 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import AccountMenu from "@/components/AccountMenu";
+import { Button, Loading, Notice, PageTitle, Pill, TipBox, TopBar } from "@/components/ui";
+import { Check, Close } from "@/components/icons";
 import {
   ApiError,
-  getSupabase,
   listFeedback,
+  requireSession,
   PERSPECTIVE_LABELS,
   reviewFeedback,
   type ApprovalStatus,
@@ -34,10 +36,10 @@ const TABS: { status: ApprovalStatus; label: string }[] = [
   { status: "rejected", label: "Rejected" },
 ];
 
-const SENTIMENT_STYLE: Record<string, string> = {
-  positive: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  neutral: "bg-slate-50 text-slate-700 border-slate-200",
-  negative: "bg-rose-50 text-rose-800 border-rose-200",
+const SENTIMENT_TONE: Record<string, "green" | "neutral" | "red"> = {
+  positive: "green",
+  neutral: "neutral",
+  negative: "red",
 };
 
 const VERDICT_LABEL: Record<string, string> = {
@@ -74,15 +76,13 @@ export default function FeedbackReviewPage() {
     try {
       setRows(await listFeedback(status));
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) router.replace("/login");
+      if (err instanceof ApiError && err.status === 401) router.replace("/welcome");
       else setError(err instanceof ApiError ? err.message : "Could not load feedback.");
     }
   }, [router]);
 
   useEffect(() => {
-    getSupabase().auth.getSession().then(({ data }) => {
-      if (!data.session) router.replace("/login");
-    });
+    requireSession(router);
   }, [router]);
 
   useEffect(() => {
@@ -104,32 +104,26 @@ export default function FeedbackReviewPage() {
   }
 
   return (
-    <main className="py-8">
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Feedback review</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Positive feedback is approved automatically. Everything else waits here for you.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <Link href="/" className="text-sm font-medium underline">
-            New review
-          </Link>
-          <AccountMenu />
-        </div>
-      </header>
+    <main>
+      <TopBar />
 
-      <nav className="mb-4 flex gap-2" aria-label="Feedback status">
+      <PageTitle sub="Positive feedback is approved automatically. Everything else waits here for you.">
+        Feedback review
+      </PageTitle>
+
+      <TipBox className="mt-5">
+        Approving feedback about an agent makes it revise that review, and future reviews in this
+        workspace take it into account. Rejected feedback changes nothing.
+      </TipBox>
+
+      <nav className="mt-6 inline-flex gap-1 rounded-full border border-line bg-white p-1 shadow-card" aria-label="Feedback status">
         {TABS.map(({ status, label }) => (
           <button
             key={status}
             onClick={() => setTab(status)}
             aria-pressed={tab === status}
-            className={`rounded-full border px-3 py-1 text-sm font-medium ${
-              tab === status
-                ? "border-slate-900 bg-slate-900 text-white"
-                : "border-slate-300 text-slate-700 hover:border-slate-500"
+            className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+              tab === status ? "bg-violet-800 text-white" : "text-ink-muted hover:text-ink"
             }`}
           >
             {label}
@@ -137,83 +131,64 @@ export default function FeedbackReviewPage() {
         ))}
       </nav>
 
-      {error && (
-        <p className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-          {error}
-        </p>
-      )}
-
-      {rows === null && !error && <p className="text-sm text-slate-500">Loading…</p>}
+      {error && <Notice tone="error" className="mt-4">{error}</Notice>}
+      {rows === null && !error && <Loading />}
 
       {rows?.length === 0 && (
-        <p className="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+        <p className="mt-4 rounded-card border border-dashed border-line-strong bg-white/60 p-8 text-center text-sm text-ink-muted">
           {tab === "pending" ? "Nothing waiting for review." : "Nothing here yet."}
         </p>
       )}
 
-      <ul className="space-y-3">
+      <ul className="mt-4 space-y-3">
         {rows?.map((row) => (
-          <li key={row.id} className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+          <li key={row.id} className="rounded-card border border-line bg-white/90 p-5 shadow-card">
+            <div className="flex flex-wrap items-center gap-2">
               {row.sentiment ? (
-                <span className={`rounded-full border px-2 py-0.5 font-medium ${SENTIMENT_STYLE[row.sentiment]}`}>
+                <Pill tone={SENTIMENT_TONE[row.sentiment]}>
                   {row.sentiment}
                   {row.sentiment_confidence !== null && ` · ${confidenceBand(row.sentiment_confidence)}`}
-                </span>
+                </Pill>
               ) : (
-                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
-                  not classified
-                </span>
+                <Pill tone="amber">not classified</Pill>
               )}
-              {row.verdict && (
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">
-                  Rated: {VERDICT_LABEL[row.verdict]}
-                </span>
-              )}
-              <span className="text-slate-500">{target(row)}</span>
+              {row.verdict && <Pill tone="violet">Rated: {VERDICT_LABEL[row.verdict]}</Pill>}
+              <span className="text-xs text-ink-muted">{target(row)}</span>
             </div>
 
-            {row.correction && <p className="mt-2 text-slate-900">{row.correction}</p>}
+            {row.correction && <p className="mt-3 text-[0.95rem] leading-relaxed text-ink">{row.correction}</p>}
 
             {(row.item_text || row.action_text) && (
-              <p className="mt-2 border-l-2 border-slate-200 pl-3 text-sm text-slate-500">
+              <p className="mt-3 border-l-2 border-violet-200 pl-3 text-sm text-ink-muted">
                 About: {row.item_text ?? row.action_text}
               </p>
             )}
 
             {row.sentiment_reason && (
-              <p className="mt-2 text-xs text-slate-500">Why: {row.sentiment_reason}</p>
+              <p className="mt-2 text-xs text-ink-faint">Why: {row.sentiment_reason}</p>
             )}
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-slate-400">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+              <span className="text-xs text-ink-faint">
                 {row.submitted_by_name ?? "A member"} ·{" "}
                 {new Date(row.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
                 {" · "}
-                <Link href={`/analysis/${row.analysis_id}`} className="underline">
+                <Link href={`/analysis/${row.analysis_id}`} className="font-medium text-violet-700 hover:underline">
                   view analysis
                 </Link>
               </span>
               <div className="flex gap-2">
-                {row.approval_status !== "approved" && (
-                  <button
-                    onClick={() => decide(row, "approved")}
-                    disabled={acting === row.id}
-                    className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white
-                               disabled:bg-slate-300 hover:bg-slate-800"
-                  >
-                    Approve
-                  </button>
-                )}
                 {row.approval_status !== "rejected" && (
-                  <button
-                    onClick={() => decide(row, "rejected")}
-                    disabled={acting === row.id}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium
-                               text-slate-700 disabled:opacity-50 hover:border-slate-500"
-                  >
+                  <Button variant="secondary" size="sm" onClick={() => decide(row, "rejected")}
+                          disabled={acting === row.id} icon={<Close size={14} />}>
                     Reject
-                  </button>
+                  </Button>
+                )}
+                {row.approval_status !== "approved" && (
+                  <Button size="sm" onClick={() => decide(row, "approved")}
+                          busy={acting === row.id} icon={<Check size={14} />}>
+                    Approve
+                  </Button>
                 )}
               </div>
             </div>

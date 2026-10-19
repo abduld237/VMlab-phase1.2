@@ -27,6 +27,7 @@ import {
   type Perspective,
   type Priorities,
 } from "@/lib/api";
+import { SectionHeader } from "@/components/ui";
 
 const ORDER: Perspective[] = ["creative_vm", "retail_psychology", "commercial"];
 
@@ -36,10 +37,11 @@ const BAR: Record<Perspective, string> = {
   commercial: "bg-commercial",
 };
 
-const ACCENT: Record<Perspective, string> = {
-  creative_vm: "accent-creative",
-  retail_psychology: "accent-psychology",
-  commercial: "accent-commercial",
+// The filled part of each track, in that perspective's colour (tailwind.config.ts).
+const FILL: Record<Perspective, string> = {
+  creative_vm: "#7C4DDB",
+  retail_psychology: "#1E8A9E",
+  commercial: "#C2602A",
 };
 
 const STORAGE_KEY = "vmlab.priorities";
@@ -146,73 +148,77 @@ export default function PriorityMix({
   const balanced = ORDER.every((p) => value[p] === BALANCED_PRIORITIES[p]);
 
   return (
-    <section className="mt-6">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-sm font-semibold text-slate-700">Priority mix</h2>
-        {!balanced && (
-          <button
-            type="button"
-            // Set outright, not through redistribute: moving one slider back to
-            // 34 spreads the remaining 66 in proportion to where the other two
-            // happen to be, which lands somewhere lopsided rather than balanced.
-            onClick={() => apply(BALANCED_PRIORITIES)}
-            className="text-xs font-medium text-slate-500 underline"
-          >
-            Reset to balanced
-          </button>
-        )}
-      </div>
-      <p className="mt-1 text-sm text-slate-600">
-        Decide how much of this review each specialist takes. Raising one lowers
-        the others — the three always add up to 100%.
-      </p>
+    <section>
+      <SectionHeader
+        number={3}
+        title="Priority mix"
+        sub="Decide how much of this review each specialist takes. Raising one lowers the others; together they always make 100%."
+        aside={
+          !balanced && (
+            <button
+              type="button"
+              // Set outright, not through redistribute: moving one slider back to
+              // 34 spreads the remaining 66 in proportion to where the other two
+              // happen to be, which lands somewhere lopsided rather than balanced.
+              onClick={() => apply(BALANCED_PRIORITIES)}
+              className="rounded-full px-2 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-50"
+            >
+              Reset to balanced
+            </button>
+          )
+        }
+      />
 
       {/* The deck's "Live Balance" panel, reduced to the part that carries the
           information: one bar showing how the review is divided. */}
-      <div
-        className="mt-3 flex h-2 overflow-hidden rounded-full bg-slate-200"
-        role="presentation"
-      >
+      <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-line" role="presentation">
         {ORDER.map((perspective) => (
           <div
             key={perspective}
-            className={BAR[perspective]}
+            className={`${BAR[perspective]} transition-all`}
             style={{ width: `${value[perspective]}%` }}
           />
         ))}
       </div>
 
-      <div className="mt-4 space-y-4">
-        {ORDER.map((perspective) => (
-          <div key={perspective}>
-            <div className="flex items-baseline justify-between gap-3">
-              <label
-                htmlFor={`priority-${perspective}`}
-                className="text-sm font-medium text-slate-700"
-              >
-                {PERSPECTIVE_LABELS[perspective]}
-              </label>
-              <span className="text-sm font-semibold tabular-nums text-slate-900">
-                {value[perspective]}%
-              </span>
+      <div className="mt-5 space-y-5">
+        {ORDER.map((perspective) => {
+          const filled = ((value[perspective] - PRIORITY_MIN) / (PRIORITY_MAX - PRIORITY_MIN)) * 100;
+          return (
+            <div key={perspective}>
+              <div className="flex items-center justify-between gap-3">
+                <label
+                  htmlFor={`priority-${perspective}`}
+                  className="flex items-center gap-2 text-sm font-medium text-ink"
+                >
+                  <span className={`h-2.5 w-2.5 rounded-full ${BAR[perspective]}`} />
+                  {PERSPECTIVE_LABELS[perspective]}
+                </label>
+                <span className="rounded-full bg-cream-deep px-2.5 py-0.5 text-sm font-semibold tabular-nums text-ink">
+                  {value[perspective]}%
+                </span>
+              </div>
+              <input
+                id={`priority-${perspective}`}
+                type="range"
+                min={PRIORITY_MIN}
+                max={PRIORITY_MAX}
+                step={5}
+                value={value[perspective]}
+                disabled={disabled}
+                onChange={(event) => set(perspective, Number(event.target.value))}
+                className="mt-3 w-full disabled:opacity-50"
+                style={{
+                  background: `linear-gradient(to right, ${FILL[perspective]} ${filled}%, #E9E2DA ${filled}%)`,
+                }}
+                aria-describedby={`priority-${perspective}-effect`}
+              />
+              <p id={`priority-${perspective}-effect`} className="mt-1.5 text-xs text-ink-muted">
+                {PRIORITY_EFFECTS[perspective]}
+              </p>
             </div>
-            <input
-              id={`priority-${perspective}`}
-              type="range"
-              min={PRIORITY_MIN}
-              max={PRIORITY_MAX}
-              step={5}
-              value={value[perspective]}
-              disabled={disabled}
-              onChange={(event) => set(perspective, Number(event.target.value))}
-              className={`mt-1 w-full ${ACCENT[perspective]} disabled:opacity-50`}
-              aria-describedby={`priority-${perspective}-effect`}
-            />
-            <p id={`priority-${perspective}-effect`} className="text-xs text-slate-500">
-              {PRIORITY_EFFECTS[perspective]}
-            </p>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

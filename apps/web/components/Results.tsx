@@ -23,6 +23,8 @@ import {
   type PrioritisedAction,
   type SpecialistItem,
 } from "@/lib/api";
+import { Button, Card, Chip, Notice, Pill, SectionHeader, TextArea, cx } from "@/components/ui";
+import { Check, Sparkles } from "@/components/icons";
 
 /** Short forms, for the "also raised by" line where the full labels crowd. */
 const SHORT_LABELS: Record<Perspective, string> = {
@@ -31,10 +33,11 @@ const SHORT_LABELS: Record<Perspective, string> = {
   commercial: "Commercial",
 };
 
-const ACCENT: Record<Perspective, string> = {
-  creative_vm: "border-creative/40 bg-creative/5",
-  retail_psychology: "border-psychology/40 bg-psychology/5",
-  commercial: "border-commercial/40 bg-commercial/5",
+/** A coloured top edge per perspective: distinct, equal in weight. */
+const EDGE: Record<Perspective, string> = {
+  creative_vm: "before:bg-creative",
+  retail_psychology: "before:bg-psychology",
+  commercial: "before:bg-commercial",
 };
 
 const DOT: Record<Perspective, string> = {
@@ -62,9 +65,13 @@ const VERDICT_LABELS: Record<Verdict, string> = {
 /** Must match the API's limit on a comment. */
 const MAX_COMMENT = 2000;
 
-const TEXTAREA =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm " +
-  "focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500";
+function Thanks({ children }: { children: ReactNode }) {
+  return (
+    <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+      <Check size={14} strokeWidth={2.2} /> {children}
+    </p>
+  );
+}
 
 /**
  * Rate one recommendation, with an optional comment.
@@ -111,53 +118,33 @@ function FeedbackButtons({
     }
   }
 
-  if (sent) {
-    return <p className="mt-2 text-xs text-slate-500">Thanks — feedback recorded.</p>;
-  }
+  if (sent) return <Thanks>Thanks — feedback recorded.</Thanks>;
 
   return (
     <div className="mt-3">
       <div className="flex flex-wrap gap-2">
         {(Object.keys(VERDICT_LABELS) as Verdict[]).map((option) => (
-          <button
-            key={option}
-            onClick={() => setVerdict(option)}
-            aria-pressed={verdict === option}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition
-                        focus:outline-none focus:ring-2 focus:ring-slate-400 ${
-                          verdict === option
-                            ? "border-slate-900 bg-slate-900 text-white"
-                            : "border-slate-300 text-slate-700 hover:border-slate-500 hover:bg-white"
-                        }`}
-          >
+          <Chip key={option} size="sm" selected={verdict === option} onClick={() => setVerdict(option)}>
             {VERDICT_LABELS[option]}
-          </button>
+          </Chip>
         ))}
       </div>
 
       {verdict && (
-        <div className="mt-2 space-y-2">
-          <textarea
+        <div className="mt-3 space-y-2">
+          <TextArea
             value={comment}
             onChange={(event) => setComment(event.target.value.slice(0, MAX_COMMENT))}
             rows={2}
             placeholder="Anything to add? (optional)"
-            className={TEXTAREA}
           />
-          <button
-            onClick={send}
-            disabled={busy}
-            className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white
-                       disabled:bg-slate-300 hover:bg-slate-800"
-          >
+          <Button size="sm" onClick={send} busy={busy}>
             {busy ? "Sending…" : "Send feedback"}
-          </button>
+          </Button>
         </div>
       )}
 
-      {failed && (
-        <p className="mt-2 text-xs text-red-600">Could not record that — please try again.</p>
-      )}
+      {failed && <p className="mt-2 text-xs text-red-600">Could not record that — please try again.</p>}
     </div>
   );
 }
@@ -201,42 +188,30 @@ function AgentFeedback({
 
   if (sent) {
     return (
-      <p className="mt-4 border-t border-slate-200 pt-3 text-xs text-slate-500">
-        Thanks — your comments on this review were recorded.
-      </p>
+      <div className="mt-5 border-t border-line pt-4">
+        <Thanks>Thanks — your comments on this review were recorded.</Thanks>
+      </div>
     );
   }
 
   return (
-    <div className="mt-4 border-t border-slate-200 pt-3">
-      <label className="block">
-        <span className="text-xs font-medium text-slate-700">
-          What did you think of the {SHORT_LABELS[perspective]} review?
-        </span>
-        <textarea
-          value={comment}
-          onChange={(event) => setComment(event.target.value.slice(0, MAX_COMMENT))}
-          rows={3}
-          placeholder="What was useful, what was missing, what was wrong…"
-          className={`mt-1 ${TEXTAREA}`}
-        />
-      </label>
+    <div className="mt-5 border-t border-line pt-4">
+      <TextArea
+        label={`What did you think of the ${SHORT_LABELS[perspective]} review?`}
+        value={comment}
+        onChange={(event) => setComment(event.target.value.slice(0, MAX_COMMENT))}
+        rows={3}
+        placeholder="What was useful, what was missing, what was wrong…"
+      />
       <div className="mt-2 flex items-center justify-between gap-3">
-        <span className="text-xs text-slate-400">
+        <span className="text-xs text-ink-faint">
           {comment.length > MAX_COMMENT - 200 ? `${MAX_COMMENT - comment.length} characters left` : ""}
         </span>
-        <button
-          onClick={send}
-          disabled={busy || !comment.trim()}
-          className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white
-                     disabled:bg-slate-300 hover:bg-slate-800"
-        >
+        <Button size="sm" onClick={send} busy={busy} disabled={!comment.trim()}>
           {busy ? "Sending…" : "Send comments"}
-        </button>
+        </Button>
       </div>
-      {failed && (
-        <p className="mt-2 text-xs text-red-600">Could not record that — please try again.</p>
-      )}
+      {failed && <p className="mt-2 text-xs text-red-600">Could not record that — please try again.</p>}
     </div>
   );
 }
@@ -258,17 +233,17 @@ function Item({
   onSent?: () => void;
 }) {
   return (
-    <li className="border-t border-slate-200 py-4 first:border-t-0 first:pt-0">
-      <p className="text-sm text-slate-600">{item.observation}</p>
-      <p className="mt-2 font-medium text-slate-900">{item.recommendation}</p>
-      <p className="mt-1 text-sm text-slate-600">{item.reason}</p>
+    <li className="border-t border-line py-5 first:border-t-0 first:pt-0">
+      <p className="text-sm leading-relaxed text-ink-muted">{item.observation}</p>
+      <p className="mt-2 text-[0.98rem] font-semibold leading-snug text-ink">{item.recommendation}</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{item.reason}</p>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-        <span>{confidenceLabel(item.confidence)}</span>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+        <Pill>{confidenceLabel(item.confidence)}</Pill>
         {item.supporting_rule_ids.length > 0 && (
           // Rule IDs are the whole basis of the "grounded, not generic" claim,
           // so they are shown rather than hidden behind a disclosure.
-          <span className="font-mono text-slate-400">
+          <span className="font-mono text-[0.7rem] text-ink-faint">
             {item.supporting_rule_ids.join(", ")}
           </span>
         )}
@@ -277,10 +252,9 @@ function Item({
           // removed rather than shown twice. Saying so keeps the corroboration
           // -- two specialists agreeing is a severity signal -- without the
           // reader having to read the same finding again to discover it.
-          <span>
-            Also raised by{" "}
-            {item.also_raised_by.map((p) => SHORT_LABELS[p]).join(" and ")}
-          </span>
+          <Pill tone="violet">
+            Also raised by {item.also_raised_by.map((p) => SHORT_LABELS[p]).join(" and ")}
+          </Pill>
         )}
       </div>
 
@@ -327,34 +301,37 @@ function SectionCard({
   const items = viewingOriginal ? section.items : revised!;
 
   return (
-    <article className={`rounded-lg border p-4 ${ACCENT[perspective]}`}>
-      <h3 className="flex items-center gap-2 font-semibold text-slate-900">
-        <span className={`h-2.5 w-2.5 rounded-full ${DOT[perspective]}`} />
+    <article
+      className={cx(
+        "relative overflow-hidden rounded-card border border-line bg-white/90 p-5 pt-6 shadow-card sm:p-6 sm:pt-7",
+        "before:absolute before:inset-x-0 before:top-0 before:h-1",
+        EDGE[perspective],
+      )}
+    >
+      <h3 className="flex items-center gap-2.5 text-base font-semibold text-ink">
+        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[perspective]}`} />
         {PERSPECTIVE_LABELS[perspective]}
         {weight !== undefined && (
           // The mix is what decided how long this section is and which
           // contested points it kept, so a reader comparing two reviews of the
           // same display needs it on the page.
-          <span className="ml-auto shrink-0 text-xs font-normal text-slate-500">
+          <span className="ml-auto shrink-0 rounded-full bg-cream-deep px-2.5 py-0.5 text-xs font-medium text-ink-muted">
             {weight}% priority
           </span>
         )}
       </h3>
 
       {hasRevision && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          <span
-            className={`rounded-full px-2 py-0.5 font-medium ${
-              viewingOriginal ? "bg-slate-200 text-slate-700" : "bg-emerald-100 text-emerald-800"
-            }`}
-          >
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          <Pill tone={viewingOriginal ? "neutral" : "violet"}>
+            {!viewingOriginal && <Sparkles size={13} />}
             {viewingOriginal
               ? "Original review"
               : `Revised after feedback${section.revised_at ? ` · ${revisedOn(section.revised_at)}` : ""}`}
-          </span>
+          </Pill>
           <button
             onClick={() => setShowOriginal((value) => !value)}
-            className="font-medium text-slate-700 underline hover:text-slate-900"
+            className="rounded-full px-2 py-0.5 font-semibold text-violet-700 hover:bg-violet-50"
           >
             {viewingOriginal ? "Show revised" : "Show original"}
           </button>
@@ -362,18 +339,18 @@ function SectionCard({
       )}
 
       {section.revision_status === "pending" && (
-        <p className="mt-2 flex items-center gap-2 text-xs text-slate-600" aria-live="polite">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-slate-500" />
+        <p className="mt-3 flex items-center gap-2 rounded-xl bg-lavender px-3 py-2 text-xs font-medium text-violet-900" aria-live="polite">
+          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-violet-500 border-r-transparent" />
           Updating this review with the feedback…
         </p>
       )}
       {section.revision_status === "failed" && !hasRevision && (
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-3 text-xs text-ink-muted">
           This review could not be updated with the feedback, so the original is shown.
         </p>
       )}
 
-      <ul className="mt-3">
+      <ul className="mt-5">
         {items.map((item, index) => (
           <Item
             key={`${viewingOriginal ? "o" : "r"}-${index}`}
@@ -387,7 +364,7 @@ function SectionCard({
         ))}
       </ul>
       {hasRevision && viewingOriginal ? (
-        <p className="mt-4 border-t border-slate-200 pt-3 text-xs text-slate-500">
+        <p className="mt-5 border-t border-line pt-4 text-xs text-ink-muted">
           This is the review as first written. Feedback goes on the revised version.
         </p>
       ) : (
@@ -405,31 +382,27 @@ function ActionCard({
   analysisId: string;
 }) {
   return (
-    <li className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-start gap-3">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full
-                         bg-slate-900 text-sm font-semibold text-white">
+    <li className="rounded-card border border-line bg-white/90 p-5 shadow-card">
+      <div className="flex items-start gap-4">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-gradient text-sm font-bold text-white shadow-glow">
           {action.rank}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-medium text-slate-900">{action.action}</p>
-          <p className="mt-1 text-sm text-slate-600">{action.rationale}</p>
+          <p className="text-[0.98rem] font-semibold leading-snug text-ink">{action.action}</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{action.rationale}</p>
 
           {action.trade_off && (
             // Where specialists disagreed the PRD requires the trade-off be
             // stated, not hidden by silently picking a side.
-            <p className="mt-2 rounded border-l-2 border-amber-400 bg-amber-50 px-3 py-2
-                          text-sm text-amber-900">
-              <span className="font-medium">Trade-off: </span>
+            <p className="mt-3 rounded-xl border-l-2 border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <span className="font-semibold">Trade-off: </span>
               {action.trade_off}
             </p>
           )}
 
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
-              {EFFORT_LABELS[action.effort]}
-            </span>
-            <span className="text-slate-500">{confidenceLabel(action.confidence)}</span>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Pill tone="violet">{EFFORT_LABELS[action.effort]}</Pill>
+            <Pill>{confidenceLabel(action.confidence)}</Pill>
           </div>
 
           <FeedbackButtons analysisId={analysisId} target={{ action_rank: action.rank }} />
@@ -459,31 +432,32 @@ export default function Results({
   const missing = ordered.filter((p) => !present.has(p));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {analysis.overall_summary && (
-        <section>
-          <h2 className="text-lg font-semibold text-slate-900">Summary</h2>
-          <p className="mt-2 text-slate-700">{analysis.overall_summary}</p>
-        </section>
+        <Card>
+          <SectionHeader icon={<Sparkles size={20} />} title="Summary" />
+          <p className="text-[0.98rem] leading-relaxed text-ink-soft">{analysis.overall_summary}</p>
+        </Card>
       )}
 
       {(analysis.uncertainty_note || missing.length > 0) && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-medium">Read this result with care</p>
-          {analysis.uncertainty_note && <p className="mt-1">{analysis.uncertainty_note}</p>}
+        <Notice tone="warning" title="Read this result with care">
+          {analysis.uncertainty_note && <p>{analysis.uncertainty_note}</p>}
           {missing.length > 0 && (
-            <p className="mt-1">
+            <p className={analysis.uncertainty_note ? "mt-1" : undefined}>
               Missing perspective{missing.length > 1 ? "s" : ""}:{" "}
               {missing.map((p) => PERSPECTIVE_LABELS[p]).join(", ")}.
             </p>
           )}
-        </div>
+        </Notice>
       )}
 
       {analysis.actions.length > 0 && (
         <section>
-          <h2 className="text-lg font-semibold text-slate-900">Top priorities</h2>
-          <ul className="mt-3 space-y-3">
+          <h2 className="mb-3 font-display text-2xl font-semibold text-ink">
+            Top priorities<span className="text-violet-600">.</span>
+          </h2>
+          <ul className="space-y-3">
             {analysis.actions.map((action) => (
               <ActionCard key={action.rank} action={action} analysisId={analysis.id} />
             ))}
@@ -494,8 +468,10 @@ export default function Results({
       {afterActions}
 
       <section>
-        <h2 className="text-lg font-semibold text-slate-900">Specialist reviews</h2>
-        <div className="mt-3 space-y-4">
+        <h2 className="mb-3 font-display text-2xl font-semibold text-ink">
+          Specialist reviews<span className="text-violet-600">.</span>
+        </h2>
+        <div className="space-y-4">
           {ordered.map((perspective) => {
             const section = analysis.sections.find((s) => s.perspective === perspective);
             if (!section) return null;
@@ -512,10 +488,10 @@ export default function Results({
         </div>
       </section>
 
-      <section className="border-t border-slate-200 pt-4">
-        <h2 className="text-sm font-semibold text-slate-700">Overall</h2>
+      <Card>
+        <SectionHeader title="How was this review overall?" />
         <FeedbackButtons analysisId={analysis.id} target={{}} />
-      </section>
+      </Card>
     </div>
   );
 }

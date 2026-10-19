@@ -11,11 +11,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { use } from "react";
-import Link from "next/link";
 import BeforeAfter from "@/components/BeforeAfter";
 import Results from "@/components/Results";
 import { ApiError, getAnalysis, type Analysis } from "@/lib/api";
-import AccountMenu from "@/components/AccountMenu";
+import { ButtonLink, Card, Loading, Notice, PageTitle, TipBox, TopBar } from "@/components/ui";
+import { ArrowRight, Check, Clock } from "@/components/icons";
 
 const STAGES: { key: Analysis["status"]; label: string }[] = [
   { key: "validating", label: "Checking the image" },
@@ -111,36 +111,35 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
 
   if (error) {
     return (
-      <main className="py-12">
-        <p className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">
-          {error}
-        </p>
-        <Link href="/" className="mt-4 inline-block text-sm font-medium underline">
-          Start another review
-        </Link>
+      <main>
+        <TopBar />
+        <Notice tone="error">{error}</Notice>
+        <div className="mt-4">
+          <ButtonLink href="/" variant="secondary" icon={<ArrowRight size={16} />}>Start another review</ButtonLink>
+        </div>
       </main>
     );
   }
 
   if (!analysis) {
     return (
-      <main className="py-12">
-        <p className="text-slate-600">Loading…</p>
+      <main>
+        <TopBar />
+        <Loading />
       </main>
     );
   }
 
   if (analysis.status === "failed") {
     return (
-      <main className="py-12">
-        <h1 className="text-xl font-semibold text-slate-900">Analysis failed</h1>
-        <p className="mt-2 text-sm text-slate-700">
-          {analysis.error_detail ??
-            "Something went wrong while analysing this image. Your photo was saved."}
-        </p>
-        <Link href="/" className="mt-4 inline-block text-sm font-medium underline">
-          Try another photo
-        </Link>
+      <main>
+        <TopBar />
+        <PageTitle sub={analysis.error_detail ?? "Something went wrong while analysing this image. Your photo was saved."}>
+          Analysis failed
+        </PageTitle>
+        <div className="mt-6">
+          <ButtonLink href="/" icon={<ArrowRight size={18} />}>Try another photo</ButtonLink>
+        </div>
       </main>
     );
   }
@@ -148,32 +147,47 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
   if (analysis.status !== "complete") {
     const currentIndex = STAGES.findIndex((stage) => stage.key === analysis.status);
     return (
-      <main className="py-12">
-        <h1 className="text-xl font-semibold text-slate-900">Analysing your display</h1>
-        <ol className="mt-6 space-y-3" aria-live="polite">
-          {STAGES.map((stage, index) => {
-            const done = currentIndex > index;
-            const active = currentIndex === index;
-            return (
-              <li key={stage.key} className="flex items-center gap-3 text-sm">
-                <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs ${
-                    done
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : active
-                        ? "border-slate-900 text-slate-900"
-                        : "border-slate-300 text-slate-400"
-                  }`}
-                >
-                  {done ? "✓" : index + 1}
-                </span>
-                <span className={active ? "font-medium text-slate-900" : "text-slate-500"}>
-                  {stage.label}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+      <main>
+        <TopBar />
+        <PageTitle sub="Three specialists are reviewing your photo. This usually takes under a minute.">
+          Analysing your display
+        </PageTitle>
+        <Card className="mt-6">
+          <ol className="relative space-y-5" aria-live="polite">
+            {STAGES.map((stage, index) => {
+              const done = currentIndex > index;
+              const active = currentIndex === index;
+              return (
+                <li key={stage.key} className="relative flex items-center gap-4 text-sm">
+                  {index < STAGES.length - 1 && (
+                    <span
+                      aria-hidden
+                      className={`absolute left-[15px] top-8 h-5 w-0.5 ${done ? "bg-violet-500" : "bg-line"}`}
+                    />
+                  )}
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${
+                      done
+                        ? "bg-violet-600 text-white"
+                        : active
+                          ? "border-2 border-violet-600 bg-white text-violet-700 ring-4 ring-violet-100"
+                          : "border border-line-strong bg-white text-ink-faint"
+                    }`}
+                  >
+                    {done ? <Check size={16} strokeWidth={2.4} /> : index + 1}
+                  </span>
+                  <span className={active ? "font-semibold text-ink" : done ? "text-ink-soft" : "text-ink-faint"}>
+                    {stage.label}
+                  </span>
+                  {active && (
+                    <span className="ml-auto h-4 w-4 animate-spin rounded-full border-2 border-violet-500 border-r-transparent" />
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
+        <TipBox className="mt-4">You can leave this page. The review keeps running and appears under Past reviews.</TipBox>
       </main>
     );
   }
@@ -181,31 +195,24 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
   const totalMs = analysis.stage_timings_ms?.total;
 
   return (
-    <main className="py-8">
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-slate-900">Display review</h1>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <div className="flex gap-4">
-            <Link href="/history" className="text-sm font-medium underline">
-              Past reviews
-            </Link>
-            <Link href="/" className="text-sm font-medium underline">
-              New review
-            </Link>
-          </div>
-          <AccountMenu />
-        </div>
-      </header>
+    <main>
+      <TopBar />
 
-      <Results
-        analysis={analysis}
-        afterActions={<BeforeAfter analysis={analysis} gaveUp={imageGaveUp} />}
-        onFeedbackSent={() => refresh.current()}
-      />
+      <PageTitle sub="Three specialist perspectives on your display, the actions that matter most, and a picture of them applied.">
+        Your display review
+      </PageTitle>
+
+      <div className="mt-6">
+        <Results
+          analysis={analysis}
+          afterActions={<BeforeAfter analysis={analysis} gaveUp={imageGaveUp} />}
+          onFeedbackSent={() => refresh.current()}
+        />
+      </div>
 
       {totalMs != null && (
-        <p className="mt-8 border-t border-slate-200 pt-4 text-xs text-slate-400">
-          Completed in {(totalMs / 1000).toFixed(1)}s
+        <p className="mt-8 flex items-center justify-center gap-1.5 text-xs text-ink-faint">
+          <Clock size={14} /> Completed in {(totalMs / 1000).toFixed(1)}s
         </p>
       )}
     </main>

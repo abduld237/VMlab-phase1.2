@@ -350,3 +350,16 @@ export const EFFORT_LABELS: Record<PrioritisedAction["effort"], string> = {
   moderate: "Moderate",
   major_change: "Major change",
 };
+
+/**
+ * Send a signed-out visitor to the welcome page. Called on mount by every page
+ * that needs an account, so the check lives in one place.
+ */
+export async function requireSession(router: { replace: (href: string) => void }): Promise<boolean> {
+  const { data } = await getSupabase().auth.getSession();
+  if (!data.session) {
+    router.replace("/welcome");
+    return false;
+  }
+  return true;
+}

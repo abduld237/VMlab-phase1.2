@@ -7,5 +7,52 @@
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-cream font-sans text-ink antialiased;
+  /* A faint warm wash from the top, as in the design's backgrounds. */
+  background-image: radial-gradient(120% 60% at 50% -10%, #fffaf5 0%, rgba(247, 243, 238, 0) 70%);
+  background-attachment: fixed;
+}
+
+/* One visible focus style everywhere, in the accent colour. */
+:focus-visible {
+  outline: 2px solid #7457dd;
+  outline-offset: 2px;
+}
+
+/* Range inputs: a violet thumb on a soft track, matching the design's sliders. */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: #e9e2da;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #5b3fd9;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(91, 63, 217, 0.45);
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #5b3fd9;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(91, 63, 217, 0.45);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

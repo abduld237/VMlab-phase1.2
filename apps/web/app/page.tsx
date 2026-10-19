@@ -32,7 +32,6 @@
  */
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PriorityMix from "@/components/PriorityMix";
 import {
@@ -40,12 +39,13 @@ import {
   BALANCED_PRIORITIES,
   createAnalysis,
   getMe,
-  getSupabase,
   uploadImage,
+  requireSession,
   type Me,
   type Priorities,
 } from "@/lib/api";
-import AccountMenu from "@/components/AccountMenu";
+import { Button, Card, Field, FootNote, Notice, PageTitle, SectionHeader, TipBox, TopBar } from "@/components/ui";
+import { ArrowRight, Camera, Clock, ImageIcon, Lock, Store, Tag, Target, Upload } from "@/components/icons";
 
 export default function CapturePage() {
   const router = useRouter();
@@ -66,9 +66,7 @@ export default function CapturePage() {
 
   useEffect(() => {
     getMe().then(setMe).catch(() => setMe(null));
-    getSupabase().auth.getSession().then(({ data }) => {
-      if (!data.session) router.replace("/login");
-    });
+    requireSession(router);
   }, [router]);
 
   // Object URLs leak if they are not revoked; on a phone, repeatedly retaking a
@@ -124,159 +122,122 @@ export default function CapturePage() {
     }
   }
 
+  const left = me && me.daily_analysis_limit !== null
+    ? Math.max(0, me.daily_analysis_limit - me.used_today)
+    : null;
+
   return (
-    <main className="py-8">
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Review a display</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Photograph the display straight on, at eye level, filling most of the frame.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <div className="flex gap-4">
-            <Link href="/brand" className="text-sm font-medium underline">
-              Brand
-            </Link>
-            <Link href="/history" className="text-sm font-medium underline">
-              Past reviews
-            </Link>
+    <main>
+      <TopBar me={me} />
+
+      <PageTitle sub="Photograph the display straight on, at eye level, filling most of the frame. VMlab's three specialists review it in under a minute.">
+        Analyse any display
+      </PageTitle>
+
+      <TipBox className="mt-5">
+        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+          <Clock size={16} /> Less than 60 seconds
+        </span>
+        <span className="block">Creative, shopper-psychology and commercial feedback, plus an AI-edited picture of the top changes.</span>
+      </TipBox>
+
+      <input ref={libraryRef} type="file" accept="image/*" className="sr-only" onChange={pick} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={pick} />
+
+      <Card className="mt-6">
+        <SectionHeader number={1} title="Your display" sub="A photo from this device, or take one now." />
+        {preview ? (
+          <div className="space-y-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={preview}
+              alt="The display you photographed"
+              className="w-full rounded-2xl border border-line object-cover"
+            />
+            <div className="flex gap-2">
+              <Button variant="secondary" size="sm" onClick={() => libraryRef.current?.click()} icon={<ImageIcon size={16} />}>
+                Choose a different photo
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => cameraRef.current?.click()}
+                className="hidden [@media(pointer:coarse)]:inline-flex"
+                icon={<Camera size={16} />}
+              >
+                Retake
+              </Button>
+            </div>
           </div>
-          <AccountMenu />
-        </div>
-      </header>
-
-      <input
-        ref={libraryRef}
-        type="file"
-        accept="image/*"
-        className="sr-only"
-        onChange={pick}
-      />
-      <input
-        ref={cameraRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="sr-only"
-        onChange={pick}
-      />
-
-      {preview ? (
-        <div className="space-y-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={preview}
-            alt="The display you photographed"
-            className="w-full rounded-lg border border-slate-200 object-cover"
-          />
-          <div className="flex gap-4">
+        ) : (
+          // Reversed on a phone so the camera sits on top: the common case there
+          // is a merchandiser standing in front of the display. On desktop the
+          // camera button is not rendered at all, so order is moot.
+          <div className="flex flex-col gap-3 [@media(pointer:coarse)]:flex-col-reverse">
             <button
               onClick={() => libraryRef.current?.click()}
-              className="text-sm font-medium text-slate-700 underline"
+              className="flex h-56 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed
+                         border-violet-300 bg-violet-50/50 text-ink-soft transition hover:border-violet-500 hover:bg-violet-50"
             >
-              Choose a different photo
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-violet-600 shadow-card">
+                <Upload size={24} />
+              </span>
+              <span className="font-semibold text-ink">Choose a photo</span>
+              <span className="text-xs text-ink-muted">JPEG, PNG or WebP · from this device</span>
             </button>
-            <button
+            <Button
+              variant="secondary"
+              size="lg"
+              block
               onClick={() => cameraRef.current?.click()}
-              className="hidden text-sm font-medium text-slate-700 underline
-                         [@media(pointer:coarse)]:inline"
+              className="hidden [@media(pointer:coarse)]:flex"
+              icon={<Camera size={20} />}
             >
-              Retake
-            </button>
+              Take a photo now
+            </Button>
           </div>
+        )}
+      </Card>
+
+      <Card className="mt-4">
+        <SectionHeader number={2} title="Context" sub="Optional, but it sharpens the advice." />
+        <div className="space-y-3">
+          <Field label="Display type" icon={<Store />} value={displayType} placeholder="Window, end-cap, table…"
+                 onChange={(event) => setDisplayType(event.target.value)} />
+          <Field label="Campaign or objective" icon={<Target />} value={campaignObjective}
+                 placeholder="Summer sale, new arrivals…" onChange={(event) => setCampaignObjective(event.target.value)} />
+          <Field label="Hero product" icon={<Tag />} value={heroProduct} placeholder="The product this should sell"
+                 onChange={(event) => setHeroProduct(event.target.value)} />
         </div>
-      ) : (
-        // Reversed on a phone so the camera sits on top: the common case there
-        // is a merchandiser standing in front of the display. On desktop the
-        // camera button is not rendered at all, so order is moot.
-        <div className="flex flex-col gap-3 [@media(pointer:coarse)]:flex-col-reverse">
-          <button
-            onClick={() => libraryRef.current?.click()}
-            className="flex h-56 w-full flex-col items-center justify-center gap-2 rounded-lg
-                       border-2 border-dashed border-slate-300 bg-white text-slate-600
-                       transition hover:border-slate-400 focus:outline-none focus:ring-2
-                       focus:ring-slate-400"
-          >
-            <span className="text-3xl" aria-hidden>
-              🖼️
-            </span>
-            <span className="font-medium">Choose a photo</span>
-            <span className="text-xs text-slate-500">From this device</span>
-          </button>
-          <button
-            onClick={() => cameraRef.current?.click()}
-            className="hidden w-full items-center justify-center gap-2 rounded-lg border
-                       border-slate-300 bg-white py-3 text-base font-medium text-slate-700
-                       transition hover:border-slate-400 focus:outline-none focus:ring-2
-                       focus:ring-slate-400 [@media(pointer:coarse)]:flex"
-          >
-            <span className="text-xl" aria-hidden>
-              📷
-            </span>
-            Take a photo now
-          </button>
-        </div>
-      )}
+      </Card>
 
-      <section className="mt-6 space-y-4">
-        <h2 className="text-sm font-semibold text-slate-700">
-          Context <span className="font-normal text-slate-500">(optional)</span>
-        </h2>
-
-        {[
-          { label: "Display type", value: displayType, set: setDisplayType, hint: "Window, end-cap, table…" },
-          { label: "Campaign or objective", value: campaignObjective, set: setCampaignObjective, hint: "Summer sale, new arrivals…" },
-          { label: "Hero product", value: heroProduct, set: setHeroProduct, hint: "The product this should sell" },
-        ].map((field) => (
-          <label key={field.label} className="block">
-            <span className="text-sm font-medium text-slate-700">{field.label}</span>
-            <input
-              type="text"
-              value={field.value}
-              placeholder={field.hint}
-              onChange={(event) => field.set(event.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-base
-                         focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-            />
-          </label>
-        ))}
-      </section>
-
-      <PriorityMix value={priorities} onChange={setPriorities} disabled={busy} />
+      <Card className="mt-4">
+        <PriorityMix value={priorities} onChange={setPriorities} disabled={busy} />
+      </Card>
 
       {warnings.length > 0 && (
-        <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <p className="font-medium">This photo may limit the analysis</p>
-          <ul className="mt-1 list-inside list-disc">
+        <Notice tone="warning" title="This photo may limit the analysis" className="mt-4">
+          <ul className="list-inside list-disc">
             {warnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
           </ul>
-        </div>
+        </Notice>
       )}
 
-      {error && (
-        <div className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-          {error}
-        </div>
-      )}
+      {error && <Notice tone="error" className="mt-4">{error}</Notice>}
 
-      <button
-        onClick={submit}
-        disabled={!file || busy}
-        className="mt-6 w-full rounded-lg bg-slate-900 py-3 text-base font-medium text-white
-                   transition disabled:cursor-not-allowed disabled:bg-slate-300
-                   hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500"
-      >
-        {busy ? "Starting analysis…" : "Start analysis"}
-      </button>
-      {me && me.daily_analysis_limit !== null && (
-        <p className="mt-2 text-center text-xs text-slate-500">
-          {Math.max(0, me.daily_analysis_limit - me.used_today)} of {me.daily_analysis_limit}{" "}
-          analyses left today
+      <div className="mt-6">
+        <Button onClick={submit} disabled={!file} busy={busy} size="lg" block icon={<ArrowRight size={20} />}>
+          {busy ? "Starting analysis…" : "Start AI Review"}
+        </Button>
+      </div>
+      {left !== null && me && (
+        <p className="mt-3 text-center text-xs text-ink-muted">
+          {left} of {me.daily_analysis_limit} analyses left today
         </p>
       )}
+      <FootNote icon={<Lock size={14} />}>Your photos stay private to your workspace.</FootNote>
     </main>
   );
 }

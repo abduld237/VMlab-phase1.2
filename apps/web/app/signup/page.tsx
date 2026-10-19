@@ -18,10 +18,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/api";
-
-const INPUT =
-  "mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-base " +
-  "focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500";
+import { BackButton, Button, Card, Field, Notice, OrDivider, PageTitle, TipBox } from "@/components/ui";
+import { Building, Lock, Mail, Shield, Sparkles, User } from "@/components/icons";
 
 const MIN_PASSWORD = 8;
 
@@ -73,71 +71,62 @@ export default function SignUpPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col justify-center py-12">
-      <h1 className="text-2xl font-semibold text-slate-900">Create your VMlab account</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        You will get your own workspace, with you as its administrator.
-      </p>
+    <main className="mx-auto max-w-xl py-8">
+      <BackButton href="/welcome" />
+
+      <PageTitle
+        className="mt-8"
+        sub="Tell us a little about yourself. You will get your own workspace, with you as its administrator, so every recommendation can be personalised to your brand."
+      >
+        Create your creative profile
+      </PageTitle>
 
       {sent ? (
-        <div className="mt-8 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700">
-          We have sent a confirmation link to <span className="font-medium">{email}</span>.
-          Open it on this device to finish creating your account.
-        </div>
+        <Card className="mt-8">
+          <TipBox>
+            We have sent a confirmation link to <span className="font-semibold">{email}</span>.
+            Open it on this device to finish creating your workspace.
+          </TipBox>
+        </Card>
       ) : (
-        <form onSubmit={submit} className="mt-8 space-y-4">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Your name</span>
-            <input required value={name} onChange={(e) => setName(e.target.value)}
-                   autoComplete="name" className={INPUT} />
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Work email</span>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-                   autoComplete="email" className={INPUT} />
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Password</span>
-            <input type="password" required minLength={MIN_PASSWORD} value={password}
-                   onChange={(e) => setPassword(e.target.value)}
-                   autoComplete="new-password" className={INPUT} />
-            <span className="mt-1 block text-xs text-slate-500">
-              At least {MIN_PASSWORD} characters.
-            </span>
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">
-              Company <span className="font-normal text-slate-500">(optional)</span>
-            </span>
-            <input value={company} onChange={(e) => setCompany(e.target.value)}
-                   autoComplete="organization" className={INPUT}
-                   placeholder="Used to name your workspace" />
-          </label>
+        <form onSubmit={submit} className="mt-8 space-y-3">
+          <Field label="Full name" icon={<User />} required value={name}
+                 onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Jane Smith" />
+          <Field label="Email address" icon={<Mail />} type="email" required value={email}
+                 onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="jane.smith@company.com" />
+          <Field label="Company (optional)" icon={<Building />} value={company}
+                 onChange={(e) => setCompany(e.target.value)} autoComplete="organization"
+                 placeholder="Used to name your workspace" />
+          <Field label="Password" icon={<Lock />} type="password" required minLength={MIN_PASSWORD}
+                 value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password"
+                 placeholder={`At least ${MIN_PASSWORD} characters`} />
 
-          {error && (
-            <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-              {error}
-            </p>
-          )}
+          <p className="flex items-start gap-3 px-2 pt-2 text-sm text-ink-muted">
+            <Shield size={20} className="mt-0.5 shrink-0 text-ink-faint" />
+            Your information is securely stored and only used to personalise your AI recommendations.
+          </p>
+
+          {error && <Notice tone="error">{error}</Notice>}
           {exists && (
-            <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <Notice tone="warning">
               There is already an account for that email.{" "}
-              <Link href="/login" className="font-medium underline">Sign in</Link> or{" "}
-              <Link href="/reset-password" className="font-medium underline">reset your password</Link>.
-            </p>
+              <Link href="/login" className="font-semibold underline">Sign in</Link> or{" "}
+              <Link href="/reset-password" className="font-semibold underline">reset your password</Link>.
+            </Notice>
           )}
 
-          <button type="submit" disabled={busy}
-                  className="w-full rounded-lg bg-slate-900 py-3 font-medium text-white
-                             disabled:bg-slate-300 hover:bg-slate-800">
-            {busy ? "Creating your account…" : "Create account"}
-          </button>
+          <div className="pt-4">
+            <Button type="submit" size="lg" block busy={busy} icon={<Sparkles size={20} />}>
+              {busy ? "Creating your workspace…" : "Create My Workspace"}
+            </Button>
+          </div>
         </form>
       )}
 
-      <p className="mt-6 text-sm text-slate-600">
+      <OrDivider />
+      <p className="text-center text-sm text-ink-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium underline">Sign in</Link>
+        <Link href="/login" className="font-semibold text-violet-700 underline-offset-4 hover:underline">Sign in</Link>
       </p>
     </main>
   );

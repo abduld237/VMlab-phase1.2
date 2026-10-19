@@ -18,10 +18,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/api";
-
-const INPUT =
-  "mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-base " +
-  "focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500";
+import { BackButton, Button, Field, Notice, PageTitle, TipBox } from "@/components/ui";
+import { Lock, Mail } from "@/components/icons";
 
 const MIN_PASSWORD = 8;
 
@@ -75,53 +73,50 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col justify-center py-12">
-      <h1 className="text-2xl font-semibold text-slate-900">
+    <main className="mx-auto max-w-xl py-8">
+      <BackButton href="/login" />
+
+      <PageTitle
+        className="mt-8"
+        sub={recovering ? "Pick something you have not used here before." : "We will email you a link to choose a new one."}
+      >
         {recovering ? "Choose a new password" : "Reset your password"}
-      </h1>
+      </PageTitle>
 
       {recovering ? (
-        <form onSubmit={setNewPassword} className="mt-8 space-y-4">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">New password</span>
-            <input type="password" required minLength={MIN_PASSWORD} value={password}
-                   onChange={(e) => setPassword(e.target.value)}
-                   autoComplete="new-password" className={INPUT} />
-          </label>
-          {error && (
-            <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>
-          )}
-          <button type="submit" disabled={busy}
-                  className="w-full rounded-lg bg-slate-900 py-3 font-medium text-white
-                             disabled:bg-slate-300 hover:bg-slate-800">
-            {busy ? "Saving…" : "Save new password"}
-          </button>
+        <form onSubmit={setNewPassword} className="mt-8 space-y-3">
+          <Field label="New password" icon={<Lock />} type="password" required minLength={MIN_PASSWORD}
+                 value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password"
+                 placeholder={`At least ${MIN_PASSWORD} characters`} />
+          {error && <Notice tone="error">{error}</Notice>}
+          <div className="pt-3">
+            <Button type="submit" size="lg" block busy={busy}>
+              {busy ? "Saving…" : "Save new password"}
+            </Button>
+          </div>
         </form>
       ) : sent ? (
-        <div className="mt-8 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700">
-          If there is an account for <span className="font-medium">{email}</span>, a reset link
-          is on its way. Open it on this device.
-        </div>
+        <TipBox className="mt-8">
+          If there is an account for <span className="font-semibold">{email}</span>, a reset link is on
+          its way. Open it on this device.
+        </TipBox>
       ) : (
-        <form onSubmit={requestLink} className="mt-8 space-y-4">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Work email</span>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-                   autoComplete="email" className={INPUT} />
-          </label>
-          {error && (
-            <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>
-          )}
-          <button type="submit" disabled={busy}
-                  className="w-full rounded-lg bg-slate-900 py-3 font-medium text-white
-                             disabled:bg-slate-300 hover:bg-slate-800">
-            {busy ? "Sending…" : "Send reset link"}
-          </button>
+        <form onSubmit={requestLink} className="mt-8 space-y-3">
+          <Field label="Email address" icon={<Mail />} type="email" required value={email}
+                 onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@company.com" />
+          {error && <Notice tone="error">{error}</Notice>}
+          <div className="pt-3">
+            <Button type="submit" size="lg" block busy={busy}>
+              {busy ? "Sending…" : "Send reset link"}
+            </Button>
+          </div>
         </form>
       )}
 
-      <p className="mt-6 text-sm text-slate-600">
-        <Link href="/login" className="font-medium underline">Back to sign in</Link>
+      <p className="mt-8 text-center text-sm">
+        <Link href="/login" className="font-semibold text-violet-700 underline-offset-4 hover:underline">
+          Back to sign in
+        </Link>
       </p>
     </main>
   );

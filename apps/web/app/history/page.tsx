@@ -11,8 +11,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ApiError, getSupabase, listAnalyses, type Analysis } from "@/lib/api";
-import AccountMenu from "@/components/AccountMenu";
+import { ApiError, listAnalyses, requireSession, type Analysis } from "@/lib/api";
+import { ButtonLink, Loading, Notice, PageTitle, Pill, TopBar } from "@/components/ui";
+import { ArrowRight, Camera, Clock } from "@/components/icons";
 
 function when(iso: string): string {
   const date = new Date(iso);
@@ -23,9 +24,9 @@ function when(iso: string): string {
   return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-const STATUS_STYLES: Record<string, string> = {
-  complete: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  failed: "bg-red-50 text-red-800 border-red-200",
+const STATUS: Record<string, { label: string; tone: "green" | "red" | "violet" }> = {
+  complete: { label: "Complete", tone: "green" },
+  failed: { label: "Failed", tone: "red" },
 };
 
 export default function HistoryPage() {
@@ -37,11 +38,7 @@ export default function HistoryPage() {
     let cancelled = false;
 
     async function load() {
-      const { data } = await getSupabase().auth.getSession();
-      if (!data.session) {
-        router.replace("/login");
-        return;
-      }
+      if (!(await requireSession(router))) return;
       try {
         const rows = await listAnalyses();
         if (!cancelled) setAnalyses(rows);
@@ -59,68 +56,59 @@ export default function HistoryPage() {
   }, [router]);
 
   return (
-    <main className="py-8">
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Past reviews</h1>
-          <p className="mt-1 text-sm text-slate-600">Everything analysed in this workspace.</p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <Link href="/" className="text-sm font-medium underline">
-            New review
-          </Link>
-          <AccountMenu />
-        </div>
-      </header>
+    <main>
+      <TopBar />
 
-      {error && (
-        <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-          {error}
-        </p>
-      )}
+      <PageTitle sub="Everything analysed in this workspace, newest first.">Past reviews</PageTitle>
 
-      {!analyses && !error && <p className="text-slate-600">Loading…</p>}
+      {error && <Notice tone="error" className="mt-6">{error}</Notice>}
+      {!analyses && !error && <Loading />}
 
       {analyses?.length === 0 && (
-        <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center">
-          <p className="text-slate-600">No reviews yet.</p>
-          <Link href="/" className="mt-2 inline-block text-sm font-medium underline">
-            Analyse your first display
-          </Link>
+        <div className="mt-8 flex flex-col items-center rounded-card border border-dashed border-violet-300 bg-violet-50/40 px-6 py-12 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-violet-600 shadow-card">
+            <Camera size={24} />
+          </span>
+          <p className="mt-4 font-semibold text-ink">No reviews yet</p>
+          <p className="mt-1 text-sm text-ink-muted">Your first display review takes under a minute.</p>
+          <div className="mt-5">
+            <ButtonLink href="/" icon={<ArrowRight size={18} />}>Analyse your first display</ButtonLink>
+          </div>
         </div>
       )}
 
-      <ul className="space-y-3">
-        {analyses?.map((analysis) => (
-          <li key={analysis.id}>
-            <Link
-              href={`/analysis/${analysis.id}`}
-              className="block rounded-lg border border-slate-200 bg-white p-4 transition
-                         hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-xs text-slate-500">{when(analysis.created_at)}</span>
-                <span
-                  className={`rounded-full border px-2 py-0.5 text-xs ${
-                    STATUS_STYLES[analysis.status] ?? "border-slate-200 bg-slate-50 text-slate-600"
-                  }`}
-                >
-                  {analysis.status === "complete"
-                    ? "Complete"
-                    : analysis.status === "failed"
-                      ? "Failed"
-                      : "In progress"}
+      <ul className="mt-6 space-y-3">
+        {analyses?.map((analysis) => {
+          const status = STATUS[analysis.status] ?? { label: "In progress", tone: "violet" as const };
+          return (
+            <li key={analysis.id}>
+              <Link
+                href={`/analysis/${analysis.id}`}
+                className="group flex items-start gap-4 rounded-card border border-line bg-white/90 p-4 shadow-card transition
+                           hover:border-violet-300 hover:shadow-lg sm:p-5"
+              >
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lavender text-violet-700">
+                  <Camera size={20} />
                 </span>
-              </div>
-              <p className="mt-2 line-clamp-2 text-sm text-slate-800">
-                {analysis.overall_summary ??
-                  (analysis.status === "failed"
-                    ? "This review did not complete."
-                    : "Still analysing…")}
-              </p>
-            </Link>
-          </li>
-        ))}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+                      <Clock size={14} /> {when(analysis.created_at)}
+                    </span>
+                    <Pill tone={status.tone}>{status.label}</Pill>
+                  </div>
+                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink">
+                    {analysis.overall_summary ??
+                      (analysis.status === "failed"
+                        ? "This review did not complete."
+                        : "Still analysing…")}
+                  </p>
+                </div>
+                <ArrowRight size={18} className="mt-3 shrink-0 text-ink-faint transition group-hover:translate-x-0.5 group-hover:text-violet-600" />
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </main>
   );

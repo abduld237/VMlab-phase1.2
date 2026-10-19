@@ -12,11 +12,11 @@
  * disabled input is a courtesy, not a control.
  */
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ApiError, getBrand, getSupabase, updateBrand, type Brand } from "@/lib/api";
-import AccountMenu from "@/components/AccountMenu";
+import { ApiError, getBrand, requireSession, updateBrand, type Brand } from "@/lib/api";
+import { Button, Card, Field, FootNote, Loading, Notice, PageTitle, SectionHeader, TextArea, TipBox, TopBar } from "@/components/ui";
+import { Check, Close, Lock, Palette, Pencil, Store, Type } from "@/components/icons";
 
 const EMPTY: Brand = {
   brand_name: "",
@@ -27,12 +27,97 @@ const EMPTY: Brand = {
   categories: [],
 };
 
-/** Comma-separated input is the fastest way to enter a short list on a phone. */
+/** Pasting "navy, cream, brass" should still give three entries. */
 function toList(value: string): string[] {
   return value
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
+}
+
+/** True when the browser can paint this as a colour, so it earns a swatch. */
+function isColour(value: string): boolean {
+  return typeof CSS !== "undefined" && CSS.supports("color", value.replace(/\s+/g, ""));
+}
+
+/**
+ * A short list entered as chips: type and press Enter (or a comma) to add,
+ * × to remove. Stores the same string[] the comma field did.
+ */
+function ChipInput({
+  label,
+  icon,
+  values,
+  placeholder,
+  onChange,
+  swatches,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  values: string[];
+  placeholder: string;
+  onChange: (next: string[]) => void;
+  swatches?: boolean;
+}) {
+  const [draft, setDraft] = useState("");
+
+  function commit() {
+    const added = toList(draft).filter((v) => !values.some((x) => x.toLowerCase() === v.toLowerCase()));
+    if (added.length) onChange([...values, ...added]);
+    setDraft("");
+  }
+
+  function onKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter" || event.key === ",") {
+      event.preventDefault();
+      commit();
+    } else if (event.key === "Backspace" && !draft && values.length) {
+      onChange(values.slice(0, -1));
+    }
+  }
+
+  return (
+    <div>
+      <p className="mb-2 flex items-center gap-2 text-sm font-medium text-ink">
+        <span className="text-violet-600">{icon}</span>
+        {label}
+      </p>
+      <div className="flex flex-wrap items-center gap-2 rounded-field border border-line bg-white p-2.5 focus-within:border-violet-400 focus-within:ring-4 focus-within:ring-violet-100">
+        {values.map((value) => (
+          <span
+            key={value}
+            className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 py-1 pl-2.5 pr-1.5 text-sm font-medium text-violet-900"
+          >
+            {swatches && isColour(value) && (
+              <span
+                className="h-3.5 w-3.5 rounded-full border border-black/10"
+                style={{ background: value.replace(/\s+/g, "") }}
+              />
+            )}
+            {value}
+            <button
+              type="button"
+              onClick={() => onChange(values.filter((v) => v !== value))}
+              aria-label={`Remove ${value}`}
+              className="rounded-full p-0.5 text-violet-700 hover:bg-violet-100"
+            >
+              <Close size={13} />
+            </button>
+          </span>
+        ))}
+        <input
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={onKey}
+          onBlur={commit}
+          placeholder={values.length ? "Add another…" : placeholder}
+          aria-label={label}
+          className="min-w-[8rem] flex-1 bg-transparent px-1.5 py-1 text-[0.95rem] text-ink placeholder:text-ink-faint focus:outline-none"
+        />
+      </div>
+      <p className="mt-1.5 px-1 text-xs text-ink-faint">Press Enter to add each one.</p>
+    </div>
+  );
 }
 
 export default function BrandPage() {
@@ -47,11 +132,7 @@ export default function BrandPage() {
     let cancelled = false;
 
     async function load() {
-      const { data } = await getSupabase().auth.getSession();
-      if (!data.session) {
-        router.replace("/login");
-        return;
-      }
+      if (!(await requireSession(router))) return;
       try {
         const existing = await getBrand();
         if (!cancelled) {
@@ -96,106 +177,63 @@ export default function BrandPage() {
   }
 
   return (
-    <main className="py-8">
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Brand profile</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Used as context in every review, so recommendations match how this brand
-            actually talks and what it sells.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <Link href="/" className="text-sm font-medium underline">
-            New review
-          </Link>
-          <AccountMenu />
-        </div>
-      </header>
+    <main>
+      <TopBar />
+
+      <PageTitle sub="The more VMlab understands your brand, the better every recommendation becomes. This is used as context in every review.">
+        Let&rsquo;s get to know your brand
+      </PageTitle>
+
+      <TipBox className="mt-5">
+        VMlab remembers your brand identity, so every display review judges against how this brand
+        actually talks and what it sells.
+      </TipBox>
 
       {!loaded ? (
-        <p className="text-slate-600">Loading…</p>
+        <Loading />
       ) : (
-        <div className="space-y-5">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Brand name</span>
-            <input
-              type="text"
-              value={brand.brand_name ?? ""}
-              onChange={(event) => set("brand_name", event.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-base
-                         focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Tone of voice</span>
-            <textarea
-              rows={3}
-              value={brand.tone_of_voice ?? ""}
-              placeholder="Warm and practical; never pushy."
-              onChange={(event) => set("tone_of_voice", event.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-base
-                         focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-            />
-          </label>
-
-          {(
-            [
-              { key: "colours", label: "Brand colours", hint: "navy, cream, brass" },
-              { key: "fonts", label: "Typefaces", hint: "Gill Sans, Caslon" },
-              { key: "categories", label: "Categories sold", hint: "womenswear, homeware, gifting" },
-            ] as const
-          ).map((field) => (
-            <label key={field.key} className="block">
-              <span className="text-sm font-medium text-slate-700">{field.label}</span>
-              <input
-                type="text"
-                value={brand[field.key].join(", ")}
-                placeholder={field.hint}
-                onChange={(event) => set(field.key, toList(event.target.value))}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-base
-                           focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-              />
-              <span className="mt-1 block text-xs text-slate-500">Separate with commas</span>
-            </label>
-          ))}
-
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">
-              Merchandising guidelines
-            </span>
-            <textarea
-              rows={6}
-              value={brand.guidelines ?? ""}
-              placeholder="House rules a reviewer should judge against — fixture standards, signage conventions, anything a new merchandiser would need told."
-              onChange={(event) => set("guidelines", event.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-base
-                         focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-            />
-          </label>
-
-          {error && (
-            <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-              {error}
+        <div className="mt-6 space-y-4">
+          <Card>
+            <SectionHeader number={1} title="Brand identity" sub="Who you are, in your own words." />
+            <div className="space-y-3">
+              <Field label="Brand name" icon={<Pencil />} value={brand.brand_name ?? ""}
+                     onChange={(event) => set("brand_name", event.target.value)} placeholder="Your brand" />
+              <TextArea label="Tone of voice" rows={3} value={brand.tone_of_voice ?? ""}
+                        placeholder="Warm and practical; never pushy."
+                        onChange={(event) => set("tone_of_voice", event.target.value)} />
             </div>
-          )}
+          </Card>
 
+          <Card>
+            <SectionHeader number={2} title="Look and range" sub="What a shopper should recognise as yours." />
+            <div className="space-y-5">
+              <ChipInput label="Brand colours" icon={<Palette size={18} />} values={brand.colours}
+                         placeholder="navy, cream, brass" swatches onChange={(next) => set("colours", next)} />
+              <ChipInput label="Typefaces" icon={<Type size={18} />} values={brand.fonts}
+                         placeholder="Gill Sans, Caslon" onChange={(next) => set("fonts", next)} />
+              <ChipInput label="Categories sold" icon={<Store size={18} />} values={brand.categories}
+                         placeholder="womenswear, homeware, gifting" onChange={(next) => set("categories", next)} />
+            </div>
+          </Card>
+
+          <Card>
+            <SectionHeader number={3} title="Merchandising guidelines" sub="House rules a reviewer should judge against." />
+            <TextArea rows={6} value={brand.guidelines ?? ""}
+                      placeholder="Fixture standards, signage conventions, anything a new merchandiser would need told."
+                      onChange={(event) => set("guidelines", event.target.value)} />
+          </Card>
+
+          {error && <Notice tone="error">{error}</Notice>}
           {saved && (
-            <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">
-              Saved. Future reviews will use this.
-            </div>
+            <Notice tone="success">
+              <span className="inline-flex items-center gap-1.5"><Check size={16} /> Saved. Future reviews will use this.</span>
+            </Notice>
           )}
 
-          <button
-            onClick={save}
-            disabled={busy}
-            className="w-full rounded-lg bg-slate-900 py-3 text-base font-medium text-white
-                       transition disabled:cursor-not-allowed disabled:bg-slate-300
-                       hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500"
-          >
+          <Button onClick={save} busy={busy} size="lg" block>
             {busy ? "Saving…" : "Save brand profile"}
-          </button>
+          </Button>
+          <FootNote icon={<Lock size={14} />}>You can update your brand details anytime.</FootNote>
         </div>
       )}
     </main>
