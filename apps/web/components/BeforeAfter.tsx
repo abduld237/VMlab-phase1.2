@@ -55,16 +55,20 @@ export default function BeforeAfter({
               style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
             />
             <div
-              className="pointer-events-none absolute inset-y-0 w-0.5 bg-white/90"
+              className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white/90"
               style={{ left: `${split}%` }}
               aria-hidden
+            />
+            {/* The handle follows the line but stays whole at either edge. */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-violet-600 text-white shadow-glow"
+              style={{ left: `clamp(22px, ${split}%, calc(100% - 22px))` }}
             >
-              <span className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-violet-600 text-white shadow-glow">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="m9 7-5 5 5 5M15 7l5 5-5 5" />
-                </svg>
-              </span>
-            </div>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m9 7-5 5 5 5M15 7l5 5-5 5" />
+              </svg>
+            </span>
             <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-violet-800/85 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
               AI-edited
             </span>
@@ -78,7 +82,7 @@ export default function BeforeAfter({
               value={split}
               onChange={(event) => setSplit(Number(event.target.value))}
               aria-label="Drag to compare your photo with the AI-edited version"
-              className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
+              className="absolute inset-0 !h-full w-full cursor-ew-resize opacity-0"
             />
           </div>
           <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-muted">
