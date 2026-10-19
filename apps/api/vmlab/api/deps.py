@@ -37,6 +37,15 @@ def settings_dep() -> Settings:
     return get_settings()
 
 
+# Tolerance for clock difference between Supabase and this server. Without it a
+# server whose clock runs a few seconds behind rejects every fresh token as
+# "not yet valid", and one a few seconds ahead rejects tokens about to expire --
+# seen on a developer machine ten seconds behind, where nobody could sign in.
+# Thirty seconds is far below the token's one-hour life, so it widens nothing
+# that matters.
+JWT_LEEWAY_SECONDS = 30
+
+
 @lru_cache(maxsize=1)
 def _jwks_client(jwks_url: str) -> jwt.PyJWKClient:
     """Cached JWKS client. It caches fetched keys, so build it once."""
@@ -78,6 +87,7 @@ def _decode(token: str, settings: Settings) -> dict:
                 signing_key,
                 algorithms=["RS256", "ES256"],
                 audience="authenticated",
+                leeway=JWT_LEEWAY_SECONDS,
             )
 
         if not settings.supabase_jwt_secret:
@@ -91,6 +101,7 @@ def _decode(token: str, settings: Settings) -> dict:
             settings.supabase_jwt_secret,
             algorithms=["HS256"],
             audience="authenticated",
+            leeway=JWT_LEEWAY_SECONDS,
         )
     except jwt.ExpiredSignatureError as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "token expired") from exc

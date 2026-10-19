@@ -220,8 +220,9 @@ async def test_a_forged_token_is_rejected(client):
 
 
 async def test_an_expired_token_is_rejected(client):
+    # Well past the 30s clock-skew tolerance in deps.JWT_LEEWAY_SECONDS.
     expired = jwt.encode(
-        {"sub": ALICE, "aud": "authenticated", "exp": int(time.time()) - 10},
+        {"sub": ALICE, "aud": "authenticated", "exp": int(time.time()) - 120},
         SECRET,
         algorithm="HS256",
     )
@@ -1301,3 +1302,13 @@ async def test_a_point_the_agent_kept_unchanged_is_never_dropped_as_a_repeat(cli
 
     row = await _commercial_section()
     assert [i["recommendation"] for i in row["revised_items"]] == ["Original point", "Third point"]
+
+
+async def test_a_token_from_a_slightly_faster_clock_is_accepted(client):
+    """Supabase's clock ten seconds ahead of ours must not lock everyone out."""
+    now = int(time.time())
+    early = jwt.encode({"sub": ALICE, "aud": "authenticated", "iat": now + 10, "exp": now + 3600},
+                       SECRET, algorithm="HS256")
+    response = await client.get("/api/me", headers={"Authorization": f"Bearer {early}"})
+    assert response.status_code == 200, response.text
+
