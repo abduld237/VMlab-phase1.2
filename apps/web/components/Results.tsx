@@ -65,9 +65,9 @@ const VERDICT_LABELS: Record<Verdict, string> = {
 /** Must match the API's limit on a comment. */
 const MAX_COMMENT = 2000;
 
-function Thanks({ children }: { children: ReactNode }) {
+function Thanks({ children, onDark }: { children: ReactNode; onDark?: boolean }) {
   return (
-    <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+    <p className={`mt-3 inline-flex items-center gap-1.5 text-xs font-medium ${onDark ? "text-emerald-300" : "text-emerald-700"}`}>
       <Check size={14} strokeWidth={2.2} /> {children}
     </p>
   );
@@ -88,10 +88,13 @@ function FeedbackButtons({
   analysisId,
   target,
   onSent,
+  onDark,
 }: {
   analysisId: string;
   target: { perspective?: Perspective; item_index?: number; action_rank?: number };
   onSent?: () => void;
+  /** Sits on the dark highlight card: outlined light buttons instead of white chips. */
+  onDark?: boolean;
 }) {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [comment, setComment] = useState("");
@@ -118,16 +121,32 @@ function FeedbackButtons({
     }
   }
 
-  if (sent) return <Thanks>Thanks — feedback recorded.</Thanks>;
+  if (sent) return <Thanks onDark={onDark}>Thanks — feedback recorded.</Thanks>;
 
   return (
     <div className="mt-3">
       <div className="flex flex-wrap gap-2">
-        {(Object.keys(VERDICT_LABELS) as Verdict[]).map((option) => (
-          <Chip key={option} size="sm" selected={verdict === option} onClick={() => setVerdict(option)}>
-            {VERDICT_LABELS[option]}
-          </Chip>
-        ))}
+        {(Object.keys(VERDICT_LABELS) as Verdict[]).map((option) =>
+          onDark ? (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={verdict === option}
+              onClick={() => setVerdict(option)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                verdict === option
+                  ? "border-white bg-white text-ink"
+                  : "border-white/30 text-white/85 hover:border-white/60 hover:text-white"
+              }`}
+            >
+              {VERDICT_LABELS[option]}
+            </button>
+          ) : (
+            <Chip key={option} size="sm" selected={verdict === option} onClick={() => setVerdict(option)}>
+              {VERDICT_LABELS[option]}
+            </Chip>
+          ),
+        )}
       </div>
 
       {verdict && (
@@ -144,7 +163,7 @@ function FeedbackButtons({
         </div>
       )}
 
-      {failed && <p className="mt-2 text-xs text-red-600">Could not record that — please try again.</p>}
+      {failed && <p className={`mt-2 text-xs ${onDark ? "text-red-300" : "text-red-600"}`}>Could not record that — please try again.</p>}
     </div>
   );
 }
@@ -435,8 +454,8 @@ function TopActionCard({ action, analysisId }: { action: PrioritisedAction; anal
         <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium">{EFFORT_LABELS[action.effort]}</span>
         <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium">{confidenceLabel(action.confidence)}</span>
       </div>
-      <div className="relative mt-2 rounded-2xl bg-white p-3 pt-0 text-ink [&>div]:mt-3">
-        <FeedbackButtons analysisId={analysisId} target={{ action_rank: action.rank }} />
+      <div className="relative mt-5 border-t border-white/15 pt-1">
+        <FeedbackButtons analysisId={analysisId} target={{ action_rank: action.rank }} onDark />
       </div>
     </div>
   );
@@ -468,12 +487,21 @@ export default function Results({
       {/* ---- hero: the display itself beside what VMlab made of it ---- */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {analysis.photo_url && (
-          <div className="relative overflow-hidden rounded-card bg-cream-deep shadow-card">
+          // The whole photo, never cropped: the advice can point at any part of
+          // the display. A blurred copy of it fills the rest of the frame.
+          <div className="relative flex min-h-64 items-center justify-center overflow-hidden rounded-card bg-ink shadow-card">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={analysis.photo_url}
+              alt=""
+              aria-hidden
+              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl"
+            />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={analysis.photo_url}
               alt="The display that was reviewed"
-              className="h-full max-h-[30rem] w-full object-cover"
+              className="relative max-h-[36rem] w-auto max-w-full object-contain p-4 pt-14 sm:p-6 sm:pt-14"
             />
             <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-ink backdrop-blur">
               Your display
