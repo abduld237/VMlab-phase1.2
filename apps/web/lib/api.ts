@@ -107,6 +107,15 @@ export type PrioritisedAction = {
   trade_off: string | null;
 };
 
+/** One step of a running analysis, as the server last saw it. */
+export type ProgressStep = {
+  state: "working" | "done" | "failed";
+  /** What the step is doing, or what it produced once done. */
+  detail: string | null;
+  /** How long it has run, or took. */
+  seconds?: number;
+};
+
 export type Analysis = {
   id: string;
   status:
@@ -132,6 +141,11 @@ export type Analysis = {
   completed_at: string | null;
   sections: AnalysisSection[];
   actions: PrioritisedAction[];
+  /**
+   * Live detail while the review runs, keyed by step ("evidence", "retrieve",
+   * "plan", each perspective, "reconcile", "synthesise"). Null once it is over.
+   */
+  progress?: Record<string, ProgressStep> | null;
 };
 
 export type UploadResult = {

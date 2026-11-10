@@ -457,6 +457,16 @@ Three things had to change with it, and each fails silently if undone:
   their deadlines and reviews to 2.5 minutes; low is a quarter of the time with
   the same number of cited points, still grounded in the photo.
 
+**Live progress.** While a review runs, the progress screen shows each stage's
+detail and the three specialists working side by side ("Reviewing the photo, 8
+guidance excerpts, 3 assigned issues" → "4 points, 11 rules cited"), from
+`vmlab/progress.py`. It is held in memory, which is fine only because the API
+runs as one replica (as the analysis itself requires); the GET returns
+`progress: null` once the review is over or after a restart. The model's own
+thinking is not shown: on `reasoning_effort=low` Gemini 3.8 Flash does not
+think, and turning thinking on to stream it would take reviews back to ~2.5
+minutes.
+
 ### How it got there, and what to do if it regresses
 
 It was **p50 195s, p90 263s, and 6 of 8 completing** as recently as the same

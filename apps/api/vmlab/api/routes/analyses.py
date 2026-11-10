@@ -18,6 +18,7 @@ from psycopg import AsyncConnection
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from vmlab import progress
 from vmlab import storage as storage_module
 from vmlab.api.deps import CurrentUser, current_user, db, not_found
 from vmlab.config import get_settings
@@ -377,6 +378,9 @@ async def _execute_analysis(
                 priorities=priorities,
                 guidance=guidance,
                 on_stage=report,
+                on_progress=lambda step, state, detail: progress.record(
+                    analysis_id, step, state, detail
+                ),
             )
     except Exception as exc:  # noqa: BLE001 - the row must record the failure
         logger.exception("analysis %s failed", analysis_id)
@@ -732,6 +736,13 @@ async def get_analysis(
     return {
         **analysis,
         "id": str(analysis["id"]),
+        # What each step and specialist is doing, while the review runs. Null
+        # once it is over, or after a restart (vmlab.progress).
+        "progress": (
+            progress.snapshot(str(analysis["id"]))
+            if analysis["status"] not in ("complete", "failed")
+            else None
+        ),
         "photo_url": photo_url,
         "generated_image_url": generated_url,
         "sections": sections,

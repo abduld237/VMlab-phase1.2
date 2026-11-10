@@ -125,8 +125,28 @@ async def _announce(on_stage: StageCallback, stage: str) -> None:
         logger.warning("could not report stage %s", stage, exc_info=True)
 
 
+ProgressCallback = Any  # Callable[[str, str, str | None], None] | None
+
+
+def _note(on_progress: ProgressCallback, step: str, state: str, detail: str | None = None) -> None:
+    """Report what one step is doing, never letting reporting break the analysis."""
+    if on_progress is None:
+        return
+    try:
+        on_progress(step, state, detail)
+    except Exception:  # noqa: BLE001 - progress reporting is not load-bearing
+        logger.warning("could not report progress for %s", step, exc_info=True)
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
 def build_graph(
-    client: OpenRouterClient, retriever: Retriever | None, on_stage: StageCallback = None
+    client: OpenRouterClient,
+    retriever: Retriever | None,
+    on_stage: StageCallback = None,
+    on_progress: ProgressCallback = None,
 ) -> Any:
     """Compile the analysis graph with its dependencies bound in.
 
@@ -141,26 +161,61 @@ def build_graph(
     """
     graph = StateGraph(AnalysisState)
 
+    # `on_progress` is the finer-grained companion to `on_stage`: what each
+    # step is doing and what it produced, agent by agent (vmlab.progress).
+
     async def evidence_node(state: AnalysisState) -> dict:
         await _announce(on_stage, "extracting")
-        return await extract_evidence(state, client)
+        _note(on_progress, "evidence", "working", "Reading the photo")
+        out = await extract_evidence(state, client)
+        evidence = out.get("evidence")
+        if evidence is not None:
+            seen = _plural(len(evidence.observations), "observation")
+            focus = f", focal point: {evidence.focal_point}" if evidence.focal_point else ""
+            _note(on_progress, "evidence", "done", f"{seen}{focus}")
+        return out
 
     async def retrieval_node(state: AnalysisState) -> dict:
         await _announce(on_stage, "retrieving")
-        return await retrieve_knowledge(state, client, retriever)
+        _note(on_progress, "retrieve", "working", "Searching the merchandising knowledge base")
+        out = await retrieve_knowledge(state, client, retriever)
+        total = sum(len(chunks) for chunks in (out.get("retrieved") or {}).values())
+        _note(on_progress, "retrieve", "done", f"{_plural(total, 'guidance excerpt')} found")
+        return out
 
     async def plan_node(state: AnalysisState) -> dict:
         # No announcement: it runs alongside retrieval, which already has one.
-        return await plan_issues(state, client)
+        _note(on_progress, "plan", "working", "Dividing the display's issues between the specialists")
+        out = await plan_issues(state, client)
+        issues = sum(len(v) for v in (out.get("assignments") or {}).values())
+        if issues:
+            _note(on_progress, "plan", "done", f"{_plural(issues, 'issue')} divided between the three")
+        else:
+            _note(on_progress, "plan", "done", "Specialists work without a plan")
+        return out
 
     async def reconcile_node(state: AnalysisState) -> dict:
         # No stage announcement: the UI has no step for it, and the pipeline is
         # still "reasoning" as far as the person waiting is concerned.
-        return await reconcile_findings(state, client)
+        _note(on_progress, "reconcile", "working", "Checking the three reviews for repeated points")
+        out = await reconcile_findings(state, client)
+        before = sum(len(f.items) for f in state.get("findings") or [])
+        after = sum(len(f.items) for f in out.get("reconciled") or state.get("findings") or [])
+        removed = max(before - after, 0)
+        _note(
+            on_progress, "reconcile", "done",
+            f"{_plural(removed, 'repeated point')} removed" if removed else "No repeated points",
+        )
+        return out
 
     async def synthesis_node(state: AnalysisState) -> dict:
         await _announce(on_stage, "synthesising")
-        return await synthesise(state, client)
+        _note(on_progress, "synthesise", "working", "Ranking the actions that matter most")
+        out = await synthesise(state, client)
+        synthesis = out.get("synthesis")
+        if synthesis is not None:
+            _note(on_progress, "synthesise", "done", f"Top {len(synthesis.actions)} actions chosen")
+        return out
 
     graph.add_node("evidence", evidence_node)
     graph.add_node("retrieve", retrieval_node)
@@ -177,7 +232,24 @@ def build_graph(
                 # user is waiting on; reporting from each is harmless and avoids
                 # a separate co-ordination step.
                 await _announce(on_stage, "reasoning")
-                return await run_specialist(state, client, p)
+                excerpts = len((state.get("retrieved") or {}).get(p.value, []))
+                assigned = len((state.get("assignments") or {}).get(p.value, []))
+                sources = ["the photo"] if get_settings().specialists_see_image else []
+                sources.append(_plural(excerpts, "guidance excerpt"))
+                if assigned:
+                    sources.append(_plural(assigned, "assigned issue"))
+                _note(on_progress, p.value, "working", "Reviewing " + ", ".join(sources))
+                out = await run_specialist(state, client, p)
+                items = [item for f in out.get("findings") or [] for item in f.items]
+                if items:
+                    cited = len({rule for item in items for rule in item.supporting_rule_ids})
+                    _note(
+                        on_progress, p.value, "done",
+                        f"{_plural(len(items), 'point')}, {_plural(cited, 'rule')} cited",
+                    )
+                else:
+                    _note(on_progress, p.value, "failed", "Could not finish this review")
+                return out
 
             return node
 
@@ -218,6 +290,7 @@ async def run_analysis(
     guidance: dict[str, list[str]] | None = None,
     timeout_seconds: int | None = None,
     on_stage: StageCallback = None,
+    on_progress: ProgressCallback = None,
 ) -> tuple[AnalysisResult, dict]:
     """Run one analysis end to end.
 
@@ -234,7 +307,7 @@ async def run_analysis(
     exactly as it was before feedback could shape them.
     """
     settings = get_settings()
-    compiled = build_graph(client, retriever, on_stage)
+    compiled = build_graph(client, retriever, on_stage, on_progress)
 
     initial: AnalysisState = {
         "image_bytes": image_bytes,

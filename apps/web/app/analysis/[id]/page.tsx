@@ -12,19 +12,12 @@
 import { useEffect, useRef, useState } from "react";
 import { use } from "react";
 import BeforeAfter from "@/components/BeforeAfter";
+import LiveProgress from "@/components/LiveProgress";
 import Results from "@/components/Results";
 import { ApiError, getAnalysis, type Analysis } from "@/lib/api";
 import AppShell from "@/components/AppShell";
 import { ButtonLink, Card, Loading, Notice, PageTitle, TipBox } from "@/components/ui";
 import { ArrowRight, Check, Clock } from "@/components/icons";
-
-const STAGES: { key: Analysis["status"]; label: string }[] = [
-  { key: "validating", label: "Checking the image" },
-  { key: "extracting", label: "Reading the display" },
-  { key: "retrieving", label: "Retrieving merchandising guidance" },
-  { key: "reasoning", label: "Consulting the three specialists" },
-  { key: "synthesising", label: "Prioritising the actions" },
-];
 
 const POLL_MS = 2000;
 // The server abandons its own analyses at 180s. This only has to outlast that,
@@ -143,50 +136,15 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
   }
 
   if (analysis.status !== "complete") {
-    const currentIndex = STAGES.findIndex((stage) => stage.key === analysis.status);
     return (
       <AppShell>
-        <div className="max-w-2xl">
         <PageTitle sub="Three specialists are reviewing your photo. This usually takes under a minute.">
           Analysing your display
         </PageTitle>
-        <Card className="mt-6">
-          <ol className="relative space-y-5" aria-live="polite">
-            {STAGES.map((stage, index) => {
-              const done = currentIndex > index;
-              const active = currentIndex === index;
-              return (
-                <li key={stage.key} className="relative flex items-center gap-4 text-sm">
-                  {index < STAGES.length - 1 && (
-                    <span
-                      aria-hidden
-                      className={`absolute left-[15px] top-8 h-5 w-0.5 ${done ? "bg-violet-500" : "bg-line"}`}
-                    />
-                  )}
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${
-                      done
-                        ? "bg-violet-600 text-white"
-                        : active
-                          ? "border-2 border-violet-600 bg-white text-violet-700 ring-4 ring-violet-100"
-                          : "border border-line-strong bg-white text-ink-faint"
-                    }`}
-                  >
-                    {done ? <Check size={16} strokeWidth={2.4} /> : index + 1}
-                  </span>
-                  <span className={active ? "font-semibold text-ink" : done ? "text-ink-soft" : "text-ink-faint"}>
-                    {stage.label}
-                  </span>
-                  {active && (
-                    <span className="ml-auto h-4 w-4 animate-spin rounded-full border-2 border-violet-500 border-r-transparent" />
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </Card>
-        <TipBox className="mt-4">You can leave this page. The review keeps running and appears under Past Reviews.</TipBox>
+        <div className="mt-6">
+          <LiveProgress analysis={analysis} />
         </div>
+        <TipBox className="mt-4">You can leave this page. The review keeps running and appears under Past Reviews.</TipBox>
       </AppShell>
     );
   }

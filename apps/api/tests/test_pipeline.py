@@ -512,3 +512,46 @@ def test_the_reasoning_model_gets_room_to_think():
     settings = get_settings()
     assert answer_budget(settings.reasoning_model, 2500) == 2500 + settings.reasoning_token_headroom
     assert answer_budget(settings.vision_model, 2600) == 2600
+
+
+# -- live progress -------------------------------------------------------------
+
+
+async def test_every_step_and_specialist_reports_its_progress():
+    events: list[tuple[str, str, str | None]] = []
+    client = StubClient()
+    await run_analysis(
+        client=client, retriever=None, image_bytes=_jpeg(), tenant_id=None,
+        on_progress=lambda step, state, detail: events.append((step, state, detail)),
+    )
+
+    finished = {step: detail for step, state, detail in events if state == "done"}
+    for step in ("evidence", "plan", "retrieve", "creative_vm", "retail_psychology",
+                 "commercial", "reconcile", "synthesise"):
+        assert step in finished, step
+    # Each specialist says what it worked from, then what it produced.
+    started = {step: detail for step, state, detail in events if state == "working"}
+    assert started["commercial"].startswith("Reviewing the photo")
+    assert finished["commercial"].endswith("cited")
+    assert finished["synthesise"] == "Top 3 actions chosen"
+
+
+async def test_a_failed_specialist_is_reported_as_failed():
+    events: list[tuple[str, str, str | None]] = []
+    client = StubClient(failing={"commercial"})
+    await run_analysis(
+        client=client, retriever=None, image_bytes=_jpeg(), tenant_id=None,
+        on_progress=lambda step, state, detail: events.append((step, state, detail)),
+    )
+    assert ("commercial", "failed", "Could not finish this review") in events
+
+
+async def test_a_broken_progress_callback_never_breaks_the_analysis():
+    def explode(step, state, detail):
+        raise RuntimeError("progress store is down")
+
+    result, _ = await run_analysis(
+        client=StubClient(), retriever=None, image_bytes=_jpeg(), tenant_id=None,
+        on_progress=explode,
+    )
+    assert len(result.findings) == 3
