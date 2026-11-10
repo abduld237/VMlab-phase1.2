@@ -205,6 +205,17 @@ KNOWLEDGE BASE EXCERPTS
 Produce your specialist findings now."""
 
 
+# Added to a specialist's request when the photograph travels with it. The
+# evidence above it was written by another model from the same photo, so it can
+# miss things or get them wrong; the specialist is told which to trust.
+PHOTO_ATTACHED = """\
+THE PHOTOGRAPH
+The display photograph is attached. Use it to check and add to the visual
+evidence, and ground each point in something actually visible in it. Where the
+photograph and the evidence disagree, trust the photograph and say so in
+`reason`."""
+
+
 # Approved feedback from this workspace on earlier reviews, given to each
 # specialist on every new analysis. Only approved feedback reaches here --
 # confidently positive comments, or anything a workspace admin approved -- and

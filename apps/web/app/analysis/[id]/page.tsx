@@ -27,11 +27,11 @@ const STAGES: { key: Analysis["status"]; label: string }[] = [
 ];
 
 const POLL_MS = 2000;
-// Measured runs finish in 11-21s, and the server abandons its own analyses at
-// 120s. This only has to outlast that, and exists for the case where polling
-// cannot reach the server at all rather than for a slow analysis. It was ten
-// minutes when a run could genuinely take six.
-const GIVE_UP_MS = 180_000;
+// The server abandons its own analyses at 180s. This only has to outlast that,
+// and exists for the case where polling cannot reach the server at all rather
+// than for a slow analysis. It was ten minutes when a run could genuinely take
+// six.
+const GIVE_UP_MS = 240_000;
 // The AI-edited picture starts only once the review is saved, and the server
 // abandons it after 90s. Polling for it gets its own allowance, counted from the
 // moment the review completed, so a slow picture never cuts the review short.

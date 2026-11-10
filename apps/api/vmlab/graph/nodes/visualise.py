@@ -45,7 +45,7 @@ from vmlab.models.openrouter import OpenRouterClient
 
 logger = logging.getLogger(__name__)
 
-PROMPT = """Edit this photograph of a retail display. Apply ONLY these changes:
+PROMPT = """Edit this photograph of a retail display.{about} Apply ONLY these changes:
 
 {actions}
 
@@ -92,11 +92,38 @@ def clean_action(action: str) -> str:
     return re.sub(r"\s{2,}", " ", action).strip()
 
 
-def build_prompt(actions: list[str]) -> str:
+def describe_display(display_type: str | None, hero_product: str | None) -> str:
+    """One sentence on what the display is, when the user said.
+
+    Tells the model what the changes are for -- "move the hero item to eye
+    level" means little without knowing the hero is the linen dress -- so the
+    edit lands on the right products. Cleaned like the actions: a product name
+    in quotes or with a price would otherwise be copied onto a sign, so both
+    are dropped here rather than marked as omitted.
+    """
+    def clean(text: str | None) -> str:
+        text = _QUOTED.sub("", text or "")
+        text = _PRICE.sub("", text)
+        return re.sub(r"\s{2,}", " ", text).strip(" .,-")
+
+    kind = clean(display_type)
+    hero = clean(hero_product)
+    if kind and hero:
+        return f" It is a {kind} display whose hero product is {hero}."
+    if kind:
+        return f" It is a {kind} display."
+    if hero:
+        return f" Its hero product is {hero}."
+    return ""
+
+
+def build_prompt(
+    actions: list[str], *, display_type: str | None = None, hero_product: str | None = None
+) -> str:
     """The edit instruction, carrying the analysis's own ranked actions."""
     cleaned = [clean_action(a) for a in actions]
     lines = "\n".join(f"{n}. {action}" for n, action in enumerate(cleaned, 1) if action)
-    return PROMPT.format(actions=lines)
+    return PROMPT.format(about=describe_display(display_type, hero_product), actions=lines)
 
 
 def _to_jpeg(data: bytes) -> bytes:
@@ -114,6 +141,8 @@ async def edit_display(
     photo: bytes,
     mime_type: str,
     actions: list[str],
+    display_type: str | None = None,
+    hero_product: str | None = None,
 ) -> EditedImage:
     """Apply the actions to the photo. Raises on any failure; the caller records it."""
     settings = get_settings()
@@ -122,7 +151,7 @@ async def edit_display(
     data, _mime, completion = await asyncio.wait_for(
         client.generate_image(
             model=settings.image_edit_model,
-            prompt=build_prompt(actions),
+            prompt=build_prompt(actions, display_type=display_type, hero_product=hero_product),
             image_bytes=photo,
             mime_type=mime_type,
         ),

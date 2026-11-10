@@ -94,10 +94,16 @@ class Settings(BaseSettings):
     # Any replacement must support structured outputs, or the strict-schema
     # request below will find no eligible provider and fail with a 404.
     vision_model: str = "google/gemini-2.5-flash-lite"
-    # The three specialists and the synthesiser run over extracted evidence
-    # rather than the image, so a text-only model is both cheaper and better at
-    # holding to an output schema. Open-weight, Apache 2.0, $0.04/M in.
-    reasoning_model: str = "openai/gpt-oss-120b"
+    # The planner, the three specialists, the synthesiser and revisions.
+    #
+    # It takes images: each specialist sees the photo as well as the extracted
+    # evidence (`specialists_see_image`). Chosen 2026-11-10 over
+    # openai/gpt-oss-120b (text-only, used until then) for stronger domain
+    # reasoning grounded in what is visible; claude-sonnet-5.5 and
+    # gpt-6.1-terra were the other candidates. About $0.83/M in, $4.12/M out.
+    # Any replacement must accept images (or switch specialists_see_image off)
+    # and support strict structured outputs -- scripts/check_models.py checks.
+    reasoning_model: str = "google/gemini-3.8-flash"
     # Open-weight, 1024 dimensions -- fits pgvector's 2000-dim HNSW ceiling
     # natively. Changing this requires re-embedding the corpus and a migration.
     # Embedding models are not returned by /models, so this one is taken from
@@ -118,8 +124,12 @@ class Settings(BaseSettings):
     # Prices are US dollars per million tokens. Set provider_sort to "" to
     # restore OpenRouter's default routing.
     provider_sort: str = "throughput"
-    provider_max_price_prompt: float = 0.15
-    provider_max_price_completion: float = 0.60
+    #
+    # The ceiling has to sit above the reasoning model's own price or no
+    # provider qualifies and every call fails: it was 0.15/0.60 for
+    # gpt-oss-120b, and gemini-3.8-flash lists at 0.83/4.12.
+    provider_max_price_prompt: float = 1.0
+    provider_max_price_completion: float = 5.0
     # Only route to providers that honour every parameter we send. Without it a
     # request asking for a strict JSON schema can land on a provider that
     # ignores it and answers in prose.
@@ -138,11 +148,38 @@ class Settings(BaseSettings):
     #
     # Set to "low" if latency ever becomes tight again; it is the cheapest
     # remaining lever and it costs evidence quality rather than correctness.
-    reasoning_effort: str = ""
+    #
+    # That was gpt-oss-120b. With google/gemini-3.8-flash (2026-11-10) the
+    # measurement went the other way, on the same wall-bay photo:
+    #
+    #   default thinking  145s  $0.079  4/4/4 points, 3 actions, all cited
+    #   "low"              32s  $0.028  4/4/4 points, 3 actions, all cited
+    #
+    # Default thinking pushed specialists to 25-70s each, the planner and the
+    # duplicate judge past their deadlines, and the review to 2.5 minutes. Low
+    # (no hidden thinking on this model) read the same details off the photo --
+    # it quoted the promotion sign -- for a quarter of the time. "" restores
+    # the model's default thinking if depth ever matters more than speed.
+    reasoning_effort: str = "low"
     # Strict provider-side schema enforcement, so a malformed response cannot
     # happen rather than being caught and retried. Every retry is a duplicate
     # call, and the retry tail is where the worst latency lives.
     use_strict_schemas: bool = True
+
+    # Each specialist (first pass, backfill and revision) receives the display
+    # photo beside the extracted evidence, so its points can rest on what is
+    # actually visible rather than on another model's description of it. The
+    # photo goes as a smaller copy: it is sent to three or more calls per
+    # review. Switch off if a text-only reasoning model is ever configured.
+    specialists_see_image: bool = True
+    # Extra output tokens on every call to the reasoning model, for its hidden
+    # thinking. gemini-3.8-flash thinks before answering (650-1650 tokens on a
+    # specialist task, measured; it cannot be switched off) and those tokens
+    # count against max_tokens, so the old caps cut the JSON off mid-string and
+    # every retry hit the same wall. A cap, not a spend: only what the model
+    # actually generates is billed.
+    reasoning_token_headroom: int = 6000
+    agent_image_max_px: int = 1024
 
     # --- Pipeline limits ---------------------------------------------------
     # The client's own Photo Standards sheet specifies a 1600px long edge, so
@@ -163,7 +200,10 @@ class Settings(BaseSettings):
     # retrieval was 6-8s of a 119-360s run. The cost was provider routing --
     # OpenRouter sorts by price by default, and the cheapest endpoints serving
     # our reasoning model run at 18-25 tokens/second against Groq's 395.
-    analysis_timeout_seconds: int = 120
+    #
+    # Raised to 180 on 2026-11-10 with the switch to google/gemini-3.8-flash,
+    # which thinks before it answers and cannot be told not to.
+    analysis_timeout_seconds: int = 180
     retrieval_top_k: int = 8
 
     # When two findings from *different* perspectives are the same point, so the
@@ -241,11 +281,16 @@ class Settings(BaseSettings):
     # problem between two owners (prices to commercial, "missing price cues" to
     # retail_psychology) where medium merged it, for about two seconds more --
     # mostly hidden, since the planner runs alongside retrieval.
-    planner_reasoning_effort: str = "medium"
+    #
+    # Low for gemini-3.8-flash: medium thought for 30s+ and timed out, where low
+    # planned all nine issues in 5s on the same photo.
+    planner_reasoning_effort: str = "low"
     # Medium effort usually plans in 3-8s, with a tail to 17s. At 12s two
     # analyses in twenty lost their plan and dropped twice as many points, so 15
     # trades a little worst-case latency for that.
-    planner_timeout_seconds: float = 15.0
+    # Raised to 30 for gemini-3.8-flash, whose medium-effort thinking overran
+    # 15 on the first live runs; it still runs alongside retrieval.
+    planner_timeout_seconds: float = 30.0
 
     # --- Approved feedback --------------------------------------------------
     # Approved feedback on one agent makes that agent revise its review of the
@@ -286,12 +331,15 @@ class Settings(BaseSettings):
     #                                              and products; changes only what
     #                                              the actions ask for
     #
-    # The cheaper model is not an editor, so the dearer one is the default. Both
-    # invented legible prices until the prompt forbade them (visualise.py); that
-    # rule matters as much as the model. Any replacement must accept an image as
-    # input and return one -- check with OpenRouter's /models before switching.
+    # The cheaper model is not an editor, so 2.5-flash-image was the default
+    # until 2026-11-10, when google/gemini-nano-banana-2.1 replaced it at the
+    # same ~$0.04 an image (14s on a test edit) as the newer, stronger editor.
+    # Both earlier models invented legible prices until the prompt forbade them
+    # (visualise.py); that rule matters as much as the model. Any replacement
+    # must accept an image as input and return one -- check with OpenRouter's
+    # /models before switching.
     image_generation_enabled: bool = True
-    image_edit_model: str = "google/gemini-2.5-flash-image"
+    image_edit_model: str = "google/gemini-nano-banana-2.1"
     # Generous: a slow image only delays the picture, never the review, which
     # is already on screen by the time this starts.
     image_timeout_seconds: float = 90.0

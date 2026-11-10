@@ -147,3 +147,25 @@ async def test_a_text_only_answer_is_a_failure_not_a_result():
         await _client_answering(body).generate_image(
             model="m", prompt="p", image_bytes=b"jpeg", mime_type="image/jpeg"
         )
+
+
+def test_the_prompt_says_what_the_display_is_selling():
+    prompt = visualise.build_prompt(
+        ["Move the hero to eye level"], display_type="window", hero_product="linen dress"
+    )
+    assert "It is a window display whose hero product is linen dress." in prompt
+
+
+def test_display_context_never_carries_prices_or_quoted_names():
+    about = visualise.describe_display("window", 'the "Riviera" linen dress £59')
+    assert "£" not in about and "59" not in about and "Riviera" not in about
+    assert "omitted" not in about
+    assert "linen dress" in about
+
+
+def test_no_display_context_leaves_the_prompt_as_before():
+    assert visualise.describe_display(None, None) == ""
+    assert visualise.build_prompt(["x"]).startswith(
+        "Edit this photograph of a retail display. Apply ONLY these changes:"
+    )
+

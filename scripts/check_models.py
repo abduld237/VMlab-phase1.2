@@ -43,13 +43,34 @@ async def check_catalogue(settings) -> list[str]:
             continue
 
         modalities = (entry.get("architecture") or {}).get("input_modalities", [])
-        if label == "vision_model" and "image" not in modalities:
-            failures.append(f"{label}: '{model_id}' does not accept image input")
+        needs_image = label == "vision_model" or (
+            label == "reasoning_model" and settings.specialists_see_image
+        )
+        if needs_image and "image" not in modalities:
+            failures.append(
+                f"{label}: '{model_id}' does not accept image input"
+                + (" (or set SPECIALISTS_SEE_IMAGE=false)" if label == "reasoning_model" else "")
+            )
             print(f"  FAIL  {label:<16} {model_id} (no image input)")
             continue
 
         price = float((entry.get("pricing") or {}).get("prompt") or 0) * 1e6
         print(f"  ok    {label:<16} {model_id}  ${price:.2f}/M in, ctx {entry.get('context_length')}")
+
+    # The before/after edit: a photo in and a photo out.
+    if settings.image_generation_enabled:
+        model_id = settings.image_edit_model
+        architecture = (catalogue.get(model_id) or {}).get("architecture") or {}
+        if not architecture:
+            failures.append(f"image_edit_model: '{model_id}' is not in the OpenRouter catalogue")
+            print(f"  FAIL  {'image_edit_model':<16} {model_id}")
+        elif "image" not in architecture.get("input_modalities", []) or "image" not in architecture.get(
+            "output_modalities", []
+        ):
+            failures.append(f"image_edit_model: '{model_id}' must take an image in and return one")
+            print(f"  FAIL  {'image_edit_model':<16} {model_id} (not image in / image out)")
+        else:
+            print(f"  ok    {'image_edit_model':<16} {model_id}")
 
     return failures
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import io
 import logging
 import time
 from collections.abc import Callable
@@ -19,6 +20,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
+from PIL import Image, ImageOps
 from pydantic import BaseModel, Field, ValidationError, create_model
 
 from vmlab.config import get_settings
@@ -183,6 +185,19 @@ class SchemaCallFailed(OpenRouterError):
         self.outcome = outcome
 
 
+def answer_budget(model: str, max_tokens: int) -> int:
+    """max_tokens for a call, with room for the reasoning model's thinking.
+
+    Hidden thinking counts against max_tokens. The caps in this module were set
+    for the answer alone, so a model that thinks first needs headroom on top or
+    its JSON is cut off partway (config.reasoning_token_headroom).
+    """
+    settings = get_settings()
+    if model in {settings.reasoning_model, settings.planner_model}:
+        return max_tokens + settings.reasoning_token_headroom
+    return max_tokens
+
+
 def _reasoning_for(effort: str) -> dict[str, Any] | None:
     """Translate the configured effort into OpenRouter's reasoning parameter.
 
@@ -236,7 +251,7 @@ async def _call_json(
         completion = await client.complete(
             model=model,
             messages=messages,
-            max_tokens=max_tokens,
+            max_tokens=answer_budget(model, max_tokens),
             json_object=True,
             json_schema=json_schema,
             schema_name=schema.__name__.lower(),
@@ -585,6 +600,33 @@ def _band_and_ownership(state: AnalysisState, perspective: Perspective) -> tuple
     return band, prompts.LEAD_PERSPECTIVE_RULE if leads else ""
 
 
+def agent_image_url(image_bytes: bytes, max_px: int) -> str | None:
+    """The photo as a data URL for the specialists, or None if it cannot be read.
+
+    A smaller copy than the vision step gets: the same photo goes to three or
+    more specialist calls per review, and the full upload would multiply the
+    image tokens and the upload time by that many. Cached, so the three
+    parallel specialists share one encode.
+    """
+    return _agent_image_url(image_bytes, max_px)
+
+
+@lru_cache(maxsize=4)
+def _agent_image_url(image_bytes: bytes, max_px: int) -> str | None:
+    try:
+        image = Image.open(io.BytesIO(image_bytes))
+        image = ImageOps.exif_transpose(image)
+        image.thumbnail((max_px, max_px))
+        if image.mode != "RGB":
+            image = image.convert("RGB")
+        buffer = io.BytesIO()
+        image.save(buffer, format="JPEG", quality=80)
+    except Exception as exc:  # noqa: BLE001 - a bad photo costs the photo, not the review
+        logger.warning("could not prepare the photo for the specialists: %s", exc)
+        return None
+    return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
 def _specialist_prompt(
     state: AnalysisState,
     perspective: Perspective,
@@ -640,6 +682,31 @@ def _specialist_prompt(
         prompts.GUIDANCE.format(lines="\n".join(f"- {line}" for line in lines)) if lines else ""
     )
 
+    settings = get_settings()
+    photo = (
+        agent_image_url(state["image_bytes"], settings.agent_image_max_px)
+        if settings.specialists_see_image and state.get("image_bytes")
+        else None
+    )
+
+    text = (
+        prompts.SPECIALIST_USER.format(
+            evidence=state["evidence"].model_dump_json(indent=2),
+            knowledge=knowledge,
+            context=context,
+        )
+        + "\n\n"
+        + citation_rule
+        + (f"\n\n{prompts.PHOTO_ATTACHED}" if photo else "")
+        + (f"\n\n{guidance}" if guidance else "")
+        + (f"\n\n{extra}" if extra else "")
+    )
+    content: str | list[dict[str, Any]] = (
+        [{"type": "text", "text": text}, {"type": "image_url", "image_url": {"url": photo}}]
+        if photo
+        else text
+    )
+
     messages = [
         {
             "role": "system",
@@ -649,18 +716,7 @@ def _specialist_prompt(
                 ownership=ownership,
             ),
         },
-        {
-            "role": "user",
-            "content": prompts.SPECIALIST_USER.format(
-                evidence=state["evidence"].model_dump_json(indent=2),
-                knowledge=knowledge,
-                context=context,
-            )
-            + "\n\n"
-            + citation_rule
-            + (f"\n\n{guidance}" if guidance else "")
-            + (f"\n\n{extra}" if extra else ""),
-        },
+        {"role": "user", "content": content},
     ]
     return messages, permitted, citation_rule, band
 

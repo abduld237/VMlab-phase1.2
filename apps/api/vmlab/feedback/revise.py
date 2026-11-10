@@ -36,6 +36,7 @@ from typing import Any
 
 from psycopg.rows import dict_row
 
+from vmlab import storage as storage_module
 from vmlab.config import get_settings
 from vmlab.graph.nodes import reconcile
 from vmlab.graph.nodes.reasoning import revise_section
@@ -209,6 +210,22 @@ async def revise(
                 logger.exception("could not record the failed revision")
 
 
+async def _photo(storage_path: str | None) -> bytes | None:
+    """The display photo for the reviser to look at, or None.
+
+    The first pass saw the photo, so the revision should too. But a revision is
+    about the feedback, and the evidence alone is enough to act on it: a photo
+    that cannot be loaded costs the photo, never the revision.
+    """
+    if not storage_path:
+        return None
+    try:
+        return await storage_module.for_settings(get_settings()).get(storage_path)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("revision: could not load the photo %s: %s", storage_path, exc)
+        return None
+
+
 async def _revise(
     analysis_id: str, tenant_id: str, perspective: Perspective, client_factory
 ) -> None:
@@ -219,7 +236,8 @@ async def _revise(
             await cursor.execute(
                 """
                 select a.visual_evidence, a.priority_weights,
-                       u.display_type, u.campaign_objective, u.hero_product
+                       u.display_type, u.campaign_objective, u.hero_product,
+                       u.storage_path
                 from public.analyses a
                 join public.uploads u on u.id = a.upload_id
                 where a.id = %s and a.tenant_id = %s and a.status = 'complete'
@@ -296,6 +314,7 @@ async def _revise(
         evidence = json.loads(evidence)
 
     state: dict[str, Any] = {
+        "image_bytes": await _photo(analysis["storage_path"]) if settings.specialists_see_image else None,
         "evidence": VisualEvidence.model_validate(evidence),
         "priorities": weights or balanced_weights(),
         "retrieved": {perspective.value: chunks},

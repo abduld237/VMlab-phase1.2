@@ -102,6 +102,8 @@ class StubClient:
         self.judge_calls = 0
         self.planner_calls = 0
         self.specialist_user_prompts: list[str] = []
+        # Image parts on each specialist request, in call order.
+        self.specialist_images: list[int] = []
 
     async def describe_image(self, **kwargs):
         self.vision_calls += 1
@@ -142,8 +144,9 @@ class StubClient:
         # is a list of blocks rather than a plain string. Evidence extraction
         # routes through complete() (not describe_image) so that it gets the
         # same schema-retry treatment as every other stage.
-        user_content = messages[1]["content"] if len(messages) > 1 else ""
-        if isinstance(user_content, list):
+        # The vision step is told apart by what it asks for, not by carrying an
+        # image: the specialists carry the photo too.
+        if kwargs.get("schema_name") == "visualevidence":
             self.vision_calls += 1
             return Completion(
                 text=json.dumps(EVIDENCE), model="stub-vision", provider="TestProvider",
@@ -151,6 +154,13 @@ class StubClient:
             )
 
         body = messages[-1]["content"]
+        if isinstance(body, list):
+            self.specialist_images.append(
+                sum(1 for part in body if part.get("type") == "image_url")
+            )
+            body = "\n".join(part["text"] for part in body if part.get("type") == "text")
+        elif "SPECIALIST FINDINGS" not in body:
+            self.specialist_images.append(0)
 
         if "SPECIALIST FINDINGS" in body:
             return Completion(
@@ -435,3 +445,70 @@ async def test_no_guidance_leaves_the_prompts_unchanged():
     client = StubClient()
     await run_analysis(client=client, retriever=None, image_bytes=b"fake", tenant_id=None)
     assert not any("WHAT THIS RETAILER HAS TOLD US" in body for body in client.specialist_user_prompts)
+
+
+# -- the photo goes to the specialists ---------------------------------------
+
+
+def _jpeg(width: int = 1600, height: int = 1200) -> bytes:
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), (180, 120, 90)).save(buffer, format="JPEG")
+    return buffer.getvalue()
+
+
+async def test_each_specialist_sees_the_photo():
+    client = StubClient()
+    await run_analysis(client=client, retriever=None, image_bytes=_jpeg(), tenant_id=None)
+
+    assert len(client.specialist_images) == 3
+    assert client.specialist_images == [1, 1, 1]
+    assert all("THE PHOTOGRAPH" in body for body in client.specialist_user_prompts)
+
+
+def test_specialists_get_a_smaller_copy_of_the_photo():
+    import base64
+    import io
+
+    from PIL import Image
+
+    from vmlab.graph.nodes.reasoning import agent_image_url
+
+    url = agent_image_url(_jpeg(3000, 2000), 1024)
+    assert url is not None and url.startswith("data:image/jpeg;base64,")
+    image = Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1])))
+    assert max(image.size) == 1024
+
+
+async def test_switching_the_photo_off_leaves_text_only_requests(monkeypatch):
+    from vmlab.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "specialists_see_image", False)
+    client = StubClient()
+    await run_analysis(client=client, retriever=None, image_bytes=_jpeg(), tenant_id=None)
+
+    assert client.specialist_images == [0, 0, 0]
+    assert not any("THE PHOTOGRAPH" in body for body in client.specialist_user_prompts)
+
+
+async def test_an_unreadable_photo_falls_back_to_text_only():
+    client = StubClient()
+    result, _ = await run_analysis(
+        client=client, retriever=None, image_bytes=b"not an image", tenant_id=None
+    )
+
+    assert client.specialist_images == [0, 0, 0]
+    assert len(result.findings) == 3
+
+
+
+def test_the_reasoning_model_gets_room_to_think():
+    from vmlab.config import get_settings
+    from vmlab.graph.nodes.reasoning import answer_budget
+
+    settings = get_settings()
+    assert answer_budget(settings.reasoning_model, 2500) == 2500 + settings.reasoning_token_headroom
+    assert answer_budget(settings.vision_model, 2600) == 2600

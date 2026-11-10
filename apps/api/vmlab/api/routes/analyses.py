@@ -411,6 +411,8 @@ async def _execute_analysis(
             photo=image_bytes,
             mime_type=mime_type,
             actions=actions,
+            display_type=display_type,
+            hero_product=hero_product,
         )
 
 
@@ -421,6 +423,8 @@ async def _generate_display_image(
     photo: bytes,
     mime_type: str,
     actions: list[str],
+    display_type: str | None = None,
+    hero_product: str | None = None,
     client_factory=OpenRouterClient,
 ) -> None:
     """Edit the user's photo to show the top actions applied. Never raises.
@@ -436,7 +440,12 @@ async def _generate_display_image(
     try:
         async with client_factory() as client:
             edited = await visualise.edit_display(
-                client, photo=photo, mime_type=mime_type, actions=actions
+                client,
+                photo=photo,
+                mime_type=mime_type,
+                actions=actions,
+                display_type=display_type,
+                hero_product=hero_product,
             )
         path = storage_module.build_path(tenant_id, "jpg")
         await storage_module.for_settings(settings).put(path, edited.data, edited.mime_type)

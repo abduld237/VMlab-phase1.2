@@ -422,10 +422,40 @@ base, via `scripts/benchmark_latency.py`:
 | Duration | **p50 18.6s, p90 20.7s, slowest 21.4s** — 20 of 20 inside the 60s target |
 | Completion | **20 of 20**, zero retries across 100 model calls |
 | Cost | **$0.0066** per analysis, read from OpenRouter's usage accounting |
-| Models | vision `google/gemini-2.5-flash-lite`, reasoning `openai/gpt-oss-120b`, embeddings `baai/bge-m3` |
+| Models | vision `google/gemini-2.5-flash-lite`, reasoning `openai/gpt-oss-120b`, embeddings `baai/bge-m3` (the models at the time; see "Model upgrade, 2026-11-10" below) |
 
 Per stage at p50: evidence 5.4s, retrieval 2.3s, specialists 4.8s (three in
 parallel), synthesis 5.0s.
+
+### Model upgrade, 2026-11-10
+
+The agents moved from `openai/gpt-oss-120b` (text-only) to
+**`google/gemini-3.8-flash`**, and **each specialist now sees the photo** as well
+as the extracted evidence and knowledge-base excerpts (`specialists_see_image`;
+a 1024px copy, so three calls do not triple the upload). Revisions load the
+photo too, and fall back to text if it cannot be read. The before/after model
+moved to **`google/gemini-nano-banana-2.1`**, and its prompt now says what the
+display is and what its hero product is (prices and quoted names stripped).
+
+Measured on the benchmark photos, one review at a time:
+
+| | Time | Cost (review + image) |
+|---|---|---|
+| gpt-oss-120b, before | 20–35s | ~$0.01 + $0.04 |
+| gemini-3.8-flash, default thinking | 120–150s | $0.05–0.10 + $0.04 |
+| **gemini-3.8-flash, `reasoning_effort=low` (default)** | **~32s** | **~$0.03 + $0.04** |
+
+Three things had to change with it, and each fails silently if undone:
+
+- **Thinking counts against `max_tokens`.** Gemini 3.8 Flash cannot switch
+  thinking off; at the old caps the JSON was cut off mid-string and every retry
+  hit the same wall. `reasoning_token_headroom` (6000) is added to every call on
+  the reasoning model (`answer_budget` in `graph/nodes/reasoning.py`).
+- **The provider price ceiling** had to rise from 0.15/0.60 to 1.0/5.0, or no
+  provider qualifies for the new model and every call fails.
+- **Low effort.** Default thinking pushed the planner and duplicate judge past
+  their deadlines and reviews to 2.5 minutes; low is a quarter of the time with
+  the same number of cited points, still grounded in the photo.
 
 ### How it got there, and what to do if it regresses
 

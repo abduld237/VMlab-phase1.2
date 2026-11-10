@@ -51,7 +51,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from vmlab.config import get_settings
-from vmlab.graph.nodes.reasoning import _reasoning_for, generate_replacements
+from vmlab.graph.nodes.reasoning import _reasoning_for, answer_budget, generate_replacements
 from vmlab.graph.priorities import balanced_weights, band_for, lead_perspective
 from vmlab.graph.schemas import Perspective, SpecialistFinding, SpecialistItem
 from vmlab.graph.state import AnalysisState
@@ -191,7 +191,7 @@ async def _judge(
             completion = await client.complete(
                 model=settings.reasoning_model,
                 messages=messages,
-                max_tokens=2000,
+                max_tokens=answer_budget(settings.reasoning_model, 2000),
                 temperature=0.0,
                 json_schema=strict_schema(_Verdict.model_json_schema()),
                 schema_name="duplicates",

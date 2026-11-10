@@ -59,7 +59,7 @@ async def test_requests_are_routed_by_throughput_under_a_price_ceiling():
     payload = await call_with(Settings(provider_sort="throughput"))
 
     assert payload["provider"]["sort"] == "throughput"
-    assert payload["provider"]["max_price"] == {"prompt": 0.15, "completion": 0.60}
+    assert payload["provider"]["max_price"] == {"prompt": 1.0, "completion": 5.0}
     assert payload["provider"]["require_parameters"] is True
 
 
