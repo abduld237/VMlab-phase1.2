@@ -340,7 +340,7 @@ async def test_quality_flags_carry_into_the_result():
 class StubRetriever:
     """Returns one identifiable chunk per domain, so refs can be traced back."""
 
-    async def search(self, *, domain, embedding, tenant_id, top_k):
+    async def search(self, *, domain, embedding, tenant_id, top_k, research_quota=0):
         return [
             RetrievedChunk(
                 id=f"chunk-{domain}-{index}",

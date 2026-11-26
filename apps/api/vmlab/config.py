@@ -205,6 +205,11 @@ class Settings(BaseSettings):
     # which thinks before it answers and cannot be told not to.
     analysis_timeout_seconds: int = 180
     retrieval_top_k: int = 8
+    # Extra slots per specialist for third-party research (authority 'guidance':
+    # the academic papers ingested 2026-11-26 and the five in the Commercial
+    # folder). Without them research never reached a prompt; see the research
+    # CTE in retrieval/retriever.py. 0 turns research off.
+    retrieval_research_quota: int = 2
 
     # When two findings from *different* perspectives are the same point, so the
     # lower-weighted one is dropped and the survivor credits it. See

@@ -108,6 +108,18 @@ reserved as (
       and authority = 'canonical'
       and rule_rank <= %(rule_quota)s
 ),
+-- Third-party research (authority 'guidance') ranks below every canonical
+-- chunk, and each domain holds hundreds of canonical chunks, so authority-first
+-- ordering alone never let a single research passage into an 8-chunk bundle:
+-- the 492 research chunks ingested in August were never once retrieved. The
+-- nearest few research passages get slots of their own, on top of the budget
+-- rather than out of it, so the client's standards lose nothing.
+research as (
+    select * from candidates
+    where authority = 'guidance'
+      and tier_rank <= %(research_quota)s
+      and id not in (select id from reserved)
+),
 general as (
     select *,
         row_number() over (
@@ -123,6 +135,7 @@ general as (
     from candidates
     where (authority <> 'illustrative' or tier_rank <= %(illustrative_cap)s)
       and id not in (select id from reserved)
+      and id not in (select id from research)
 )
 -- The reserved rows have to be taken out of the budget before the rest compete,
 -- not merged and re-sorted with them. Sorting the union by distance and then
@@ -133,6 +146,10 @@ select * from (
     select id, document_id, title, domain, authority, content, section_path,
            page, rule_ids, distance
     from reserved
+    union all
+    select id, document_id, title, domain, authority, content, section_path,
+           page, rule_ids, distance
+    from research
     union all
     select id, document_id, title, domain, authority, content, section_path,
            page, rule_ids, distance
@@ -161,11 +178,14 @@ class Retriever:
         embedding: list[float],
         tenant_id: str | None,
         top_k: int = 8,
+        research_quota: int = 0,
     ) -> list[RetrievedChunk]:
         """Retrieve for one specialist domain.
 
         tenant_id scopes any tenant-private knowledge; universal chunks are
         always eligible. Passing None restricts the search to universal content.
+        research_quota adds up to that many of the nearest third-party research
+        chunks beyond top_k (see the research CTE).
         """
         illustrative_cap = max(1, int(top_k * MAX_ILLUSTRATIVE_FRACTION))
         rule_quota = max(1, int(top_k * RULE_BEARING_FRACTION))
@@ -179,6 +199,7 @@ class Retriever:
                     "tenant_id": tenant_id,
                     "illustrative_cap": illustrative_cap,
                     "rule_quota": rule_quota,
+                    "research_quota": max(0, research_quota),
                     "limit": top_k,
                 },
             )

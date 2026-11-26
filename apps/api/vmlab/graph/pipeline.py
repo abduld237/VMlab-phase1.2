@@ -94,6 +94,7 @@ async def retrieve_knowledge(
                 embedding=vector,
                 tenant_id=state.get("tenant_id"),
                 top_k=get_settings().retrieval_top_k,
+                research_quota=get_settings().retrieval_research_quota,
             )
             for perspective in perspectives
         )

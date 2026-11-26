@@ -197,3 +197,60 @@ async def test_citations_are_traceable(seeded: str):
     for chunk in chunks:
         assert chunk.document_id
         assert chunk.citation.startswith(chunk.document_id)
+
+
+@pytest.fixture(scope="module")
+def with_research(seeded: str) -> str:
+    """Commercial: 12 canonical chunks, all nearer than 5 research chunks --
+    the live shape, where canonical outnumbers research and authority ordering
+    alone would never let research into the bundle."""
+    canonical_doc, research_doc = uuid.uuid4(), uuid.uuid4()
+    with psycopg.connect(seeded, autocommit=True) as conn:
+        conn.execute(
+            """
+            insert into public.kb_documents
+                (id, document_id, title, domain, scope, authority, validity_status)
+            values
+                (%s, 'VMLAB-KB-20', 'Commercial Standard', 'commercial', 'universal', 'canonical', 'active'),
+                (%s, 'research-shelf-study', 'Shelf Study', 'commercial', 'universal', 'guidance', 'active')
+            """,
+            (canonical_doc, research_doc),
+        )
+        rows = [(canonical_doc, "canonical", i, f"commercial rule {i}", _vector(0.1 * i)) for i in range(12)]
+        rows += [(research_doc, "guidance", i, f"research finding {i}", _vector(20.0 + i)) for i in range(5)]
+        with conn.cursor() as cur:
+            cur.executemany(
+                """
+                insert into public.kb_chunks
+                    (kb_document_id, domain, scope, authority, validity_status,
+                     chunk_index, content, embedding)
+                values (%s, 'commercial', 'universal', %s, 'active', %s, %s, %s::vector)
+                """,
+                [(d, a, i, c, str(v)) for d, a, i, c, v in rows],
+            )
+    return seeded
+
+
+async def _search_commercial(dsn: str, research_quota: int):
+    async with await psycopg.AsyncConnection.connect(dsn) as conn:
+        return await Retriever(conn).search(
+            domain="commercial", embedding=_vector(0.0), tenant_id=None,
+            top_k=8, research_quota=research_quota,
+        )
+
+
+async def test_research_never_reached_the_bundle_without_slots(with_research: str):
+    chunks = await _search_commercial(with_research, research_quota=0)
+    assert len(chunks) == 8
+    assert not [c for c in chunks if c.authority == "guidance"]
+
+
+async def test_research_slots_add_the_nearest_research_on_top(with_research: str):
+    chunks = await _search_commercial(with_research, research_quota=2)
+    research = [c for c in chunks if c.authority == "guidance"]
+    canonical = [c for c in chunks if c.authority == "canonical"]
+    # On top of the budget, not out of it: the client's 8 are all still there.
+    assert len(canonical) == 8 and len(research) == 2
+    assert {c.content for c in research} == {"research finding 0", "research finding 1"}
+    # Authority order holds: research after every canonical chunk.
+    assert chunks[-2:] == research

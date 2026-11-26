@@ -170,7 +170,25 @@ Without it a delete silently succeeds against zero rows and looks like it worked
 
 ## 5. Knowledge base
 
-**62 documents, 4,771 chunks**, embedded with `baai/bge-m3` at 1024 dimensions.
+**85 documents, 5,629 chunks**, embedded with `baai/bge-m3` at 1024 dimensions:
+the client's corpus (62 documents, 4,771 chunks) plus 23 retail research papers
+added 2026-11-26 (858 chunks).
+
+### Third-party research
+
+Academic papers are stored with authority `guidance`, never `canonical`, so they
+can never pass for the client's own standard. Retrieval orders by authority
+first, and each domain holds hundreds of canonical chunks, so on their own they
+never reached a prompt: the five papers ingested in August were never read once.
+`RETRIEVAL_RESEARCH_QUOTA` (default 2) gives each specialist the two nearest
+research passages **on top of** its 8 — the client's material loses nothing.
+Set it to 0 to turn research off.
+
+The 23 papers came from `/home/remon/Documents/client/new-docs/` and were
+ingested by a one-off script with hand-assigned domains and `research-…`
+document ids. The ids matter: a plain file stem (`content`) would have replaced
+an existing document with the same id. Two AI papers in that folder
+(`2611.11344.pdf`, `mka_tech_paper.pdf`) were left out as off-topic.
 
 The dimension is not arbitrary: pgvector's HNSW index caps at 2000 dimensions.
 Changing the embedding model to anything larger means a schema migration and a
