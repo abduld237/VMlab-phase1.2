@@ -170,9 +170,22 @@ Without it a delete silently succeeds against zero rows and looks like it worked
 
 ## 5. Knowledge base
 
-**85 documents, 5,629 chunks**, embedded with `baai/bge-m3` at 1024 dimensions:
-the client's corpus (62 documents, 4,771 chunks) plus 23 retail research papers
-added 2026-11-26 (858 chunks).
+**93 documents, 5,949 chunks**, embedded with `baai/bge-m3` at 1024 dimensions:
+the client's corpus (62 documents, 4,771 chunks), 23 retail research papers
+added 2026-11-26 (858 chunks), and on 2026-11-30 the client's five VM Lab
+standards VM-001 to VM-005 (canonical, creative_vm, 90 chunks) plus three
+outside guides (guidance, 230 chunks).
+
+### The VM Lab standards (VM-001 to VM-005)
+
+Document ids `VMLAB-VM-001` … `VMLAB-VM-005`, versions from the filenames. They
+number rules finely — `VM-001-02`, `VM-002-S03`, `VM-003.P01`, `VM-005.88` — but
+`chunking.RULE_ID` stops at `VM-001`, and `VM-00n` is in every page header, so
+every chunk would have looked citable and taken the reserved rule slots. They
+were ingested with rule ids re-extracted per chunk by
+`\bVM-\d{3}[-.][A-Z]?\d{2}\b` (65 of 90 chunks carry one). Re-ingesting them
+through `scripts/ingest_kb.py` would lose that; reuse the pattern. They are
+marked "expert validation draft" by the client but stored as active canonical.
 
 ### Third-party research
 
