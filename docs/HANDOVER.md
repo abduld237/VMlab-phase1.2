@@ -578,6 +578,35 @@ names on added signs. That rule matters as much as the model choice; a
 fabricated price on a suggested display reads as a recommendation. Re-check it
 on real photos if the model or the prompt changes.
 
+**The prompt was rewritten on 2026-12-02** because the "after" barely changed
+and the display still looked messy. The old prompt said "change as little as the
+actions require" and carried only the three ranked actions, which are often
+about signage the no-text rule turns into blank cards — so the result was the
+same photo with a few white tickets on it. On a Christmas table it also swapped
+the blue table for a wooden one and invented gnomes. The prompt now has labelled
+sections:
+- **MAKE THESE CHANGES**: the 3 actions, then up to 3 of the Creative
+  specialist's own recommendations, most severe first (`_vm_fixes` in
+  `api/routes/analyses.py`; `MAX_VM_FIXES`). Those are the physical, drawable
+  fixes. A fix repeating an action (60% shared content words) is dropped.
+- **THEN RESET THE DISPLAY LIKE A VISUAL MERCHANDISER**: products only from the
+  photo; front-face, pull forward, close gaps, straighten, group colours, remove
+  cartons and packaging completely, tidy props.
+- **KEEP THE SCENE** (same camera, room, fixtures, products: "change the
+  arrangement, not the scene"), **NEVER** (the no-text rules), **RESULT**.
+
+Two things learned on 4 real photos:
+- **Actions that name a sign's contents get written out.** "Signage confirming
+  indoor/outdoor compatibility" produced a readable INDOOR/OUTDOOR board, and a
+  "ticket communicating flavour profile and beverage pairing" a readable menu card,
+  even with the no-text rule at the bottom. So the rule is also stated at the
+  top of MAKE THESE CHANGES ("a plain blank card … even when the change says what
+  it should say"). After that: no readable text on any of the 4.
+- **The model varies run to run.** The wall bay was clearly re-colour-blocked on
+  one run and barely changed on the next. It still sometimes blanks an existing
+  price sign, and tidying can leave an odd empty box. Judge it on several photos,
+  never one.
+
 **One limit worth knowing:** a photo of a printed page rather than of a display
 (one real upload was a photographed guideline sheet) is edited as best the model
 can, which may not be what the user expected. Validation accepts such photos
@@ -609,6 +638,11 @@ The rules that keep the gate honest, all in `apps/api/vmlab/feedback/sentiment.p
 - **A rating with no comment needs no model** — useful → positive, partly useful
   → neutral, not useful → negative.
 - **Whoever wrote the feedback is never told** whether it was approved.
+- **Instructive corrections score neutral, so they wait for an admin.** Abdul's
+  "Side stacking products on top of each other, show off the face of the product.
+  Front facing is very important." (2026-11-19) sat pending for two weeks and never
+  reached the AI; it was approved by hand on 2026-12-02. Admins need to check the
+  queue, or the classifier needs a rule for advice-style comments.
 
 **Where the security sits.** A browser can talk to Postgres directly through
 Supabase's Data API with the anon key and its own token, so the API is not the
@@ -623,6 +657,30 @@ only door. Migration `0008` therefore enforces the gate in the database:
 itself, not through the API. The sentiment and approval columns are written by
 the server through the service session, after the caller's RLS-scoped connection
 has confirmed the analysis is theirs.
+
+### The Creative / VM specialist brief (rewritten 2026-12-02)
+
+The first brief asked for "composition … aesthetic effectiveness" and got
+design-school critique: symmetry, "datum lines", "harmonise the base perimeter",
+recommendations no shop team could carry out, confidence 0.85–0.96 on everything,
+half the points uncited. The client's VM Lab standards are about execution, and so
+was his feedback. `SPECIALIST_BRIEFS[CREATIVE_VM]` is now the "Visual
+Merchandising & Styling specialist" working through six checks in order —
+front-facing (VM-001), stock forward and gaps (VM-002), alignment and grouping
+(VM-003), colour (VM-004), size order and hero presentation (VM-005), styling,
+props and housekeeping — with writing rules: observation says where and what,
+recommendation is floor steps with existing products (bigger jobs flagged),
+plain-language reason tied to the rule, confidence below 0.8 unless unmistakable,
+one optional "keep this" item. `PLANNER_SYSTEM` gives creative_vm the same
+ground (facing, gaps, alignment, grouping, size order, packaging and prop clutter).
+
+On the same 4 photos the new points name locations ("centre tabletop", "right-hand
+floor basket stand"), give concrete steps ("turn the creamer so its logo faces
+forward", "remove the transit cartons and decant the red items into the timber
+crates") and cite VM-001/VM-003/VM-005 rule numbers. Still imperfect: it sometimes
+suggests buying risers or stands without flagging them as a bigger job, and
+confidence stays around 0.8–0.9. The test stub identifies the Creative specialist
+by "Visual Merchandising & Styling specialist" (`tests/test_pipeline.py`).
 
 ### What approved feedback does (`vmlab/feedback/revise.py`, migration 0009)
 

@@ -251,7 +251,7 @@ async def test_each_specialist_receives_its_own_brief():
 
     assert len(client.specialist_prompts) == 3
     joined = " ".join(client.specialist_prompts).lower()
-    assert "visual hierarchy" in joined
+    assert "visual merchandising & styling" in joined
     assert "cognitive load" in joined
     assert "cross-selling" in joined
 
@@ -269,7 +269,7 @@ async def test_a_muted_slider_asks_for_less_and_a_heavy_one_asks_for_more():
     )
 
     by_perspective = {
-        "creative_vm": next(p for p in client.specialist_prompts if "You own composition" in p),
+        "creative_vm": next(p for p in client.specialist_prompts if "Visual Merchandising & Styling specialist" in p),
         "retail_psychology": next(
             p for p in client.specialist_prompts if "You own the shopper" in p
         ),
@@ -297,7 +297,7 @@ async def test_only_the_heaviest_perspective_is_told_it_leads():
     # returns three items, so the specialist asked for five retries three times.
     leading = {p for p in client.specialist_prompts if "lead perspective" in p}
     assert len(leading) == 1
-    assert "You own composition" in next(iter(leading))
+    assert "Visual Merchandising & Styling specialist" in next(iter(leading))
 
 
 async def test_a_balanced_mix_names_no_leader():
@@ -399,7 +399,7 @@ async def test_each_specialist_is_handed_only_its_own_issues():
     assert len(client.specialist_user_prompts) == 3
     for brief, body in zip(client.specialist_prompts, client.specialist_user_prompts, strict=True):
         opening = {
-            Perspective.CREATIVE_VM: "You assess the Creative",
+            Perspective.CREATIVE_VM: "You are the Visual Merchandising & Styling specialist",
             Perspective.RETAIL_PSYCHOLOGY: "You assess the Retail Psychology",
             Perspective.COMMERCIAL: "You assess the Commercial",
         }

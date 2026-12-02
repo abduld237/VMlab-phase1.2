@@ -45,14 +45,47 @@ from vmlab.models.openrouter import OpenRouterClient
 
 logger = logging.getLogger(__name__)
 
-PROMPT = """Edit this photograph of a retail display.{about} Apply ONLY these changes:
+# Rewritten 2026-12-02. The first prompt said "change as little as the actions
+# require" and carried only the three ranked actions -- often signage or pricing,
+# which the no-text rule then reduced to a blank ticket. The result was an
+# "after" that looked like the "before" with a few white cards on it, and on one
+# photo the model still swapped the table and invented gnomes. So the edit now
+# also applies a standard merchandiser reset with the products already there,
+# carries the Creative specialist's physical fixes, and says plainly that the
+# scene stays while the arrangement changes.
+PROMPT = """Edit this photograph of a retail display to show it after a professional
+visual merchandiser has reset it.
 
+THE DISPLAY
+This is a photograph of a real retail display.{about}
+
+MAKE THESE CHANGES
+Where a change asks for a sign, ticket, label, card or menu, draw a plain blank card
+in that place with no words on it at all -- even when the change says what it
+should say.
 {actions}
 
-Keep everything else exactly as it is: the same camera position and angle, the same
-shop, walls, floor, fixtures, furniture, tableware and products. Change as little as
-the actions require.
+THEN RESET THE DISPLAY LIKE A VISUAL MERCHANDISER, using only the products that are
+already in the photograph:
+- Turn every product so its front, label or print faces the camera; nothing
+  side-on, upside down or hidden behind another item.
+- Pull stock forward to the front edge of each shelf, table or tier and close any
+  gaps, so rows and stacks look full and neat.
+- Straighten rows, stacks and hangers; line them up level, with even spacing.
+- Keep like products together, and keep colours together in clear blocks.
+- Remove transit cartons, open boxes, loose packaging, shipping labels and clutter
+  completely -- they must not appear anywhere in the picture.
+- Keep the decorations and props, but place them tidily so they frame the products
+  instead of covering them.
 
+KEEP THE SCENE
+The same camera position and angle, the same shop, walls, floor, ceiling and
+lighting, and the same fixtures and furniture in the same places, shapes and
+colours. Use the same products: do not add new products, decorations, props,
+brands or fixtures, and do not change what the products are. Change the
+arrangement, not the scene.
+
+NEVER
 Any sign, price ticket, card or label you add must be blank or carry only soft,
 unreadable placeholder lines. Never write any words, letters, prices, numbers,
 currencies, brand names, product names or offers on anything you add -- the
@@ -60,8 +93,10 @@ retailer will supply their own. Text already in the photograph stays as it is.
 Do not draw arrows, lines, circles, callouts or any other annotation, and do not
 add people.
 
-The result must look like a real photograph of the same display after a visual
-merchandiser has made these changes -- photorealistic, not an illustration."""
+RESULT
+A photorealistic photograph of the same display, clearly tidier, fuller and more
+organised than the original -- the difference should be obvious side by side --
+as if a visual merchandiser had spent half an hour on it. Not an illustration."""
 
 # Re-encoded to JPEG before storage: the model returns multi-megabyte PNGs, and
 # this is viewed on phones in shops.
@@ -117,12 +152,43 @@ def describe_display(display_type: str | None, hero_product: str | None) -> str:
     return ""
 
 
+# How many of the Creative specialist's recommendations join the actions. They
+# are the physical, drawable fixes; more than a few makes the edit lose focus.
+MAX_VM_FIXES = 3
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z]{4,}", text.lower())}
+
+
+def _overlaps(text: str, others: list[str]) -> bool:
+    """True when `text` largely repeats one of `others` (shared content words)."""
+    mine = _words(text)
+    if not mine:
+        return True
+    return any(len(mine & _words(o)) / len(mine) >= 0.6 for o in others)
+
+
 def build_prompt(
-    actions: list[str], *, display_type: str | None = None, hero_product: str | None = None
+    actions: list[str],
+    *,
+    display_type: str | None = None,
+    hero_product: str | None = None,
+    vm_fixes: list[str] | None = None,
 ) -> str:
-    """The edit instruction, carrying the analysis's own ranked actions."""
-    cleaned = [clean_action(a) for a in actions]
-    lines = "\n".join(f"{n}. {action}" for n, action in enumerate(cleaned, 1) if action)
+    """The edit instruction: the ranked actions, then the Creative specialist's fixes.
+
+    Both are cleaned of quoted wording and figures. A fix that repeats an action
+    is left out rather than asking for the same change twice.
+    """
+    steps = [c for c in (clean_action(a) for a in actions) if c]
+    for fix in vm_fixes or []:
+        cleaned = clean_action(fix)
+        if len(steps) >= len(actions) + MAX_VM_FIXES:
+            break
+        if cleaned and not _overlaps(cleaned, steps):
+            steps.append(cleaned)
+    lines = "\n".join(f"{n}. {step}" for n, step in enumerate(steps, 1))
     return PROMPT.format(about=describe_display(display_type, hero_product), actions=lines)
 
 
@@ -143,6 +209,7 @@ async def edit_display(
     actions: list[str],
     display_type: str | None = None,
     hero_product: str | None = None,
+    vm_fixes: list[str] | None = None,
 ) -> EditedImage:
     """Apply the actions to the photo. Raises on any failure; the caller records it."""
     settings = get_settings()
@@ -151,7 +218,9 @@ async def edit_display(
     data, _mime, completion = await asyncio.wait_for(
         client.generate_image(
             model=settings.image_edit_model,
-            prompt=build_prompt(actions, display_type=display_type, hero_product=hero_product),
+            prompt=build_prompt(
+                actions, display_type=display_type, hero_product=hero_product, vm_fixes=vm_fixes
+            ),
             image_bytes=photo,
             mime_type=mime_type,
         ),

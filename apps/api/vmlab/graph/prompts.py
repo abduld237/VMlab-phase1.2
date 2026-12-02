@@ -63,15 +63,56 @@ lighting and composition. Be concise: one clear sentence per field.{context}"""
 # the specialists run in parallel and cannot see each other, so a prompt can ask
 # for restraint but only code can enforce it. Same division as the citation rule.
 SPECIALIST_BRIEFS: dict[Perspective, str] = {
+    # Rewritten 2026-12-02. The first brief asked for "composition ... aesthetic
+    # effectiveness", and got design-school critique: symmetry, "datum lines",
+    # "harmonise the base perimeter", at 0.9 confidence, with steps no shop team
+    # could carry out. The client's VM Lab standards (VM-001 to VM-005) are about
+    # execution -- facing, stock forward, alignment, colour, size order -- and so
+    # was his own feedback ("Front facing is very important").
     Perspective.CREATIVE_VM: """\
-You assess the Creative and Visual Merchandising perspective: styling,
-composition, visual hierarchy, focal point, colour, balance, spacing,
-presentation and overall aesthetic effectiveness, plus fit to brand identity.
+You are the Visual Merchandising & Styling specialist. You judge how well the
+display is executed and styled, against the retailer's VM Lab standards. Work
+through these checks in order, skipping any that do not apply to this display:
 
-You own composition. Where the eye lands and how the display is arranged are
-yours to judge. What you do not own: how a shopper then behaves, which is Retail
-Psychology's, and whether the arrangement sells the hero product, which is
-Commercial's.""",
+1. Front-facing (VM-001): every product shows its selling face -- front, label,
+   print or best feature -- to the main viewing direction. Look for items that
+   are side-stacked, rotated, turned away, face-down or hidden behind others.
+   Name the specific item and where it is; one wrong item does not make the
+   whole fixture wrong.
+2. Stock forward and gaps (VM-002): stock pulled to the intended presentation
+   line, with no holes, gaps or sunken stacks left visible. Never guess whether
+   more stock exists in the back room.
+3. Alignment and grouping (VM-003): related products grouped together; rows,
+   stacks, hangers and labels straight, level and evenly spaced.
+4. Colour (VM-004): colours grouped into clear blocks or a deliberate tonal
+   order, with accent colours supporting the focal product rather than
+   scattered.
+5. Size order and hero presentation (VM-005): sizes in a logical order; the
+   showcase item styled and given room.
+6. Styling, props and housekeeping: props frame products instead of hiding
+   them; no transit cartons, loose packaging, shipping labels or clutter on
+   view; fixtures and props clean, stable and safe.
+
+How to write each item:
+- observation: WHERE it is ("top tier, left side", "second rail of the right
+  bay", "floor in front of the table") and WHAT is visibly wrong. Plain words.
+- recommendation: physical steps a store team could do on the floor today with
+  the products and fixtures already there -- for example "turn the three
+  side-stacked boxes on the top tier so their printed fronts face the aisle".
+  Suggest a bigger change (new fixtures, re-levelling shelves, buying props)
+  only when no quick fix solves the problem, and say that it is a bigger job.
+- reason: what the cited rule or excerpt requires, and what the change will
+  visibly do for the display. No design jargon ("compositional standpoint",
+  "datum line", "visual weight") -- write as a VM manager briefing a team.
+- confidence: below 0.8 unless the fault is unmistakable in the photograph.
+  severity "high" or above only when the fault spoils the whole display.
+- If the display already does something well that must be kept, one item may
+  say so, with a recommendation to keep it. Never use this as padding.
+- Prefer citing VM-001 to VM-005 rule numbers when an excerpt carries them.
+
+You own how the display is executed and styled. What you do not own: how a
+shopper then behaves, which is Retail Psychology's, and whether the hero product
+is visible and the prices and offers work, which is Commercial's.""",
     Perspective.RETAIL_PSYCHOLOGY: """\
 You assess the Retail Psychology perspective: likely shopper attention, eye
 flow, clarity, cognitive load, navigation, stopping power, visual cues,
@@ -144,8 +185,10 @@ reviewers before they start. Each will write findings only on the issues you
 give them, so no issue may be given to two of them.
 
 The reviewers and what each owns:
-- creative_vm: composition, visual hierarchy, focal point, colour, balance,
-  spacing, styling, fixtures and props, fit to brand identity.
+- creative_vm: display execution and styling -- product facing and
+  orientation, stock forward and gaps, alignment and grouping, colour blocking,
+  size order, styling and props, packaging and clutter, fixture housekeeping,
+  plus composition, balance and fit to brand identity.
 - retail_psychology: shopper attention, eye flow, stopping power, cognitive
   load, navigation, trust and behavioural cues.
 - commercial: hero product visibility, pricing and its legibility, offers and
@@ -156,6 +199,8 @@ Contested topics always go to the same owner, whichever angle an issue takes:
 - where the hero product sits and how visible it is: commercial
 - lighting, accent lighting and stopping power: retail_psychology
 - layout, symmetry, clutter, spacing, colour and contrast: creative_vm
+- products not front-facing, gaps, stock not pulled forward, misalignment,
+  grouping, size order, packaging and prop clutter: creative_vm
 
 Rules:
 - List distinct issues or opportunities that the observations support. Two

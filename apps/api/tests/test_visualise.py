@@ -68,8 +68,9 @@ def test_an_ordinary_action_passes_through_unchanged():
 
 def test_the_prompt_asks_for_an_edit_not_a_redraw():
     prompt = visualise.build_prompt(["x"]).lower()
-    assert "change as little as" in prompt
+    assert "change the\narrangement, not the scene" in prompt
     assert "same camera position" in prompt
+    assert "same fixtures and furniture in the same places, shapes and\ncolours" in prompt
 
 
 class EditStub:
@@ -163,9 +164,50 @@ def test_display_context_never_carries_prices_or_quoted_names():
     assert "linen dress" in about
 
 
-def test_no_display_context_leaves_the_prompt_as_before():
+def test_no_display_context_leaves_the_display_section_plain():
     assert visualise.describe_display(None, None) == ""
-    assert visualise.build_prompt(["x"]).startswith(
-        "Edit this photograph of a retail display. Apply ONLY these changes:"
+    assert "This is a photograph of a real retail display.\n" in visualise.build_prompt(["x"])
+
+
+def test_the_prompt_asks_for_a_merchandiser_reset_with_the_same_products():
+    """The old prompt said "change as little as the actions require", and the
+    "after" came back looking like the "before" with a few blank cards."""
+    prompt = visualise.build_prompt(["Add price tickets"]).lower()
+    assert "change as little" not in prompt
+    assert "reset the display like a visual merchandiser" in prompt
+    assert "faces the camera" in prompt and "close any\n  gaps" in prompt
+    assert "only the products that are\nalready in the photograph" in prompt
+    assert "do not add new products" in prompt
+
+
+def test_creative_fixes_follow_the_actions_cleaned_and_capped():
+    prompt = visualise.build_prompt(
+        ["Add clear price tickets to every rail"],
+        vm_fixes=[
+            'Turn the side-stacked boxes on the top tier to face the aisle',
+            'Hang a "Summer Edit" banner priced £40 over the bay',
+            "Remove the open transit carton from the left of the table",
+            "Close the gap on the second shelf by pulling stock forward",
+            "Straighten the hangers on the right rail so they are evenly spaced",
+        ],
     )
+    steps = [line for line in prompt.splitlines() if line[:2] in {f"{n}." for n in range(1, 10)}]
+    assert steps[0].startswith("1. Add clear price tickets")
+    assert len(steps) == 4, steps  # 1 action + at most 3 fixes
+    assert "Summer Edit" not in prompt and "£40" not in prompt
+    assert "Straighten the hangers" not in prompt  # past the cap
+
+
+def test_a_fix_that_repeats_an_action_is_dropped():
+    prompt = visualise.build_prompt(
+        ["Turn the side-stacked boxes on the top tier so their fronts face the aisle"],
+        vm_fixes=["Turn the side-stacked boxes on the top tier to face the aisle"],
+    )
+    assert "2." not in prompt
+
+
+def test_the_no_text_rules_survive_the_rewrite():
+    prompt = visualise.build_prompt(["x"], vm_fixes=["y"]).lower()
+    for rule in ("never write any words", "prices", "do not draw arrows", "do not\nadd people"):
+        assert rule in prompt, rule
 

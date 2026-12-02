@@ -27,7 +27,7 @@ from vmlab.graph.nodes import visualise
 from vmlab.graph.nodes.validate import ImageRejected, validate_and_normalise
 from vmlab.graph.pipeline import run_analysis
 from vmlab.graph.priorities import Priorities, default_priorities
-from vmlab.graph.schemas import AnalysisResult
+from vmlab.graph.schemas import AnalysisResult, Perspective
 from vmlab.models.openrouter import OpenRouterClient
 from vmlab.retrieval.retriever import Retriever
 from vmlab.tenancy.session import service_session
@@ -399,6 +399,7 @@ async def _execute_analysis(
         return
 
     actions = [action.action for action in result.synthesis.actions]
+    vm_fixes = _vm_fixes(result)
     make_image = settings.image_generation_enabled and bool(actions)
 
     async with service_session() as connection:
@@ -417,7 +418,28 @@ async def _execute_analysis(
             actions=actions,
             display_type=display_type,
             hero_product=hero_product,
+            vm_fixes=vm_fixes,
         )
+
+
+_SEVERITY_ORDER = {"critical": 0, "high": 1, "major": 2, "medium": 3, "low": 4, "monitor": 5}
+
+
+def _vm_fixes(result: AnalysisResult) -> list[str]:
+    """The Creative specialist's recommendations, most severe first.
+
+    They are the physical, drawable fixes -- facing, gaps, alignment, clutter --
+    so they go to the image edit beside the ranked actions, which are often
+    about signage the image may not write on. visualise.build_prompt drops any
+    that repeat an action and caps how many are used.
+    """
+    for finding in result.findings:
+        if finding.perspective == Perspective.CREATIVE_VM:
+            items = sorted(
+                finding.items, key=lambda item: _SEVERITY_ORDER.get(str(item.severity), 9)
+            )
+            return [item.recommendation for item in items if item.recommendation]
+    return []
 
 
 async def _generate_display_image(
@@ -429,6 +451,7 @@ async def _generate_display_image(
     actions: list[str],
     display_type: str | None = None,
     hero_product: str | None = None,
+    vm_fixes: list[str] | None = None,
     client_factory=OpenRouterClient,
 ) -> None:
     """Edit the user's photo to show the top actions applied. Never raises.
@@ -450,6 +473,7 @@ async def _generate_display_image(
                 actions=actions,
                 display_type=display_type,
                 hero_product=hero_product,
+                vm_fixes=vm_fixes,
             )
         path = storage_module.build_path(tenant_id, "jpg")
         await storage_module.for_settings(settings).put(path, edited.data, edited.mime_type)
