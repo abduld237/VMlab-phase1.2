@@ -1,0 +1,1076 @@
+{
+ "objects": [
+  {
+   "id": 1,
+   "box_2d": [
+    161,
+    906,
+    213,
+    989
+   ],
+   "label": "Leafy green plant on right wall shelf",
+   "object_class": "prop",
+   "role": "Decoration",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 2,
+   "box_2d": [
+    174,
+    52,
+    240,
+    63
+   ],
+   "label": "Slotted metal wall upright",
+   "object_class": "fixture",
+   "role": "Shelf and rail support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 3,
+   "box_2d": [
+    182,
+    876,
+    244,
+    883
+   ],
+   "label": "Slotted metal wall upright at right",
+   "object_class": "fixture",
+   "role": "Shelf and rail support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 4,
+   "box_2d": [
+    186,
+    150,
+    269,
+    160
+   ],
+   "label": "Slotted metal wall upright behind left mannequins",
+   "object_class": "fixture",
+   "role": "Shelf and rail support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 5,
+   "box_2d": [
+    187,
+    196,
+    239,
+    244
+   ],
+   "label": "Tall pale graphic panel",
+   "object_class": "signage",
+   "role": "Display graphic",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 6,
+   "box_2d": [
+    199,
+    252,
+    226,
+    294
+   ],
+   "label": "Pale blue rectangular panel",
+   "object_class": "signage",
+   "role": "Possible display graphic",
+   "status": "amber",
+   "uncertainty": "Could be a graphic panel or a decorative backing board; a frontal close-up would distinguish them."
+  },
+  {
+   "id": 7,
+   "box_2d": [
+    198,
+    290,
+    224,
+    309
+   ],
+   "label": "Cream upright card on left shelf",
+   "object_class": "signage",
+   "role": "Possible product communication",
+   "status": "amber",
+   "uncertainty": "Text is not legible; a close-up would show whether it is a sign or a plain display card."
+  },
+  {
+   "id": 8,
+   "box_2d": [
+    203,
+    320,
+    227,
+    337
+   ],
+   "label": "Narrow cream upright card on left shelf",
+   "object_class": "signage",
+   "role": "Possible product communication",
+   "status": "amber",
+   "uncertainty": "The face is indistinct; a close-up would establish its content and role."
+  },
+  {
+   "id": 9,
+   "box_2d": [
+    201,
+    342,
+    219,
+    369
+   ],
+   "label": "Small leafy plant above left apparel rail",
+   "object_class": "prop",
+   "role": "Decoration",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 10,
+   "box_2d": [
+    198,
+    671,
+    223,
+    693
+   ],
+   "label": "Small leafy plant above right apparel rail",
+   "object_class": "prop",
+   "role": "Decoration",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 11,
+   "box_2d": [
+    211,
+    763,
+    235,
+    797
+   ],
+   "label": "White wall lettering reading WHITE with a line underneath",
+   "object_class": "signage",
+   "role": "Brand identification",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 12,
+   "box_2d": [
+    211,
+    914,
+    233,
+    957
+   ],
+   "label": "White cylindrical plant pot",
+   "object_class": "prop",
+   "role": "Holds decorative foliage",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 13,
+   "box_2d": [
+    207,
+    494,
+    222,
+    525
+   ],
+   "label": "Small rectangular sign above rear doorway",
+   "object_class": "signage",
+   "role": "Possible doorway identification or wayfinding",
+   "status": "amber",
+   "uncertainty": "The wording cannot be read at this distance."
+  },
+  {
+   "id": 14,
+   "box_2d": [
+    220,
+    96,
+    247,
+    140
+   ],
+   "label": "Tan-backed rectangular panel behind foliage",
+   "object_class": "other",
+   "role": "Possible backing or display graphic",
+   "status": "amber",
+   "uncertainty": "Foliage obscures the panel; a closer side view would separate the two."
+  },
+  {
+   "id": 15,
+   "box_2d": [
+    227,
+    105,
+    268,
+    144
+   ],
+   "label": "Green leafy sprig at left wall display",
+   "object_class": "prop",
+   "role": "Decoration",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 16,
+   "box_2d": [
+    221,
+    124,
+    599,
+    269
+   ],
+   "label": "White featureless mannequin in plaid dress",
+   "object_class": "fixture",
+   "role": "Supports an outfit display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 17,
+   "box_2d": [
+    230,
+    249,
+    254,
+    280
+   ],
+   "label": "White rectangular card above left table",
+   "object_class": "signage",
+   "role": "Possible product or price communication",
+   "status": "amber",
+   "uncertainty": "Text is too faint to read."
+  },
+  {
+   "id": 18,
+   "box_2d": [
+    228,
+    491,
+    328,
+    544
+   ],
+   "label": "White featureless mannequin in middle aisle",
+   "object_class": "fixture",
+   "role": "Supports an outfit display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 19,
+   "box_2d": [
+    230,
+    843,
+    238,
+    1000
+   ],
+   "label": "Long wooden wall shelf at upper right",
+   "object_class": "fixture",
+   "role": "Supports props above clothing",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 20,
+   "box_2d": [
+    234,
+    0,
+    261,
+    98
+   ],
+   "label": "Orange wire-grid display panel at far left",
+   "object_class": "fixture",
+   "role": "Accessory display support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 21,
+   "box_2d": [
+    237,
+    760,
+    249,
+    797
+   ],
+   "label": "Lower white wall lettering",
+   "object_class": "signage",
+   "role": "Brand identification",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 22,
+   "box_2d": [
+    245,
+    751,
+    299,
+    797
+   ],
+   "label": "Upright fashion photograph with coral-colored outfit",
+   "object_class": "signage",
+   "role": "Shows apparel styling",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 23,
+   "box_2d": [
+    243,
+    830,
+    256,
+    1000
+   ],
+   "label": "Wall-mounted clothing rail beneath right shelf",
+   "object_class": "fixture",
+   "role": "Supports hanging apparel",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 24,
+   "box_2d": [
+    253,
+    486,
+    384,
+    534
+   ],
+   "label": "Black dress with large multicolored floral print",
+   "object_class": "product",
+   "role": "Merchandise shown on mannequin",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 25,
+   "box_2d": [
+    252,
+    517,
+    336,
+    552
+   ],
+   "label": "Blue denim-look layer on central mannequin",
+   "object_class": "product",
+   "role": "Merchandise shown on mannequin",
+   "status": "amber",
+   "uncertainty": "It appears to be a jacket, but the drape conceals its cut; a side view would confirm."
+  },
+  {
+   "id": 26,
+   "box_2d": [
+    262,
+    874,
+    375,
+    923
+   ],
+   "label": "Bright green short-sleeved garment",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "Overlapping garments conceal the hem and make it hard to distinguish a dress from a long top."
+  },
+  {
+   "id": 27,
+   "box_2d": [
+    257,
+    929,
+    339,
+    970
+   ],
+   "label": "Navy, cream and yellow patterned garment",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "Only the sleeve and part of the body are clear; a side view would show the full garment."
+  },
+  {
+   "id": 28,
+   "box_2d": [
+    256,
+    954,
+    310,
+    995
+   ],
+   "label": "Light garment with navy and yellow print behind front patterned garment",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "Its visible shoulder is partly overlapped; a side view would confirm the item boundary and cut."
+  },
+  {
+   "id": 29,
+   "box_2d": [
+    265,
+    261,
+    282,
+    302
+   ],
+   "label": "Top folded blue garment on left display table",
+   "object_class": "product",
+   "role": "Folded merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 30,
+   "box_2d": [
+    277,
+    260,
+    288,
+    309
+   ],
+   "label": "Folded blue garment directly beneath the top piece",
+   "object_class": "product",
+   "role": "Folded merchandise",
+   "status": "amber",
+   "uncertainty": "The fold edge is visible, but a closer view would verify that it is a separate piece."
+  },
+  {
+   "id": 31,
+   "box_2d": [
+    278,
+    41,
+    727,
+    191
+   ],
+   "label": "White featureless mannequin nearest left foreground",
+   "object_class": "fixture",
+   "role": "Supports an outfit and accessories",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 32,
+   "box_2d": [
+    278,
+    126,
+    584,
+    276
+   ],
+   "label": "Orange, pink and yellow plaid tiered dress",
+   "object_class": "product",
+   "role": "Merchandise shown on mannequin",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 33,
+   "box_2d": [
+    283,
+    250,
+    313,
+    326
+   ],
+   "label": "Pale blue display tabletop",
+   "object_class": "fixture",
+   "role": "Supports folded merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 34,
+   "box_2d": [
+    279,
+    669,
+    424,
+    737
+   ],
+   "label": "Blue dress with pink and white floral print at right midground",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 35,
+   "box_2d": [
+    290,
+    721,
+    333,
+    755
+   ],
+   "label": "Red garment behind blue floral dress",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "Only a section is visible beneath the shelf; a side view would establish the cut."
+  },
+  {
+   "id": 36,
+   "box_2d": [
+    294,
+    645,
+    320,
+    843
+   ],
+   "label": "Long wood-toned midground display tabletop",
+   "object_class": "fixture",
+   "role": "Supports display graphics and small display pieces",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 37,
+   "box_2d": [
+    301,
+    627,
+    377,
+    670
+   ],
+   "label": "Dark rectangular table pedestal",
+   "object_class": "fixture",
+   "role": "Supports the midground tabletop",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 38,
+   "box_2d": [
+    296,
+    340,
+    366,
+    384
+   ],
+   "label": "Cream collared button-front shirt",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 39,
+   "box_2d": [
+    296,
+    374,
+    371,
+    392
+   ],
+   "label": "Mustard-colored garment behind cream shirt",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "Only the shoulder and side edge are visible; a side view would show its cut."
+  },
+  {
+   "id": 40,
+   "box_2d": [
+    294,
+    388,
+    379,
+    416
+   ],
+   "label": "Long light beige vertically striped garment",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "The upper portion is obscured; it could be a dress or trousers."
+  },
+  {
+   "id": 41,
+   "box_2d": [
+    313,
+    294,
+    393,
+    344
+   ],
+   "label": "Cream blouse with dark and pink abstract print",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 42,
+   "box_2d": [
+    326,
+    724,
+    425,
+    780
+   ],
+   "label": "Coral-orange top behind foreground navy floral shirt",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 43,
+   "box_2d": [
+    333,
+    712,
+    433,
+    760
+   ],
+   "label": "Pale top behind coral-orange top",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "Partial sleeve and side are visible; a closer side view would confirm the edges."
+  },
+  {
+   "id": 44,
+   "box_2d": [
+    326,
+    181,
+    361,
+    204
+   ],
+   "label": "Dark sunglasses clipped at plaid dress neckline",
+   "object_class": "product",
+   "role": "Outfit accessory",
+   "status": "amber",
+   "uncertainty": "Could be sale stock or a styling-only accessory; a tag or stock context would resolve the role."
+  },
+  {
+   "id": 45,
+   "box_2d": [
+    339,
+    908,
+    380,
+    1000
+   ],
+   "label": "Silver-toned clothing rail in right foreground",
+   "object_class": "fixture",
+   "role": "Supports hangers",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 46,
+   "box_2d": [
+    339,
+    0,
+    512,
+    164
+   ],
+   "label": "Cream embroidered sleeveless vest",
+   "object_class": "product",
+   "role": "Merchandise shown on mannequin",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 47,
+   "box_2d": [
+    355,
+    0,
+    481,
+    176
+   ],
+   "label": "Coral short-sleeved crew-neck top",
+   "object_class": "product",
+   "role": "Merchandise shown under vest",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 48,
+   "box_2d": [
+    350,
+    740,
+    440,
+    844
+   ],
+   "label": "Navy short-sleeved shirt with small pale floral print",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 49,
+   "box_2d": [
+    361,
+    156,
+    429,
+    210
+   ],
+   "label": "Blue denim item held across plaid dress",
+   "object_class": "product",
+   "role": "Outfit accessory or garment",
+   "status": "amber",
+   "uncertainty": "Could be a folded denim jacket or a denim bag; a side view would show sleeves or a strap."
+  },
+  {
+   "id": 50,
+   "box_2d": [
+    361,
+    487,
+    467,
+    623
+   ],
+   "label": "Light blue striped short-sleeved collared shirt",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 51,
+   "box_2d": [
+    365,
+    501,
+    486,
+    620
+   ],
+   "label": "Second light blue striped garment immediately behind front shirt",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "A separate lower hem and sleeve edge are visible; a side view would confirm the full cut."
+  },
+  {
+   "id": 52,
+   "box_2d": [
+    365,
+    480,
+    444,
+    520
+   ],
+   "label": "Pale garment behind blue shirts on aisle rack",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "Only a side and lower edge are visible; a side view would identify the garment."
+  },
+  {
+   "id": 53,
+   "box_2d": [
+    370,
+    263,
+    501,
+    339
+   ],
+   "label": "White short-sleeved top facing aisle on left rack",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 54,
+   "box_2d": [
+    371,
+    269,
+    509,
+    324
+   ],
+   "label": "White top immediately behind aisle-facing white top",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "A distinct hem is visible but the overlap conceals most of the piece."
+  },
+  {
+   "id": 55,
+   "box_2d": [
+    376,
+    268,
+    518,
+    313
+   ],
+   "label": "White garment with lower hem behind the first two white tops",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "A side view is needed to verify the item boundary and cut."
+  },
+  {
+   "id": 56,
+   "box_2d": [
+    385,
+    256,
+    541,
+    315
+   ],
+   "label": "Pale aqua garment behind white tops",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "Mostly the lower part is visible; the number of overlapping aqua pieces cannot be established from this angle."
+  },
+  {
+   "id": 57,
+   "box_2d": [
+    379,
+    769,
+    553,
+    894
+   ],
+   "label": "Dark blue denim garment behind front denim layer",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "A separate dark denim edge is visible, but a side view is needed to establish its full outline."
+  },
+  {
+   "id": 58,
+   "box_2d": [
+    374,
+    781,
+    565,
+    919
+   ],
+   "label": "Dark blue denim jacket next to green print garments",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 59,
+   "box_2d": [
+    401,
+    819,
+    782,
+    955
+   ],
+   "label": "Pale green botanical-print dress behind front dress",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "The shoulder and skirt edge are visible, but the front dress hides much of the outline."
+  },
+  {
+   "id": 60,
+   "box_2d": [
+    401,
+    834,
+    819,
+    1000
+   ],
+   "label": "Pale green tiered dress with blue, pink and black botanical print",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 61,
+   "box_2d": [
+    392,
+    921,
+    598,
+    1000
+   ],
+   "label": "Coral-pink crossbody bag with wide pink strap",
+   "object_class": "product",
+   "role": "Accessory displayed with dress",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 62,
+   "box_2d": [
+    428,
+    731,
+    479,
+    787
+   ],
+   "label": "Light-colored bottom beneath navy floral shirt",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "The shirt conceals the waistband; a closer view would distinguish shorts from a folded or cropped bottom."
+  },
+  {
+   "id": 63,
+   "box_2d": [
+    463,
+    500,
+    524,
+    605
+   ],
+   "label": "Blue striped wide-leg bottom below front shirt",
+   "object_class": "product",
+   "role": "Hanging merchandise",
+   "status": "amber",
+   "uncertainty": "The waistband is hidden; a direct view would confirm the cut and whether both visible legs belong to one item."
+  },
+  {
+   "id": 64,
+   "box_2d": [
+    470,
+    500,
+    561,
+    611
+   ],
+   "label": "Black rectangular floor frame beneath center clothing rack",
+   "object_class": "fixture",
+   "role": "Supports aisle clothing rail",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 65,
+   "box_2d": [
+    476,
+    19,
+    564,
+    155
+   ],
+   "label": "Dark blue denim shorts on foreground mannequin",
+   "object_class": "product",
+   "role": "Merchandise shown on mannequin",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 66,
+   "box_2d": [
+    469,
+    732,
+    504,
+    781
+   ],
+   "label": "Black rack base beneath navy floral shirt",
+   "object_class": "fixture",
+   "role": "Supports midground clothing rail",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 67,
+   "box_2d": [
+    545,
+    0,
+    713,
+    133
+   ],
+   "label": "Striped woven tote with tan handles",
+   "object_class": "product",
+   "role": "Accessory carried by foreground mannequin",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 68,
+   "box_2d": [
+    548,
+    804,
+    633,
+    849
+   ],
+   "label": "Black metal side support under right denim garments",
+   "object_class": "fixture",
+   "role": "Supports clothing rail",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 69,
+   "box_2d": [
+    569,
+    186,
+    613,
+    217
+   ],
+   "label": "Viewer-left black platform sandal with metallic straps",
+   "object_class": "product",
+   "role": "Footwear shown on plaid-dress mannequin",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 70,
+   "box_2d": [
+    568,
+    215,
+    610,
+    244
+   ],
+   "label": "Viewer-right black platform sandal with metallic straps",
+   "object_class": "product",
+   "role": "Footwear shown on plaid-dress mannequin",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 71,
+   "box_2d": [
+    567,
+    148,
+    679,
+    281
+   ],
+   "label": "Round pastel pink plinth",
+   "object_class": "fixture",
+   "role": "Raises plaid-dress mannequin",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 72,
+   "box_2d": [
+    683,
+    84,
+    747,
+    127
+   ],
+   "label": "Viewer-left silver sandal with black sole",
+   "object_class": "product",
+   "role": "Footwear shown on foreground mannequin",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 73,
+   "box_2d": [
+    681,
+    119,
+    745,
+    163
+   ],
+   "label": "Viewer-right silver sandal with black sole",
+   "object_class": "product",
+   "role": "Footwear shown on foreground mannequin",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 74,
+   "box_2d": [
+    696,
+    788,
+    821,
+    1000
+   ],
+   "label": "Low wooden platform beneath right foreground dresses",
+   "object_class": "fixture",
+   "role": "Base of garment display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 75,
+   "box_2d": [
+    701,
+    0,
+    754,
+    30
+   ],
+   "label": "Black metal frame segment at lower left",
+   "object_class": "fixture",
+   "role": "Possible rack base",
+   "status": "amber",
+   "uncertainty": "The tote and image edge obscure its attachment; a wider side view would show which fixture it belongs to."
+  }
+ ],
+ "summary": {
+  "total": 75,
+  "counts": {
+   "green": 48,
+   "amber": 27,
+   "red": 0
+  },
+  "percent": {
+   "green": 64.0,
+   "amber": 36.0,
+   "red": 0.0
+  },
+  "by_class": {
+   "prop": 5,
+   "fixture": 19,
+   "signage": 9,
+   "other": 1,
+   "product": 41
+  },
+  "basis": "ai_self_assessment"
+ },
+ "model": "openai:gpt-6.2-sol"
+}

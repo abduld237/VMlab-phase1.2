@@ -511,7 +511,9 @@ def test_the_reasoning_model_gets_room_to_think():
 
     settings = get_settings()
     assert answer_budget(settings.reasoning_model, 2500) == 2500 + settings.reasoning_token_headroom
-    assert answer_budget(settings.vision_model, 2600) == 2600
+    # Any other model gets the cap as asked. (Not settings.vision_model: when
+    # every stage runs on one model, e.g. gpt-6.2-sol, vision thinks too.)
+    assert answer_budget("some/other-model", 2600) == 2600
 
 
 # -- live progress -------------------------------------------------------------

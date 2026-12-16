@@ -720,6 +720,67 @@ That remains on the roadmap.
 
 ---
 
+### Model providers: OpenRouter or OpenAI direct (2026-12-16)
+
+A model id written `openai:<id>` is sent to OpenAI's own API with `OPENAI_API_KEY`;
+any other id goes to OpenRouter as before (`vmlab/models/openrouter.py`). Switching
+provider is a `.env` edit; no call site knows which one serves it. Embeddings stay
+on OpenRouter (`baai/bge-m3`) whatever the chat models are, because changing them
+means re-embedding the knowledge base.
+
+To run every LLM on OpenAI:
+
+    OPENAI_API_KEY=...
+    VISION_MODEL=openai:gpt-6.2-sol
+    REASONING_MODEL=openai:gpt-6.2-sol
+    SENTIMENT_MODEL=openai:gpt-6.2-sol
+    IMAGE_EDIT_MODEL=openai:gpt-image-2.6-flare
+
+What differs on the OpenAI path, each found on a live call:
+
+- gpt-6.2-sol rejects any temperature but the default, so none is sent; it takes
+  `max_completion_tokens` and `reasoning_effort` (lowest accepted: `low`).
+- OpenAI reports tokens, not dollars, so cost is computed from usage at the
+  `OPENAI_PRICE_*` settings (developers.openai.com/api/docs/pricing, 2026-12-16:
+  gpt-6.2-sol $2 in / $0.10 cached / $10 out per million tokens; gpt-image-2.6
+  $5 text in / $8 image in / $30 image out). Update them if prices change.
+- gpt-6.2-sol outputs text only. The after-image uses `gpt-image-2.6-flare`
+  through `/images/edits`: on the same prompt it kept the real fixtures where
+  `-sunburst` swapped a table base, and took 11-16s against 38-44s.
+- As of 2026-12-16 only local `.env` uses OpenAI. Production needs
+  `OPENAI_API_KEY` and the four model variables set in Railway before a push.
+
+### The traffic-light diagnostic (migration 0010, `graph/nodes/inventory.py`)
+
+From the client's proposal of 9 December 2026, chapter 01: before any
+recommendation is judged, show what the AI actually sees. On the unchanged photo
+every visible product, fixture component, prop and sign gets its own numbered
+frame, coloured by recognition and understanding, not merchandising quality:
+
+- **green**: identified, and its role in the display understood;
+- **amber**: detected, but identity or role is ambiguous (the model says what the
+  alternatives are and what would resolve them);
+- **red**: detected but not understood; more information needed.
+
+Shares are each colour's count over the objects framed, so they total 100%. They
+are the AI's *self-assessment* (`summary.basis = "ai_self_assessment"`): models
+seldom use amber or red unprompted, so an expert has to validate the frames and
+add missed objects before the shares mean accuracy. That expert step, and
+precision/recall against a frozen reference inventory, belong to the feasibility
+pilot.
+
+It runs after the review is saved, side by side with the after-image, and has the
+same status contract (`inventory_status` none/pending/complete/failed, swept to
+failed if left pending past the timeout). The web page shows it under the
+before/after view (`components/TrafficLight.tsx`). `INVENTORY_MODEL` is separate
+from `REASONING_MODEL` because box quality varies a great deal between models.
+
+**Box format depends on the model family.** Gemini and Qwen are trained on
+`[ymin, xmin, ymax, xmax]` over 0-1000. Asked for that, gpt-6.2-sol drew frames
+unrelated to the objects; asked for pixel `[x_min, y_min, x_max, y_max]` of the
+image it was sent (with `detail: high`), it framed them accurately. The node
+asks OpenAI models for pixels and converts, so everything stored is on the grid.
+
 ## 7. Operational traps worth knowing
 
 **Never hold a database connection across a model call.** The graph spends

@@ -1,0 +1,333 @@
+{
+ "objects": [
+  {
+   "id": 1,
+   "box_2d": [
+    226,
+    377,
+    263,
+    613
+   ],
+   "label": "MANGO brand signage text",
+   "object_class": "signage",
+   "role": "brand identification",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 2,
+   "box_2d": [
+    338,
+    331,
+    419,
+    663
+   ],
+   "label": "SIMONMILLER x MANGO campaign vinyl lettering signage",
+   "object_class": "signage",
+   "role": "collaboration brand promotion",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 3,
+   "box_2d": [
+    448,
+    109,
+    831,
+    252
+   ],
+   "label": "female mannequin wearing straw hat and sun-pattern orange outfit",
+   "object_class": "prop",
+   "role": "outfit display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 4,
+   "box_2d": [
+    449,
+    111,
+    542,
+    258
+   ],
+   "label": "oversized fringe straw sun hat",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 5,
+   "box_2d": [
+    517,
+    126,
+    822,
+    209
+   ],
+   "label": "orange and yellow sun-print matching set",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 6,
+   "box_2d": [
+    464,
+    244,
+    807,
+    339
+   ],
+   "label": "mannequin wearing striped knit outfit",
+   "object_class": "prop",
+   "role": "outfit display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 7,
+   "box_2d": [
+    508,
+    248,
+    658,
+    335
+   ],
+   "label": "striped knit cardigan",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 8,
+   "box_2d": [
+    655,
+    263,
+    804,
+    332
+   ],
+   "label": "striped knit trousers",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 9,
+   "box_2d": [
+    663,
+    227,
+    812,
+    277
+   ],
+   "label": "yellow fringed tote bag",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 10,
+   "box_2d": [
+    464,
+    319,
+    818,
+    417
+   ],
+   "label": "mannequin wearing yellow knit dress",
+   "object_class": "prop",
+   "role": "outfit display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 11,
+   "box_2d": [
+    516,
+    321,
+    797,
+    413
+   ],
+   "label": "yellow ribbed knit maxi dress",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 12,
+   "box_2d": [
+    611,
+    471,
+    663,
+    535
+   ],
+   "label": "blue structured handbag",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 13,
+   "box_2d": [
+    657,
+    471,
+    825,
+    538
+   ],
+   "label": "translucent blue cylinder plinth",
+   "object_class": "fixture",
+   "role": "support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 14,
+   "box_2d": [
+    501,
+    506,
+    574,
+    609
+   ],
+   "label": "green structured tote bag",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 15,
+   "box_2d": [
+    569,
+    526,
+    813,
+    590
+   ],
+   "label": "tall translucent blue cylinder plinth",
+   "object_class": "fixture",
+   "role": "support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 16,
+   "box_2d": [
+    565,
+    584,
+    645,
+    642
+   ],
+   "label": "striped bucket hat displayed on mannequin head stand",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 17,
+   "box_2d": [
+    642,
+    582,
+    821,
+    647
+   ],
+   "label": "translucent blue cylinder plinth",
+   "object_class": "fixture",
+   "role": "support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 18,
+   "box_2d": [
+    463,
+    674,
+    824,
+    860
+   ],
+   "label": "walking-pose female mannequin in green fringe dress",
+   "object_class": "prop",
+   "role": "outfit display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 19,
+   "box_2d": [
+    516,
+    706,
+    770,
+    843
+   ],
+   "label": "green fringe dress",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 20,
+   "box_2d": [
+    662,
+    731,
+    710,
+    796
+   ],
+   "label": "yellow geometric handbag",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 21,
+   "box_2d": [
+    788,
+    673,
+    820,
+    726
+   ],
+   "label": "black platform slide sandal on right foot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 22,
+   "box_2d": [
+    792,
+    807,
+    821,
+    863
+   ],
+   "label": "black platform slide sandal on left foot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  }
+ ],
+ "summary": {
+  "total": 22,
+  "counts": {
+   "green": 22,
+   "amber": 0,
+   "red": 0
+  },
+  "percent": {
+   "green": 100.0,
+   "amber": 0.0,
+   "red": 0.0
+  },
+  "by_class": {
+   "signage": 2,
+   "prop": 4,
+   "product": 13,
+   "fixture": 3
+  },
+  "basis": "ai_self_assessment"
+ },
+ "model": "google/gemini-3.8-flash"
+}

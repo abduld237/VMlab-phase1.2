@@ -1,0 +1,304 @@
+{
+ "objects": [
+  {
+   "id": 1,
+   "box_2d": [
+    89,
+    74,
+    244,
+    212
+   ],
+   "label": "potted plant in terracotta pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 2,
+   "box_2d": [
+    94,
+    214,
+    246,
+    351
+   ],
+   "label": "potted plant in terracotta pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 3,
+   "box_2d": [
+    92,
+    353,
+    248,
+    501
+   ],
+   "label": "potted plant in terracotta pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 4,
+   "box_2d": [
+    39,
+    497,
+    246,
+    680
+   ],
+   "label": "large potted plant in terracotta pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 5,
+   "box_2d": [
+    31,
+    676,
+    211,
+    868
+   ],
+   "label": "large potted plant in terracotta pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 6,
+   "box_2d": [
+    86,
+    563,
+    765,
+    878
+   ],
+   "label": "black metal ladder shelving unit",
+   "object_class": "fixture",
+   "role": "support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 7,
+   "box_2d": [
+    270,
+    247,
+    485,
+    484
+   ],
+   "label": "black metal watering can mounted as display prop",
+   "object_class": "prop",
+   "role": "decorative prop",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 8,
+   "box_2d": [
+    363,
+    582,
+    458,
+    668
+   ],
+   "label": "small potted plant in terracotta pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 9,
+   "box_2d": [
+    363,
+    679,
+    458,
+    767
+   ],
+   "label": "small potted plant in terracotta pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 10,
+   "box_2d": [
+    490,
+    603,
+    589,
+    692
+   ],
+   "label": "small potted plant in terracotta pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 11,
+   "box_2d": [
+    492,
+    760,
+    591,
+    860
+   ],
+   "label": "book or brochure on display shelf",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 12,
+   "box_2d": [
+    619,
+    586,
+    718,
+    668
+   ],
+   "label": "small potted plant in terracotta pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 13,
+   "box_2d": [
+    617,
+    663,
+    715,
+    752
+   ],
+   "label": "small potted plant in terracotta pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 14,
+   "box_2d": [
+    619,
+    767,
+    725,
+    856
+   ],
+   "label": "small potted plant in black pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 15,
+   "box_2d": [
+    638,
+    91,
+    758,
+    240
+   ],
+   "label": "green fabric planting container/bag",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 16,
+   "box_2d": [
+    634,
+    260,
+    756,
+    391
+   ],
+   "label": "green fabric planting container/bag",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 17,
+   "box_2d": [
+    693,
+    38,
+    836,
+    469
+   ],
+   "label": "black rectangular plastic tray",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 18,
+   "box_2d": [
+    702,
+    541,
+    921,
+    762
+   ],
+   "label": "black metal watering can with wooden handle",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 19,
+   "box_2d": [
+    708,
+    735,
+    930,
+    918
+   ],
+   "label": "black metal watering can with wooden handle",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 20,
+   "box_2d": [
+    243,
+    49,
+    770,
+    893
+   ],
+   "label": "OSB partition wall and plinth fixture",
+   "object_class": "fixture",
+   "role": "support",
+   "status": "green",
+   "uncertainty": ""
+  }
+ ],
+ "summary": {
+  "total": 20,
+  "counts": {
+   "green": 20,
+   "amber": 0,
+   "red": 0
+  },
+  "percent": {
+   "green": 100.0,
+   "amber": 0.0,
+   "red": 0.0
+  },
+  "by_class": {
+   "product": 17,
+   "fixture": 2,
+   "prop": 1
+  },
+  "basis": "ai_self_assessment"
+ },
+ "model": "google/gemini-3.8-flash"
+}

@@ -1,0 +1,809 @@
+{
+ "objects": [
+  {
+   "id": 1,
+   "box_2d": [
+    79,
+    0,
+    210,
+    1000
+   ],
+   "label": "Ornate gold-colored window header",
+   "object_class": "fixture",
+   "role": "Frames the top of the display window",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 2,
+   "box_2d": [
+    200,
+    25,
+    859,
+    55
+   ],
+   "label": "Left gold-colored window mullion",
+   "object_class": "fixture",
+   "role": "Divides the display glazing",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 3,
+   "box_2d": [
+    201,
+    938,
+    860,
+    967
+   ],
+   "label": "Right gold-colored window mullion",
+   "object_class": "fixture",
+   "role": "Divides the display glazing",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 4,
+   "box_2d": [
+    210,
+    54,
+    277,
+    939
+   ],
+   "label": "Pale fascia with black MANGO wordmark",
+   "object_class": "signage",
+   "role": "Identifies the retailer",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 5,
+   "box_2d": [
+    273,
+    68,
+    293,
+    97
+   ],
+   "label": "White angled cylindrical spotlight",
+   "object_class": "fixture",
+   "role": "Window display lighting",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 6,
+   "box_2d": [
+    275,
+    251,
+    786,
+    801
+   ],
+   "label": "Turquoise water-effect backdrop panel",
+   "object_class": "fixture",
+   "role": "Forms the background of the main window display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 7,
+   "box_2d": [
+    275,
+    249,
+    298,
+    276
+   ],
+   "label": "White downward-facing spotlight",
+   "object_class": "fixture",
+   "role": "Window display lighting",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 8,
+   "box_2d": [
+    276,
+    279,
+    308,
+    310
+   ],
+   "label": "White round-faced spotlight",
+   "object_class": "fixture",
+   "role": "Window display lighting",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 9,
+   "box_2d": [
+    276,
+    339,
+    296,
+    368
+   ],
+   "label": "White straight spotlight housing",
+   "object_class": "fixture",
+   "role": "Window display lighting",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 10,
+   "box_2d": [
+    276,
+    372,
+    303,
+    399
+   ],
+   "label": "White angled spotlight",
+   "object_class": "fixture",
+   "role": "Window display lighting",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 11,
+   "box_2d": [
+    276,
+    485,
+    295,
+    511
+   ],
+   "label": "White rectangular fitting above the backdrop",
+   "object_class": "fixture",
+   "role": "Possible display light or mounting fitting",
+   "status": "amber",
+   "uncertainty": "The front face is obscured by the fascia; a view from below would distinguish a light from a mounting block."
+  },
+  {
+   "id": 12,
+   "box_2d": [
+    276,
+    532,
+    299,
+    559
+   ],
+   "label": "White downward-facing cylindrical spotlight",
+   "object_class": "fixture",
+   "role": "Window display lighting",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 13,
+   "box_2d": [
+    276,
+    617,
+    293,
+    644
+   ],
+   "label": "White rectangular fitting near the right center",
+   "object_class": "fixture",
+   "role": "Possible display light or mounting fitting",
+   "status": "amber",
+   "uncertainty": "A view from below would show whether it has a lamp face or is just a mounting block."
+  },
+  {
+   "id": 14,
+   "box_2d": [
+    276,
+    644,
+    304,
+    672
+   ],
+   "label": "White rounded spotlight",
+   "object_class": "fixture",
+   "role": "Window display lighting",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 15,
+   "box_2d": [
+    275,
+    801,
+    308,
+    832
+   ],
+   "label": "White tilted round-faced spotlight",
+   "object_class": "fixture",
+   "role": "Window display lighting",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 16,
+   "box_2d": [
+    275,
+    850,
+    294,
+    878
+   ],
+   "label": "White angled cylindrical spotlight at far right",
+   "object_class": "fixture",
+   "role": "Window display lighting",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 17,
+   "box_2d": [
+    339,
+    334,
+    421,
+    661
+   ],
+   "label": "White SIMONMILLER / MANGO lettering",
+   "object_class": "signage",
+   "role": "Identifies the featured collaboration",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 18,
+   "box_2d": [
+    413,
+    889,
+    755,
+    939
+   ],
+   "label": "Dark segmented vertical element behind the right side of the window",
+   "object_class": "other",
+   "role": "Possible background fixture or reflected architectural element",
+   "status": "amber",
+   "uncertainty": "The horizontal divisions are visible, but the glazing makes it unclear whether this is one panel, several stacked components, or a reflection. An oblique view would resolve this."
+  },
+  {
+   "id": 19,
+   "box_2d": [
+    449,
+    110,
+    544,
+    254
+   ],
+   "label": "Oversized natural straw sunhat with a fringed brim",
+   "object_class": "product",
+   "role": "Merchandise modeled in the window",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 20,
+   "box_2d": [
+    517,
+    130,
+    823,
+    210
+   ],
+   "label": "Rust-orange floor-length garment with pale yellow sunbursts",
+   "object_class": "product",
+   "role": "Merchandise modeled in the window",
+   "status": "amber",
+   "uncertainty": "The profile view and broad hat obscure the upper construction; a front view would confirm whether this is a dress or matching separates."
+  },
+  {
+   "id": 21,
+   "box_2d": [
+    520,
+    127,
+    828,
+    211
+   ],
+   "label": "Left standing mannequin beneath the straw hat",
+   "object_class": "fixture",
+   "role": "Supports the sunburst-print outfit and hat",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 22,
+   "box_2d": [
+    462,
+    322,
+    820,
+    415
+   ],
+   "label": "Standing mannequin in the yellow dress",
+   "object_class": "fixture",
+   "role": "Models the dress, eyewear and footwear",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 23,
+   "box_2d": [
+    464,
+    249,
+    810,
+    337
+   ],
+   "label": "Standing mannequin in the striped outfit",
+   "object_class": "fixture",
+   "role": "Models the striped separates and accessories",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 24,
+   "box_2d": [
+    464,
+    676,
+    819,
+    861
+   ],
+   "label": "Walking-pose mannequin facing right",
+   "object_class": "fixture",
+   "role": "Models the green dress and accessories",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 25,
+   "box_2d": [
+    478,
+    352,
+    492,
+    389
+   ],
+   "label": "Black wraparound sunglasses",
+   "object_class": "product",
+   "role": "Eyewear modeled with the yellow dress",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 26,
+   "box_2d": [
+    479,
+    758,
+    500,
+    798
+   ],
+   "label": "White oval-framed sunglasses",
+   "object_class": "product",
+   "role": "Eyewear modeled with the green dress",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 27,
+   "box_2d": [
+    482,
+    282,
+    495,
+    311
+   ],
+   "label": "Brown-tinted sunglasses",
+   "object_class": "product",
+   "role": "Eyewear modeled with the striped outfit",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 28,
+   "box_2d": [
+    493,
+    963,
+    738,
+    1000
+   ],
+   "label": "Partially visible back-facing mannequin in the adjacent window",
+   "object_class": "fixture",
+   "role": "Models the bright pink garment at far right",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 29,
+   "box_2d": [
+    495,
+    868,
+    725,
+    900
+   ],
+   "label": "Partly obscured mannequin behind the right side of the display",
+   "object_class": "fixture",
+   "role": "Appears to support the red garment",
+   "status": "amber",
+   "uncertainty": "Only a narrow portion of the head and body is visible through the glass; an unobstructed view would confirm its position and role."
+  },
+  {
+   "id": 30,
+   "box_2d": [
+    501,
+    507,
+    574,
+    608
+   ],
+   "label": "Green trapezoid tote with a broad handle",
+   "object_class": "product",
+   "role": "Handbag displayed on the tallest plinth",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 31,
+   "box_2d": [
+    510,
+    254,
+    663,
+    334
+   ],
+   "label": "Sleeveless V-neck tunic with multicolored vertical stripes",
+   "object_class": "product",
+   "role": "Merchandise modeled with matching trousers",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 32,
+   "box_2d": [
+    520,
+    323,
+    798,
+    412
+   ],
+   "label": "Yellow sleeveless ribbed maxi dress",
+   "object_class": "product",
+   "role": "Merchandise modeled in the window",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 33,
+   "box_2d": [
+    520,
+    703,
+    778,
+    841
+   ],
+   "label": "Green sleeveless dress with tiered fringe",
+   "object_class": "product",
+   "role": "Merchandise modeled in the window",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 34,
+   "box_2d": [
+    536,
+    870,
+    700,
+    900
+   ],
+   "label": "Partially visible red garment",
+   "object_class": "product",
+   "role": "Apparel shown on the background mannequin",
+   "status": "amber",
+   "uncertainty": "The right-side obstruction hides most of the garment; a clearer view would distinguish a dress from separates."
+  },
+  {
+   "id": 35,
+   "box_2d": [
+    568,
+    587,
+    611,
+    638
+   ],
+   "label": "Dark bucket hat with narrow pale vertical stripes",
+   "object_class": "product",
+   "role": "Headwear displayed on a stand",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 36,
+   "box_2d": [
+    570,
+    523,
+    812,
+    595
+   ],
+   "label": "Tall translucent aqua cylindrical plinth",
+   "object_class": "fixture",
+   "role": "Supports the green tote",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 37,
+   "box_2d": [
+    572,
+    965,
+    739,
+    1000
+   ],
+   "label": "Bright fuchsia lower-body garment at far right",
+   "object_class": "product",
+   "role": "Apparel modeled in the adjacent window",
+   "status": "amber",
+   "uncertainty": "The crop and rear view do not establish whether it is a skirt, trousers, or the lower part of a dress; a wider view would resolve this."
+  },
+  {
+   "id": 38,
+   "box_2d": [
+    592,
+    601,
+    648,
+    629
+   ],
+   "label": "Tan elongated hat stand",
+   "object_class": "fixture",
+   "role": "Supports the striped bucket hat",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 39,
+   "box_2d": [
+    611,
+    492,
+    633,
+    511
+   ],
+   "label": "Tan hand-shaped display form",
+   "object_class": "fixture",
+   "role": "Appears to hold the blue handbag by its handle",
+   "status": "amber",
+   "uncertainty": "Only the portion above the bag is visible; a closer view would confirm whether it is a hand form or part of the bag hardware."
+  },
+  {
+   "id": 40,
+   "box_2d": [
+    622,
+    470,
+    663,
+    533
+   ],
+   "label": "Small cobalt-blue handbag with a fuzzy upper edge",
+   "object_class": "product",
+   "role": "Handbag featured on the front display stand",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 41,
+   "box_2d": [
+    645,
+    577,
+    820,
+    647
+   ],
+   "label": "Medium-height translucent aqua cylindrical plinth",
+   "object_class": "fixture",
+   "role": "Supports the hat stand",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 42,
+   "box_2d": [
+    654,
+    262,
+    805,
+    330
+   ],
+   "label": "Multicolored vertically striped trousers",
+   "object_class": "product",
+   "role": "Merchandise modeled with the matching tunic",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 43,
+   "box_2d": [
+    661,
+    492,
+    706,
+    517
+   ],
+   "label": "Thin upright display stem with a small base",
+   "object_class": "fixture",
+   "role": "Appears to elevate the blue handbag or hand form",
+   "status": "amber",
+   "uncertainty": "The stem disappears behind the bag; a side view would show what it attaches to."
+  },
+  {
+   "id": 44,
+   "box_2d": [
+    662,
+    730,
+    710,
+    796
+   ],
+   "label": "Small yellow trapezoid handbag with a cutout handle",
+   "object_class": "product",
+   "role": "Handbag carried by the walking mannequin",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 45,
+   "box_2d": [
+    667,
+    228,
+    812,
+    276
+   ],
+   "label": "Long natural raffia-fringed bag",
+   "object_class": "product",
+   "role": "Accessory held beside the striped outfit",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 46,
+   "box_2d": [
+    700,
+    473,
+    825,
+    540
+   ],
+   "label": "Short translucent aqua cylindrical plinth",
+   "object_class": "fixture",
+   "role": "Supports the blue handbag display stand",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 47,
+   "box_2d": [
+    780,
+    51,
+    850,
+    940
+   ],
+   "label": "Pale blue raised window display deck",
+   "object_class": "fixture",
+   "role": "Supports the mannequins and plinths",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 48,
+   "box_2d": [
+    791,
+    673,
+    820,
+    725
+   ],
+   "label": "Black heeled mule on the rear foot of the walking mannequin",
+   "object_class": "product",
+   "role": "Footwear modeled with the green dress",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 49,
+   "box_2d": [
+    791,
+    808,
+    820,
+    863
+   ],
+   "label": "Black heeled mule on the forward foot of the walking mannequin",
+   "object_class": "product",
+   "role": "Footwear modeled with the green dress",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 50,
+   "box_2d": [
+    793,
+    265,
+    809,
+    294
+   ],
+   "label": "Dark shoe under the image-left striped trouser leg",
+   "object_class": "product",
+   "role": "Footwear modeled with the striped outfit",
+   "status": "amber",
+   "uncertainty": "The hem and raffia fringe conceal the upper; a lower front view would confirm the shoe style."
+  },
+  {
+   "id": 51,
+   "box_2d": [
+    793,
+    294,
+    809,
+    323
+   ],
+   "label": "Dark shoe under the image-right striped trouser leg",
+   "object_class": "product",
+   "role": "Footwear modeled with the striped outfit",
+   "status": "amber",
+   "uncertainty": "Only the exposed lower portion is visible; a closer view would distinguish a flat from a heeled shoe."
+  },
+  {
+   "id": 52,
+   "box_2d": [
+    798,
+    340,
+    822,
+    368
+   ],
+   "label": "Pale strappy shoe on the image-left foot of the yellow-dress mannequin",
+   "object_class": "product",
+   "role": "Footwear modeled with the yellow dress",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 53,
+   "box_2d": [
+    798,
+    366,
+    822,
+    398
+   ],
+   "label": "Pale strappy shoe on the image-right foot of the yellow-dress mannequin",
+   "object_class": "product",
+   "role": "Footwear modeled with the yellow dress",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 54,
+   "box_2d": [
+    814,
+    129,
+    831,
+    177
+   ],
+   "label": "Pale form under the left side of the sunburst hem",
+   "object_class": "other",
+   "role": "Possible shoe or mannequin foot",
+   "status": "amber",
+   "uncertainty": "The hem hides the upper surface; a low-angle close-up would distinguish footwear from the mannequin foot or base."
+  },
+  {
+   "id": 55,
+   "box_2d": [
+    811,
+    160,
+    827,
+    197
+   ],
+   "label": "Pale projecting form under the right side of the sunburst hem",
+   "object_class": "other",
+   "role": "Possible second shoe or exposed part of the mannequin base",
+   "status": "amber",
+   "uncertainty": "The form overlaps the other pale shape; a side view would show whether these are separate objects."
+  },
+  {
+   "id": 56,
+   "box_2d": [
+    846,
+    0,
+    920,
+    1000
+   ],
+   "label": "Gold-colored molded lower window sill",
+   "object_class": "fixture",
+   "role": "Frames the bottom of the display window",
+   "status": "green",
+   "uncertainty": ""
+  }
+ ],
+ "summary": {
+  "total": 56,
+  "counts": {
+   "green": 43,
+   "amber": 13,
+   "red": 0
+  },
+  "percent": {
+   "green": 76.8,
+   "amber": 23.2,
+   "red": 0.0
+  },
+  "by_class": {
+   "fixture": 29,
+   "signage": 2,
+   "other": 3,
+   "product": 22
+  },
+  "basis": "ai_self_assessment"
+ },
+ "model": "openai:gpt-6.2-sol"
+}

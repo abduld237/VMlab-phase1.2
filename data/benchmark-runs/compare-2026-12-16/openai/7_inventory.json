@@ -1,0 +1,2854 @@
+{
+ "objects": [
+  {
+   "id": 1,
+   "box_2d": [
+    72,
+    861,
+    433,
+    868
+   ],
+   "label": "black slotted upright",
+   "object_class": "fixture",
+   "role": "shelf support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 2,
+   "box_2d": [
+    79,
+    701,
+    291,
+    707
+   ],
+   "label": "black slotted upright",
+   "object_class": "fixture",
+   "role": "shelf support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 3,
+   "box_2d": [
+    79,
+    811,
+    190,
+    868
+   ],
+   "label": "upper right dark round three-legged stand",
+   "object_class": "product",
+   "role": "displayed stand",
+   "status": "amber",
+   "uncertainty": "Could be a plant stand, stool or display riser; a product tag would resolve this."
+  },
+  {
+   "id": 4,
+   "box_2d": [
+    85,
+    543,
+    137,
+    549
+   ],
+   "label": "short visible section of black slotted upright",
+   "object_class": "fixture",
+   "role": "shelf support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 5,
+   "box_2d": [
+    85,
+    758,
+    191,
+    810
+   ],
+   "label": "upper left dark round three-legged stand",
+   "object_class": "product",
+   "role": "displayed stand",
+   "status": "amber",
+   "uncertainty": "Could be a plant stand, stool or display riser; a product tag would resolve this."
+  },
+  {
+   "id": 6,
+   "box_2d": [
+    90,
+    387,
+    297,
+    395
+   ],
+   "label": "black slotted upright",
+   "object_class": "fixture",
+   "role": "shelf support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 7,
+   "box_2d": [
+    96,
+    82,
+    304,
+    239
+   ],
+   "label": "poster showing a plant in a faceted white planter",
+   "object_class": "signage",
+   "role": "display imagery",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 8,
+   "box_2d": [
+    133,
+    378,
+    802,
+    727
+   ],
+   "label": "pale wood house-shaped display surround with green backing",
+   "object_class": "fixture",
+   "role": "frames the central vignette",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 9,
+   "box_2d": [
+    181,
+    825,
+    282,
+    879
+   ],
+   "label": "lower right dark round stand",
+   "object_class": "product",
+   "role": "displayed stand",
+   "status": "amber",
+   "uncertainty": "Could be a plant stand, stool or display riser; a product tag would resolve this."
+  },
+  {
+   "id": 10,
+   "box_2d": [
+    183,
+    773,
+    282,
+    830
+   ],
+   "label": "lower middle dark round stand",
+   "object_class": "product",
+   "role": "displayed stand",
+   "status": "amber",
+   "uncertainty": "Could be a plant stand, stool or display riser; a product tag would resolve this."
+  },
+  {
+   "id": 11,
+   "box_2d": [
+    184,
+    721,
+    283,
+    776
+   ],
+   "label": "lower left dark round stand",
+   "object_class": "product",
+   "role": "displayed stand",
+   "status": "amber",
+   "uncertainty": "Could be a plant stand, stool or display riser; a product tag would resolve this."
+  },
+  {
+   "id": 12,
+   "box_2d": [
+    189,
+    901,
+    279,
+    958
+   ],
+   "label": "tall smooth white tapered planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 13,
+   "box_2d": [
+    215,
+    296,
+    295,
+    370
+   ],
+   "label": "large pale gray horizontally textured planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 14,
+   "box_2d": [
+    224,
+    981,
+    279,
+    1000
+   ],
+   "label": "cropped rounded white planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 15,
+   "box_2d": [
+    232,
+    350,
+    293,
+    378
+   ],
+   "label": "pale planter behind textured planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "amber",
+   "uncertainty": "Only the right side is exposed; a side view would establish its full shape."
+  },
+  {
+   "id": 16,
+   "box_2d": [
+    233,
+    208,
+    297,
+    272
+   ],
+   "label": "black vertically fluted tapered planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 17,
+   "box_2d": [
+    238,
+    458,
+    493,
+    553
+   ],
+   "label": "sepia map wall hanging with cord",
+   "object_class": "prop",
+   "role": "decorative backdrop",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 18,
+   "box_2d": [
+    255,
+    518,
+    572,
+    595
+   ],
+   "label": "tall branching columnar cactus",
+   "object_class": "prop",
+   "role": "planted centerpiece",
+   "status": "amber",
+   "uncertainty": "Could be live or artificial and may also be merchandise; a close view and tag would resolve this."
+  },
+  {
+   "id": 19,
+   "box_2d": [
+    258,
+    0,
+    302,
+    16
+   ],
+   "label": "cropped dark ribbed vessel",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Ridges could belong to one vessel or several nested vessels; a wider view would resolve the count."
+  },
+  {
+   "id": 20,
+   "box_2d": [
+    275,
+    894,
+    299,
+    1000
+   ],
+   "label": "upper right black shelf",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 21,
+   "box_2d": [
+    278,
+    709,
+    305,
+    900
+   ],
+   "label": "black shelf beneath stands",
+   "object_class": "fixture",
+   "role": "stand support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 22,
+   "box_2d": [
+    282,
+    961,
+    429,
+    1000
+   ],
+   "label": "large blue-gray glazed tall planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 23,
+   "box_2d": [
+    291,
+    212,
+    320,
+    387
+   ],
+   "label": "short upper black shelf left of house",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 24,
+   "box_2d": [
+    295,
+    628,
+    470,
+    703
+   ],
+   "label": "long thin-leaved plant above wall box",
+   "object_class": "prop",
+   "role": "decorative planting",
+   "status": "amber",
+   "uncertainty": "Pot boundary and sale status are obscured by foliage; a side view and tag would help."
+  },
+  {
+   "id": 25,
+   "box_2d": [
+    296,
+    232,
+    307,
+    246
+   ],
+   "label": "small white upper shelf ticket",
+   "object_class": "signage",
+   "role": "shelf-edge product or price information",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 26,
+   "box_2d": [
+    300,
+    0,
+    334,
+    90
+   ],
+   "label": "cropped upper far-left black shelf",
+   "object_class": "fixture",
+   "role": "product support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 27,
+   "box_2d": [
+    303,
+    391,
+    445,
+    493
+   ],
+   "label": "broad-leaved plant at left of map",
+   "object_class": "prop",
+   "role": "decorative planting",
+   "status": "amber",
+   "uncertainty": "May be sale stock used in the vignette; a plant tag would resolve this."
+  },
+  {
+   "id": 28,
+   "box_2d": [
+    316,
+    0,
+    391,
+    50
+   ],
+   "label": "large cropped charcoal textured planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 29,
+   "box_2d": [
+    317,
+    234,
+    383,
+    269
+   ],
+   "label": "dark gray narrow-neck glazed vessel",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 30,
+   "box_2d": [
+    328,
+    171,
+    388,
+    221
+   ],
+   "label": "smooth white round planter on left shelf",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 31,
+   "box_2d": [
+    330,
+    48,
+    389,
+    102
+   ],
+   "label": "smooth white round planter at far left",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 32,
+   "box_2d": [
+    337,
+    339,
+    385,
+    379
+   ],
+   "label": "dark gray banded bowl planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 33,
+   "box_2d": [
+    341,
+    887,
+    432,
+    952
+   ],
+   "label": "front tall white tapered planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 34,
+   "box_2d": [
+    344,
+    881,
+    430,
+    911
+   ],
+   "label": "middle tall white tapered planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 35,
+   "box_2d": [
+    350,
+    873,
+    429,
+    895
+   ],
+   "label": "rear tall white tapered planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 36,
+   "box_2d": [
+    369,
+    724,
+    435,
+    772
+   ],
+   "label": "front pale blue-gray round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 37,
+   "box_2d": [
+    371,
+    762,
+    433,
+    794
+   ],
+   "label": "rear pale blue-gray round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 38,
+   "box_2d": [
+    376,
+    224,
+    444,
+    270
+   ],
+   "label": "tall pale gray ribbed ovoid planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 39,
+   "box_2d": [
+    385,
+    323,
+    439,
+    379
+   ],
+   "label": "right large gray banded bowl planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 40,
+   "box_2d": [
+    387,
+    285,
+    442,
+    331
+   ],
+   "label": "left large gray banded bowl planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 41,
+   "box_2d": [
+    389,
+    0,
+    406,
+    225
+   ],
+   "label": "black upper-left white-pot shelf",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 42,
+   "box_2d": [
+    391,
+    17,
+    398,
+    27
+   ],
+   "label": "white shelf ticket below left white pot",
+   "object_class": "signage",
+   "role": "shelf-edge information",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 43,
+   "box_2d": [
+    391,
+    162,
+    398,
+    180
+   ],
+   "label": "white shelf ticket below right white pot",
+   "object_class": "signage",
+   "role": "shelf-edge information",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 44,
+   "box_2d": [
+    407,
+    447,
+    455,
+    474
+   ],
+   "label": "small narrow-leaved plant beside broad-leaved plant",
+   "object_class": "prop",
+   "role": "decorative planting",
+   "status": "amber",
+   "uncertainty": "Sale status is not visible; a tag would resolve it."
+  },
+  {
+   "id": 45,
+   "box_2d": [
+    407,
+    596,
+    485,
+    697
+   ],
+   "label": "open wooden wall box",
+   "object_class": "fixture",
+   "role": "supports small planters",
+   "status": "amber",
+   "uncertainty": "Could be a mounted display shelf or a decorative crate; mounting details would clarify."
+  },
+  {
+   "id": 46,
+   "box_2d": [
+    409,
+    55,
+    444,
+    87
+   ],
+   "label": "small smooth white round pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 47,
+   "box_2d": [
+    413,
+    0,
+    445,
+    55
+   ],
+   "label": "cropped shallow mottled gray bowl planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 48,
+   "box_2d": [
+    416,
+    176,
+    444,
+    199
+   ],
+   "label": "left small white pot in trio",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 49,
+   "box_2d": [
+    416,
+    196,
+    444,
+    215
+   ],
+   "label": "middle small white pot in trio",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 50,
+   "box_2d": [
+    417,
+    213,
+    443,
+    226
+   ],
+   "label": "partly hidden right small white pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 51,
+   "box_2d": [
+    419,
+    605,
+    456,
+    634
+   ],
+   "label": "small leafy plant inside wall box",
+   "object_class": "prop",
+   "role": "decorative planting",
+   "status": "amber",
+   "uncertainty": "Foliage is dark and sale status is unknown; closer view and tag would help."
+  },
+  {
+   "id": 52,
+   "box_2d": [
+    425,
+    415,
+    476,
+    450
+   ],
+   "label": "round dark pot under broad-leaved plant",
+   "object_class": "prop",
+   "role": "holds vignette planting",
+   "status": "amber",
+   "uncertainty": "May also be planter merchandise; a tag would resolve this."
+  },
+  {
+   "id": 53,
+   "box_2d": [
+    427,
+    724,
+    444,
+    1000
+   ],
+   "label": "black right shelf under tall planters",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 54,
+   "box_2d": [
+    431,
+    467,
+    474,
+    499
+   ],
+   "label": "small cream rounded vessel on cabinet",
+   "object_class": "prop",
+   "role": "vignette accessory",
+   "status": "amber",
+   "uncertainty": "Could be a pot, cup or merchandise sample; a view of the opening and a tag would help."
+  },
+  {
+   "id": 55,
+   "box_2d": [
+    434,
+    812,
+    441,
+    830
+   ],
+   "label": "white ticket under blue-gray planters",
+   "object_class": "signage",
+   "role": "shelf-edge information",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 56,
+   "box_2d": [
+    432,
+    846,
+    439,
+    863
+   ],
+   "label": "white ticket left of tall white planters",
+   "object_class": "signage",
+   "role": "shelf-edge information",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 57,
+   "box_2d": [
+    440,
+    0,
+    456,
+    380
+   ],
+   "label": "black left shelf beneath small white pots",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 58,
+   "box_2d": [
+    442,
+    206,
+    452,
+    224
+   ],
+   "label": "white ticket below small white pot trio",
+   "object_class": "signage",
+   "role": "shelf-edge information",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 59,
+   "box_2d": [
+    440,
+    317,
+    449,
+    346
+   ],
+   "label": "white ticket below gray bowls",
+   "object_class": "signage",
+   "role": "shelf-edge information",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 60,
+   "box_2d": [
+    444,
+    958,
+    479,
+    1000
+   ],
+   "label": "upper cropped charcoal square planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 61,
+   "box_2d": [
+    448,
+    447,
+    475,
+    471
+   ],
+   "label": "small dark round pot on cabinet",
+   "object_class": "prop",
+   "role": "holds narrow-leaved plant",
+   "status": "amber",
+   "uncertainty": "May also be merchandise; a tag would resolve this."
+  },
+  {
+   "id": 62,
+   "box_2d": [
+    450,
+    607,
+    481,
+    633
+   ],
+   "label": "small black pot in wall box",
+   "object_class": "prop",
+   "role": "holds decorative planting",
+   "status": "amber",
+   "uncertainty": "May also be merchandise; a tag would resolve this."
+  },
+  {
+   "id": 63,
+   "box_2d": [
+    454,
+    632,
+    481,
+    655
+   ],
+   "label": "small ivory pot in wall box",
+   "object_class": "prop",
+   "role": "vignette accessory",
+   "status": "amber",
+   "uncertainty": "Leaves overlap the rim; a closer view would show whether it holds a separate plant."
+  },
+  {
+   "id": 64,
+   "box_2d": [
+    459,
+    896,
+    512,
+    927
+   ],
+   "label": "left cream elongated rounded planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 65,
+   "box_2d": [
+    459,
+    924,
+    511,
+    951
+   ],
+   "label": "right cream elongated rounded planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 66,
+   "box_2d": [
+    461,
+    792,
+    484,
+    852
+   ],
+   "label": "upper left pale blue shallow bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 67,
+   "box_2d": [
+    463,
+    272,
+    519,
+    322
+   ],
+   "label": "right medium silver-gray ribbed round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 68,
+   "box_2d": [
+    464,
+    225,
+    520,
+    272
+   ],
+   "label": "left medium silver-gray ribbed round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 69,
+   "box_2d": [
+    466,
+    334,
+    489,
+    361
+   ],
+   "label": "upper small gray rounded pot in stack",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 70,
+   "box_2d": [
+    466,
+    365,
+    487,
+    380
+   ],
+   "label": "partly hidden small dark gray pot",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Only a gray curved side is visible; a side view would separate it from adjacent stock."
+  },
+  {
+   "id": 71,
+   "box_2d": [
+    466,
+    846,
+    486,
+    897
+   ],
+   "label": "upper right pale blue shallow bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 72,
+   "box_2d": [
+    468,
+    725,
+    512,
+    757
+   ],
+   "label": "left small pale blue rounded planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 73,
+   "box_2d": [
+    468,
+    757,
+    512,
+    793
+   ],
+   "label": "right small pale blue rounded planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 74,
+   "box_2d": [
+    471,
+    72,
+    521,
+    117
+   ],
+   "label": "large beige textured round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 75,
+   "box_2d": [
+    475,
+    406,
+    665,
+    512
+   ],
+   "label": "black mesh-front cabinet",
+   "object_class": "fixture",
+   "role": "vignette support and storage",
+   "status": "amber",
+   "uncertainty": "Could also be furniture merchandise; a tag would clarify."
+  },
+  {
+   "id": 76,
+   "box_2d": [
+    476,
+    959,
+    510,
+    1000
+   ],
+   "label": "lower cropped charcoal square planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 77,
+   "box_2d": [
+    478,
+    182,
+    520,
+    223
+   ],
+   "label": "right beige textured bowl planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 78,
+   "box_2d": [
+    479,
+    145,
+    520,
+    186
+   ],
+   "label": "left beige textured bowl planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 79,
+   "box_2d": [
+    478,
+    794,
+    511,
+    850
+   ],
+   "label": "lower left pale blue shallow bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 80,
+   "box_2d": [
+    480,
+    461,
+    507,
+    492
+   ],
+   "label": "folded tan object in right cabinet compartment",
+   "object_class": "prop",
+   "role": "cabinet contents",
+   "status": "amber",
+   "uncertainty": "Could be folded textile, paper or natural material; a close view through the mesh would resolve it."
+  },
+  {
+   "id": 81,
+   "box_2d": [
+    481,
+    22,
+    522,
+    70
+   ],
+   "label": "mottled gray rounded bowl planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 82,
+   "box_2d": [
+    482,
+    0,
+    523,
+    26
+   ],
+   "label": "cropped gray bowl planter at left edge",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 83,
+   "box_2d": [
+    482,
+    846,
+    511,
+    898
+   ],
+   "label": "lower right pale blue shallow bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 84,
+   "box_2d": [
+    484,
+    428,
+    507,
+    460
+   ],
+   "label": "tan irregular object in left cabinet compartment",
+   "object_class": "prop",
+   "role": "cabinet contents",
+   "status": "amber",
+   "uncertainty": "Could be bark, wood or bundled material; a closer view would resolve it."
+  },
+  {
+   "id": 85,
+   "box_2d": [
+    486,
+    334,
+    517,
+    361
+   ],
+   "label": "lower small gray rounded pot in stack",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 86,
+   "box_2d": [
+    486,
+    356,
+    517,
+    381
+   ],
+   "label": "small pale gray rounded pot against house frame",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 87,
+   "box_2d": [
+    522,
+    755,
+    559,
+    787
+   ],
+   "label": "small smooth white rounded planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 88,
+   "box_2d": [
+    510,
+    725,
+    523,
+    1000
+   ],
+   "label": "right shelf beneath stacked pale bowls",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 89,
+   "box_2d": [
+    511,
+    920,
+    521,
+    934
+   ],
+   "label": "pink shelf-edge ticket",
+   "object_class": "signage",
+   "role": "shelf-edge information",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 90,
+   "box_2d": [
+    517,
+    0,
+    533,
+    382
+   ],
+   "label": "left shelf beneath textured round planters",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 91,
+   "box_2d": [
+    526,
+    604,
+    602,
+    680
+   ],
+   "label": "black rectangular panel behind grasslike planting",
+   "object_class": "other",
+   "role": "apparent backing or container",
+   "status": "amber",
+   "uncertainty": "May be part of the trough or a separate panel; a side view would resolve its boundary."
+  },
+  {
+   "id": 92,
+   "box_2d": [
+    527,
+    598,
+    609,
+    695
+   ],
+   "label": "clump of upright grasslike foliage",
+   "object_class": "prop",
+   "role": "decorative planting",
+   "status": "amber",
+   "uncertainty": "Individual root pots and live versus artificial status cannot be determined from the front; an overhead view would help."
+  },
+  {
+   "id": 93,
+   "box_2d": [
+    528,
+    826,
+    554,
+    844
+   ],
+   "label": "partly hidden small dark gray pot",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "A side view would confirm the boundary behind the pot in front."
+  },
+  {
+   "id": 94,
+   "box_2d": [
+    527,
+    850,
+    555,
+    880
+   ],
+   "label": "right small charcoal round pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 95,
+   "box_2d": [
+    529,
+    807,
+    555,
+    833
+   ],
+   "label": "left small charcoal round pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 96,
+   "box_2d": [
+    533,
+    0,
+    567,
+    26
+   ],
+   "label": "cropped mottled gray small round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 97,
+   "box_2d": [
+    532,
+    23,
+    567,
+    59
+   ],
+   "label": "mottled charcoal small round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 98,
+   "box_2d": [
+    534,
+    64,
+    568,
+    87
+   ],
+   "label": "left small white pot on narrow left shelf",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 99,
+   "box_2d": [
+    534,
+    85,
+    568,
+    109
+   ],
+   "label": "middle small white pot on narrow left shelf",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 100,
+   "box_2d": [
+    534,
+    105,
+    566,
+    119
+   ],
+   "label": "partly obscured small pale pot",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Only a pale vertical sliver is visible; a side view would confirm the separate pot."
+  },
+  {
+   "id": 101,
+   "box_2d": [
+    534,
+    120,
+    567,
+    145
+   ],
+   "label": "right small white pot in left cluster",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 102,
+   "box_2d": [
+    538,
+    197,
+    566,
+    219
+   ],
+   "label": "isolated small white pot on narrow left shelf",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 103,
+   "box_2d": [
+    539,
+    952,
+    569,
+    1000
+   ],
+   "label": "dark rectangular container behind rightmost square pots",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Could be a rear planter or a nested rim; a higher view would resolve this."
+  },
+  {
+   "id": 104,
+   "box_2d": [
+    548,
+    971,
+    606,
+    1000
+   ],
+   "label": "large cropped gray square planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 105,
+   "box_2d": [
+    556,
+    725,
+    569,
+    896
+   ],
+   "label": "short black right shelf under small round pots",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 106,
+   "box_2d": [
+    558,
+    259,
+    609,
+    307
+   ],
+   "label": "gray ribbed round planter right of house-side gray pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 107,
+   "box_2d": [
+    562,
+    224,
+    609,
+    260
+   ],
+   "label": "gray ribbed round planter next to white pots",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 108,
+   "box_2d": [
+    562,
+    325,
+    604,
+    356
+   ],
+   "label": "partly hidden gray rounded planter behind front pair",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Only its upper rim and side show; a higher view would confirm a separate vessel."
+  },
+  {
+   "id": 109,
+   "box_2d": [
+    566,
+    0,
+    580,
+    219
+   ],
+   "label": "short black left shelf under small round pots",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 110,
+   "box_2d": [
+    566,
+    523,
+    651,
+    587
+   ],
+   "label": "black-and-white zigzag cactus basket with tan rim",
+   "object_class": "prop",
+   "role": "cactus cover pot",
+   "status": "amber",
+   "uncertainty": "Could also be merchandise; a product tag would resolve this."
+  },
+  {
+   "id": 111,
+   "box_2d": [
+    566,
+    896,
+    607,
+    935
+   ],
+   "label": "left weathered gray square planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 112,
+   "box_2d": [
+    564,
+    934,
+    606,
+    973
+   ],
+   "label": "right weathered gray square planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 113,
+   "box_2d": [
+    567,
+    310,
+    607,
+    346
+   ],
+   "label": "left squat gray round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 114,
+   "box_2d": [
+    565,
+    343,
+    608,
+    382
+   ],
+   "label": "right squat gray round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 115,
+   "box_2d": [
+    567,
+    792,
+    609,
+    832
+   ],
+   "label": "small pale blue-gray tapered planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 116,
+   "box_2d": [
+    569,
+    833,
+    609,
+    896
+   ],
+   "label": "wide pale blue-gray bowl planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 117,
+   "box_2d": [
+    570,
+    725,
+    609,
+    751
+   ],
+   "label": "left small pale rounded planter at house edge",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 118,
+   "box_2d": [
+    571,
+    753,
+    608,
+    781
+   ],
+   "label": "right small pale rounded planter at house edge",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 119,
+   "box_2d": [
+    580,
+    0,
+    611,
+    31
+   ],
+   "label": "left small mottled gray round pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 120,
+   "box_2d": [
+    579,
+    27,
+    611,
+    60
+   ],
+   "label": "right small mottled gray round pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 121,
+   "box_2d": [
+    582,
+    157,
+    610,
+    178
+   ],
+   "label": "left small white pot on lower narrow shelf",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 122,
+   "box_2d": [
+    582,
+    177,
+    611,
+    199
+   ],
+   "label": "middle small white pot on lower narrow shelf",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 123,
+   "box_2d": [
+    582,
+    199,
+    611,
+    219
+   ],
+   "label": "right small white pot on lower narrow shelf",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 124,
+   "box_2d": [
+    594,
+    439,
+    873,
+    634
+   ],
+   "label": "natural cane rocking chair",
+   "object_class": "prop",
+   "role": "furniture centerpiece",
+   "status": "amber",
+   "uncertainty": "Could also be furniture merchandise; a sale tag would resolve this."
+  },
+  {
+   "id": 125,
+   "box_2d": [
+    595,
+    611,
+    655,
+    691
+   ],
+   "label": "black rectangular planting trough",
+   "object_class": "prop",
+   "role": "holds grasslike foliage",
+   "status": "amber",
+   "uncertainty": "Could also be planter merchandise; a tag would resolve this."
+  },
+  {
+   "id": 126,
+   "box_2d": [
+    606,
+    611,
+    817,
+    809
+   ],
+   "label": "palm-like foliage in foreground vignette",
+   "object_class": "prop",
+   "role": "decorative planting",
+   "status": "amber",
+   "uncertainty": "Overlapping stems may belong to more than one plant; a view into the basket would resolve the count."
+  },
+  {
+   "id": 127,
+   "box_2d": [
+    606,
+    725,
+    622,
+    1000
+   ],
+   "label": "right shelf underneath weathered square pots",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 128,
+   "box_2d": [
+    609,
+    0,
+    623,
+    382
+   ],
+   "label": "left shelf beneath ribbed round planters",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 129,
+   "box_2d": [
+    617,
+    220,
+    704,
+    264
+   ],
+   "label": "tall light gray ribbed ovoid vessel",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 130,
+   "box_2d": [
+    619,
+    83,
+    652,
+    119
+   ],
+   "label": "left rear gray cylindrical planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 131,
+   "box_2d": [
+    619,
+    122,
+    650,
+    157
+   ],
+   "label": "right rear gray cylindrical planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 132,
+   "box_2d": [
+    623,
+    765,
+    662,
+    808
+   ],
+   "label": "rear gray round planter behind palm leaves",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "amber",
+   "uncertainty": "Foliage obscures its base and overlap with the pot in front; a side view would help."
+  },
+  {
+   "id": 133,
+   "box_2d": [
+    624,
+    831,
+    656,
+    896
+   ],
+   "label": "rear wide dark gray bowl planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "amber",
+   "uncertainty": "Partly covered by front bowls; a side view would establish its profile."
+  },
+  {
+   "id": 134,
+   "box_2d": [
+    629,
+    279,
+    656,
+    333
+   ],
+   "label": "rear dark shallow round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "amber",
+   "uncertainty": "Mostly a rim is visible; a higher view would distinguish it from nested stock."
+  },
+  {
+   "id": 135,
+   "box_2d": [
+    629,
+    357,
+    665,
+    382
+   ],
+   "label": "upper right dark textured cylinder pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 136,
+   "box_2d": [
+    633,
+    333,
+    670,
+    359
+   ],
+   "label": "upper left dark textured cylinder pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 137,
+   "box_2d": [
+    635,
+    152,
+    660,
+    195
+   ],
+   "label": "rear pale pot behind smooth white planters",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Only the upper portion shows; a side view would confirm separation."
+  },
+  {
+   "id": 138,
+   "box_2d": [
+    634,
+    901,
+    667,
+    928
+   ],
+   "label": "dark square pot at rear of right shelf",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Shadow obscures the rim; closer lighting would clarify the shape."
+  },
+  {
+   "id": 139,
+   "box_2d": [
+    637,
+    281,
+    673,
+    327
+   ],
+   "label": "upper front shallow gray round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 140,
+   "box_2d": [
+    641,
+    122,
+    697,
+    178
+   ],
+   "label": "smooth white tapered planter left of tall gray vessel",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 141,
+   "box_2d": [
+    641,
+    839,
+    670,
+    894
+   ],
+   "label": "upper pale blue-gray wide bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 142,
+   "box_2d": [
+    643,
+    179,
+    702,
+    223
+   ],
+   "label": "smooth white tapered planter next to tall gray vessel",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 143,
+   "box_2d": [
+    644,
+    7,
+    697,
+    53
+   ],
+   "label": "weathered pale square planter behind foreground foliage",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "amber",
+   "uncertainty": "Foliage hides its sides and base; a clear side view would help."
+  },
+  {
+   "id": 144,
+   "box_2d": [
+    645,
+    950,
+    699,
+    1000
+   ],
+   "label": "large weathered square planter at right edge",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 145,
+   "box_2d": [
+    646,
+    531,
+    670,
+    682
+   ],
+   "label": "long wooden crate or tray marked LIMITED EDITION",
+   "object_class": "prop",
+   "role": "vignette riser",
+   "status": "amber",
+   "uncertainty": "Could be a separate shallow crate or the top of the unit below; a side view would resolve the join."
+  },
+  {
+   "id": 146,
+   "box_2d": [
+    647,
+    725,
+    693,
+    779
+   ],
+   "label": "pale bowl planter behind foreground palm",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "amber",
+   "uncertainty": "Leaves obscure the silhouette; a clear front view would help."
+  },
+  {
+   "id": 147,
+   "box_2d": [
+    649,
+    51,
+    698,
+    95
+   ],
+   "label": "smooth white planter behind foreground sword leaves",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 148,
+   "box_2d": [
+    649,
+    96,
+    694,
+    123
+   ],
+   "label": "partly visible white planter between adjacent white pots",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Foliage hides most of the body; a higher view would establish its boundary."
+  },
+  {
+   "id": 149,
+   "box_2d": [
+    649,
+    764,
+    687,
+    805
+   ],
+   "label": "front gray pot below rear round planter",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Overlapping pots and foliage obscure its outline; a side view would help."
+  },
+  {
+   "id": 150,
+   "box_2d": [
+    655,
+    791,
+    697,
+    840
+   ],
+   "label": "medium pale blue-gray bowl planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 151,
+   "box_2d": [
+    657,
+    396,
+    810,
+    462
+   ],
+   "label": "trailing small-leaved plant beside chair",
+   "object_class": "prop",
+   "role": "decorative planting",
+   "status": "amber",
+   "uncertainty": "Could be live or artificial and might also be merchandise; a closer view and tag would help."
+  },
+  {
+   "id": 152,
+   "box_2d": [
+    663,
+    927,
+    700,
+    960
+   ],
+   "label": "right small weathered square planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 153,
+   "box_2d": [
+    664,
+    840,
+    700,
+    899
+   ],
+   "label": "lower pale blue-gray wide bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 154,
+   "box_2d": [
+    665,
+    281,
+    700,
+    328
+   ],
+   "label": "lower front shallow gray round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 155,
+   "box_2d": [
+    665,
+    357,
+    700,
+    382
+   ],
+   "label": "lower right dark textured cylinder pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 156,
+   "box_2d": [
+    667,
+    334,
+    702,
+    360
+   ],
+   "label": "lower left dark textured cylinder pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 157,
+   "box_2d": [
+    667,
+    896,
+    699,
+    930
+   ],
+   "label": "left small weathered square planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 158,
+   "box_2d": [
+    677,
+    977,
+    722,
+    1000
+   ],
+   "label": "cropped cream card at far right",
+   "object_class": "signage",
+   "role": "possible display information",
+   "status": "amber",
+   "uncertainty": "No face text is visible; a front view would distinguish a sign from a blank insert."
+  },
+  {
+   "id": 159,
+   "box_2d": [
+    688,
+    460,
+    761,
+    568
+   ],
+   "label": "off-white chair seat cushion",
+   "object_class": "prop",
+   "role": "chair accessory",
+   "status": "amber",
+   "uncertainty": "Could be included with the chair or displayed separately; a tag would resolve this."
+  },
+  {
+   "id": 160,
+   "box_2d": [
+    693,
+    522,
+    786,
+    685
+   ],
+   "label": "low wooden trunk with dark pull",
+   "object_class": "prop",
+   "role": "vignette furnishing and support",
+   "status": "amber",
+   "uncertainty": "Chair and foliage obscure the front; a clear view and tag would clarify whether it is a trunk, drawer unit or merchandise."
+  },
+  {
+   "id": 161,
+   "box_2d": [
+    700,
+    224,
+    716,
+    383
+   ],
+   "label": "lower left black shelf beneath tall gray vessel",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 162,
+   "box_2d": [
+    697,
+    725,
+    713,
+    977
+   ],
+   "label": "lower right black shelf beneath square pots",
+   "object_class": "fixture",
+   "role": "planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 163,
+   "box_2d": [
+    715,
+    959,
+    798,
+    988
+   ],
+   "label": "tall cream-and-gray patterned planter at far right",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Foreground leaves hide its full shape and base; a side view would help."
+  },
+  {
+   "id": 164,
+   "box_2d": [
+    721,
+    267,
+    799,
+    326
+   ],
+   "label": "left large silver-gray ribbed round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 165,
+   "box_2d": [
+    721,
+    323,
+    800,
+    381
+   ],
+   "label": "right large silver-gray ribbed round planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 166,
+   "box_2d": [
+    718,
+    900,
+    752,
+    939
+   ],
+   "label": "rear charcoal square planter behind cream pots",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Only the top shows; a higher view would clarify its depth and outline."
+  },
+  {
+   "id": 167,
+   "box_2d": [
+    726,
+    928,
+    750,
+    960
+   ],
+   "label": "rear gray round planter behind cream pots",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Only the rim is visible; a higher view would establish its boundary."
+  },
+  {
+   "id": 168,
+   "box_2d": [
+    727,
+    727,
+    798,
+    775
+   ],
+   "label": "large pale blue-gray rounded planter behind palm",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 169,
+   "box_2d": [
+    730,
+    414,
+    854,
+    474
+   ],
+   "label": "tall brown open-weave plant basket",
+   "object_class": "prop",
+   "role": "holds trailing plant",
+   "status": "amber",
+   "uncertainty": "Could also be basket merchandise; a tag would resolve this."
+  },
+  {
+   "id": 170,
+   "box_2d": [
+    730,
+    235,
+    797,
+    270
+   ],
+   "label": "partly hidden gray banded planter left of bottom pair",
+   "object_class": "product",
+   "role": "apparent planter merchandise",
+   "status": "amber",
+   "uncertainty": "Foreground leaves obscure most of the vessel; a clear side view would help."
+  },
+  {
+   "id": 171,
+   "box_2d": [
+    738,
+    865,
+    800,
+    908
+   ],
+   "label": "pale blue-gray tall rounded planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 172,
+   "box_2d": [
+    739,
+    902,
+    797,
+    931
+   ],
+   "label": "left cream tall rounded planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 173,
+   "box_2d": [
+    740,
+    928,
+    797,
+    957
+   ],
+   "label": "right cream tall rounded planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 174,
+   "box_2d": [
+    740,
+    776,
+    780,
+    846
+   ],
+   "label": "rear wide pale blue-gray bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 175,
+   "box_2d": [
+    752,
+    783,
+    800,
+    854
+   ],
+   "label": "front wide pale blue-gray bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 176,
+   "box_2d": [
+    779,
+    554,
+    929,
+    735
+   ],
+   "label": "natural woven rug with fringe",
+   "object_class": "prop",
+   "role": "vignette surface covering",
+   "status": "amber",
+   "uncertainty": "Could also be rug merchandise; a tag would resolve this."
+  },
+  {
+   "id": 177,
+   "box_2d": [
+    787,
+    658,
+    899,
+    740
+   ],
+   "label": "foreground black-and-white zigzag basket with tan rim",
+   "object_class": "prop",
+   "role": "palm cover pot",
+   "status": "amber",
+   "uncertainty": "Could also be basket merchandise; a tag would resolve this."
+  },
+  {
+   "id": 178,
+   "box_2d": [
+    797,
+    244,
+    813,
+    396
+   ],
+   "label": "lowest visible left shelf",
+   "object_class": "fixture",
+   "role": "large planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 179,
+   "box_2d": [
+    799,
+    736,
+    815,
+    969
+   ],
+   "label": "lowest visible right shelf",
+   "object_class": "fixture",
+   "role": "large planter support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 180,
+   "box_2d": [
+    795,
+    371,
+    952,
+    743
+   ],
+   "label": "low wood display plinth with dark slatted deck",
+   "object_class": "fixture",
+   "role": "supports central vignette",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 181,
+   "box_2d": [
+    811,
+    260,
+    841,
+    396
+   ],
+   "label": "left shelving base kickplate",
+   "object_class": "fixture",
+   "role": "finishes shelving base",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 182,
+   "box_2d": [
+    813,
+    737,
+    845,
+    903
+   ],
+   "label": "right shelving base kickplate",
+   "object_class": "fixture",
+   "role": "finishes shelving base",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 183,
+   "box_2d": [
+    813,
+    901,
+    845,
+    969
+   ],
+   "label": "far-right shelving base kickplate section",
+   "object_class": "fixture",
+   "role": "finishes shelving base",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 184,
+   "box_2d": [
+    697,
+    187,
+    825,
+    257
+   ],
+   "label": "small broad-leaved foreground plant",
+   "object_class": "product",
+   "role": "apparent nursery stock",
+   "status": "amber",
+   "uncertainty": "Its leaves overlap the sword-leaved plants; a side view would establish which stems share its pot."
+  },
+  {
+   "id": 185,
+   "box_2d": [
+    780,
+    226,
+    830,
+    247
+   ],
+   "label": "terracotta-colored plastic nursery pot",
+   "object_class": "product",
+   "role": "container for foreground nursery plant",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 186,
+   "box_2d": [
+    685,
+    157,
+    847,
+    230
+   ],
+   "label": "rear sword-leaved nursery plant",
+   "object_class": "product",
+   "role": "plant merchandise",
+   "status": "amber",
+   "uncertainty": "Leaf bases overlap adjacent plants; a top view would establish the full spread."
+  },
+  {
+   "id": 187,
+   "box_2d": [
+    814,
+    191,
+    857,
+    231
+   ],
+   "label": "rear black plastic nursery pot",
+   "object_class": "product",
+   "role": "container for nursery plant",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 188,
+   "box_2d": [
+    641,
+    80,
+    867,
+    188
+   ],
+   "label": "upright sword-leaved plant in middle of left bin",
+   "object_class": "product",
+   "role": "plant merchandise",
+   "status": "amber",
+   "uncertainty": "Overlapping leaves cannot all be assigned to a pot from this angle; an overhead view would help."
+  },
+  {
+   "id": 189,
+   "box_2d": [
+    827,
+    160,
+    884,
+    216
+   ],
+   "label": "black nursery pot with pale tag near rim",
+   "object_class": "product",
+   "role": "container for nursery plant",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 190,
+   "box_2d": [
+    834,
+    180,
+    857,
+    191
+   ],
+   "label": "pale insert tag in black nursery pot",
+   "object_class": "signage",
+   "role": "plant information",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 191,
+   "box_2d": [
+    638,
+    32,
+    901,
+    167
+   ],
+   "label": "tall sword-leaved plant forward of middle pots",
+   "object_class": "product",
+   "role": "plant merchandise",
+   "status": "amber",
+   "uncertainty": "Adjacent leaf fans overlap heavily; a view from above would separate them."
+  },
+  {
+   "id": 192,
+   "box_2d": [
+    859,
+    133,
+    922,
+    197
+   ],
+   "label": "black nursery pot with green sticker",
+   "object_class": "product",
+   "role": "container for nursery plant",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 193,
+   "box_2d": [
+    871,
+    180,
+    888,
+    189
+   ],
+   "label": "green sticker on black nursery pot",
+   "object_class": "signage",
+   "role": "apparent stock or price information",
+   "status": "amber",
+   "uncertainty": "Text is not legible; a closer view would identify the information."
+  },
+  {
+   "id": 194,
+   "box_2d": [
+    645,
+    0,
+    940,
+    140
+   ],
+   "label": "sword-leaved nursery plant behind nearest pot",
+   "object_class": "product",
+   "role": "plant merchandise",
+   "status": "amber",
+   "uncertainty": "Numerous leaves cross between pots; an overhead view would establish the full plant boundary."
+  },
+  {
+   "id": 195,
+   "box_2d": [
+    896,
+    96,
+    952,
+    145
+   ],
+   "label": "black nursery pot behind nearest pot",
+   "object_class": "product",
+   "role": "container for nursery plant",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 196,
+   "box_2d": [
+    670,
+    0,
+    971,
+    134
+   ],
+   "label": "foreground sword-leaved nursery plant",
+   "object_class": "product",
+   "role": "plant merchandise",
+   "status": "amber",
+   "uncertainty": "Cropped and intermingled with neighboring plants; a wider overhead view would establish its spread."
+  },
+  {
+   "id": 197,
+   "box_2d": [
+    921,
+    43,
+    1000,
+    122
+   ],
+   "label": "nearest black plastic nursery pot",
+   "object_class": "product",
+   "role": "container for nursery plant",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 198,
+   "box_2d": [
+    797,
+    80,
+    1000,
+    268
+   ],
+   "label": "light gray left foreground display bin",
+   "object_class": "fixture",
+   "role": "contains nursery stock",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 199,
+   "box_2d": [
+    705,
+    964,
+    839,
+    1000
+   ],
+   "label": "cropped broad-leaved nursery plant at right",
+   "object_class": "product",
+   "role": "apparent plant merchandise",
+   "status": "amber",
+   "uncertainty": "Crop and overlapping leaves prevent confirmation that all visible foliage shares one pot; a wider view would help."
+  },
+  {
+   "id": 200,
+   "box_2d": [
+    811,
+    965,
+    863,
+    1000
+   ],
+   "label": "terracotta-colored nursery pot at right edge",
+   "object_class": "product",
+   "role": "container for nursery plant",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 201,
+   "box_2d": [
+    823,
+    945,
+    931,
+    1000
+   ],
+   "label": "cropped light gray right foreground display bin",
+   "object_class": "fixture",
+   "role": "contains nursery stock",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 202,
+   "box_2d": [
+    899,
+    962,
+    1000,
+    1000
+   ],
+   "label": "cropped gray-and-white patterned object below right bin",
+   "object_class": "other",
+   "role": "unclear; possible planter or display base",
+   "status": "amber",
+   "uncertainty": "The crop and image overlay hide its outline; a wider unobstructed view would resolve its identity."
+  }
+ ],
+ "summary": {
+  "total": 202,
+  "counts": {
+   "green": 140,
+   "amber": 62,
+   "red": 0
+  },
+  "percent": {
+   "green": 69.3,
+   "amber": 30.7,
+   "red": 0.0
+  },
+  "by_class": {
+   "fixture": 30,
+   "product": 133,
+   "signage": 12,
+   "prop": 25,
+   "other": 2
+  },
+  "basis": "ai_self_assessment"
+ },
+ "model": "openai:gpt-6.2-sol"
+}

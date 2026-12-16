@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import { use } from "react";
 import BeforeAfter from "@/components/BeforeAfter";
+import TrafficLight from "@/components/TrafficLight";
 import LiveProgress from "@/components/LiveProgress";
 import Results from "@/components/Results";
 import { ApiError, getAnalysis, type Analysis } from "@/lib/api";
@@ -29,6 +30,9 @@ const GIVE_UP_MS = 240_000;
 // abandons it after 90s. Polling for it gets its own allowance, counted from the
 // moment the review completed, so a slow picture never cuts the review short.
 const IMAGE_GIVE_UP_MS = 150_000;
+// The traffic-light inventory runs beside the picture; the server abandons it
+// after 240s, and a dense shelf genuinely takes two to four minutes.
+const INVENTORY_GIVE_UP_MS = 300_000;
 // A revision after approved feedback takes 10-20s, and the server abandons one
 // after two minutes. Counted from when the page first saw it pending.
 const REVISION_GIVE_UP_MS = 150_000;
@@ -41,6 +45,7 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [imageGaveUp, setImageGaveUp] = useState(false);
+  const [inventoryGaveUp, setInventoryGaveUp] = useState(false);
   const startedAt = useRef(Date.now());
   const completedAt = useRef<number | null>(null);
   const revisingSince = useRef<number | null>(null);
@@ -64,6 +69,11 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
           if (next.image_status === "pending") {
             completedAt.current ??= Date.now();
             if (Date.now() - completedAt.current > IMAGE_GIVE_UP_MS) setImageGaveUp(true);
+            else waiting = true;
+          }
+          if (next.inventory_status === "pending") {
+            completedAt.current ??= Date.now();
+            if (Date.now() - completedAt.current > INVENTORY_GIVE_UP_MS) setInventoryGaveUp(true);
             else waiting = true;
           }
           if (next.sections.some((s) => s.revision_status === "pending")) {
@@ -161,7 +171,12 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
       <div className="mt-6">
         <Results
           analysis={analysis}
-          afterActions={<BeforeAfter analysis={analysis} gaveUp={imageGaveUp} />}
+          afterActions={
+            <div className="space-y-6">
+              <BeforeAfter analysis={analysis} gaveUp={imageGaveUp} />
+              <TrafficLight analysis={analysis} gaveUp={inventoryGaveUp} />
+            </div>
+          }
           onFeedbackSent={() => refresh.current()}
         />
       </div>

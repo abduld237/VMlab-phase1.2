@@ -10,6 +10,7 @@ confirm the API returns 404 rather than data -- and 404 rather than 403, because
 from __future__ import annotations
 
 import io
+import json
 import os
 import subprocess
 import sys
@@ -989,6 +990,89 @@ async def test_an_image_left_pending_by_a_restart_is_marked_failed(client):
         )
     body = (await client.get(f"/api/analyses/{analysis_id}", headers=auth(ALICE))).json()
     assert body["image_status"] == "failed"
+
+
+class _InventoryClient:
+    """Stands in for OpenRouterClient inside _generate_inventory."""
+
+    fail = False
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return None
+
+    async def complete(self, **kwargs):
+        from vmlab.models.openrouter import Completion, OpenRouterError
+
+        if _InventoryClient.fail:
+            raise OpenRouterError("stub inventory failure")
+        return Completion(
+            text=json.dumps({"objects": [
+                {"id": 1, "box_2d": [100, 100, 400, 400], "label": "vase", "object_class": "product",
+                 "role": "merchandise", "status": "green", "uncertainty": ""},
+                {"id": 2, "box_2d": [500, 500, 900, 900], "label": "cup", "object_class": "other",
+                 "role": "unclear", "status": "amber", "uncertainty": "prop or customer's cup"},
+            ]}),
+            model="stub", cost_usd=0.02,
+        )
+
+
+async def _analysis_with_pending_inventory() -> str:
+    from vmlab.tenancy.session import service_session
+
+    analysis_id = await _analysis_with_pending_image()
+    async with service_session() as connection:
+        await connection.execute(
+            "update public.analyses set inventory_status = 'pending' where id = %s", (analysis_id,)
+        )
+    return analysis_id
+
+
+async def test_a_traffic_light_inventory_is_stored_and_returned(client):
+    from vmlab.api.routes.analyses import _generate_inventory
+
+    _InventoryClient.fail = False
+    analysis_id = await _analysis_with_pending_inventory()
+    await _generate_inventory(
+        analysis_id=analysis_id, photo=photo_bytes(), client_factory=_InventoryClient
+    )
+
+    body = (await client.get(f"/api/analyses/{analysis_id}", headers=auth(ALICE))).json()
+    assert body["inventory_status"] == "complete"
+    assert [o["status"] for o in body["inventory"]["objects"]] == ["green", "amber"]
+    assert body["inventory"]["summary"]["percent"] == {"green": 50.0, "amber": 50.0, "red": 0.0}
+    assert float(body["inventory_cost_usd"]) == pytest.approx(0.02)
+
+
+async def test_a_failed_inventory_never_breaks_the_review(client):
+    from vmlab.api.routes.analyses import _generate_inventory
+
+    _InventoryClient.fail = True
+    analysis_id = await _analysis_with_pending_inventory()
+    await _generate_inventory(  # must not raise
+        analysis_id=analysis_id, photo=photo_bytes(), client_factory=_InventoryClient
+    )
+    _InventoryClient.fail = False
+
+    body = (await client.get(f"/api/analyses/{analysis_id}", headers=auth(ALICE))).json()
+    assert body["status"] == "complete"
+    assert body["inventory_status"] == "failed"
+    assert body["inventory"] is None
+
+
+async def test_an_inventory_left_pending_by_a_restart_is_marked_failed(client):
+    from vmlab.tenancy.session import service_session
+
+    analysis_id = await _analysis_with_pending_inventory()
+    async with service_session() as connection:
+        await connection.execute(
+            "update public.analyses set created_at = now() - interval '1 hour' where id = %s",
+            (analysis_id,),
+        )
+    body = (await client.get(f"/api/analyses/{analysis_id}", headers=auth(ALICE))).json()
+    assert body["inventory_status"] == "failed"
 
 
 async def test_another_tenant_cannot_reach_the_image(client):

@@ -1,0 +1,767 @@
+{
+ "objects": [
+  {
+   "id": 1,
+   "box_2d": [
+    78,
+    807,
+    281,
+    874
+   ],
+   "label": "black wooden barstool",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 2,
+   "box_2d": [
+    80,
+    727,
+    285,
+    806
+   ],
+   "label": "black wooden barstool",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 3,
+   "box_2d": [
+    188,
+    899,
+    280,
+    959
+   ],
+   "label": "white ceramic plant pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 4,
+   "box_2d": [
+    215,
+    295,
+    296,
+    375
+   ],
+   "label": "white striated ceramic bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 5,
+   "box_2d": [
+    232,
+    210,
+    298,
+    273
+   ],
+   "label": "black ceramic pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 6,
+   "box_2d": [
+    328,
+    170,
+    387,
+    221
+   ],
+   "label": "white ceramic plant pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 7,
+   "box_2d": [
+    330,
+    48,
+    388,
+    102
+   ],
+   "label": "white round plant pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 8,
+   "box_2d": [
+    316,
+    233,
+    382,
+    269
+   ],
+   "label": "grey ceramic vase",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 9,
+   "box_2d": [
+    337,
+    338,
+    384,
+    378
+   ],
+   "label": "grey textured pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 10,
+   "box_2d": [
+    384,
+    324,
+    439,
+    378
+   ],
+   "label": "grey ceramic bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 11,
+   "box_2d": [
+    386,
+    283,
+    440,
+    328
+   ],
+   "label": "grey ceramic bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 12,
+   "box_2d": [
+    375,
+    224,
+    441,
+    269
+   ],
+   "label": "grey textured ceramic vase",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 13,
+   "box_2d": [
+    408,
+    54,
+    444,
+    88
+   ],
+   "label": "white ceramic cup pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 14,
+   "box_2d": [
+    414,
+    0,
+    445,
+    53
+   ],
+   "label": "grey ceramic pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 15,
+   "box_2d": [
+    316,
+    0,
+    390,
+    48
+   ],
+   "label": "grey textured pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 16,
+   "box_2d": [
+    368,
+    725,
+    434,
+    772
+   ],
+   "label": "light grey rounded ceramic pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 17,
+   "box_2d": [
+    371,
+    762,
+    433,
+    794
+   ],
+   "label": "light grey ceramic pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 18,
+   "box_2d": [
+    339,
+    884,
+    430,
+    951
+   ],
+   "label": "white ceramic planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 19,
+   "box_2d": [
+    309,
+    958,
+    427,
+    999
+   ],
+   "label": "grey marbled ceramic vase",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 20,
+   "box_2d": [
+    457,
+    896,
+    510,
+    927
+   ],
+   "label": "light beige textured pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 21,
+   "box_2d": [
+    457,
+    924,
+    511,
+    953
+   ],
+   "label": "light beige textured pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 22,
+   "box_2d": [
+    468,
+    725,
+    511,
+    756
+   ],
+   "label": "grey ceramic pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 23,
+   "box_2d": [
+    467,
+    757,
+    511,
+    794
+   ],
+   "label": "grey ceramic pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 24,
+   "box_2d": [
+    460,
+    792,
+    511,
+    846
+   ],
+   "label": "grey ceramic bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 25,
+   "box_2d": [
+    460,
+    848,
+    510,
+    898
+   ],
+   "label": "grey ceramic bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 26,
+   "box_2d": [
+    471,
+    72,
+    520,
+    117
+   ],
+   "label": "round woven-textured beige pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 27,
+   "box_2d": [
+    478,
+    144,
+    520,
+    182
+   ],
+   "label": "round woven-textured beige pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 28,
+   "box_2d": [
+    478,
+    183,
+    519,
+    222
+   ],
+   "label": "round woven-textured beige pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 29,
+   "box_2d": [
+    462,
+    224,
+    517,
+    271
+   ],
+   "label": "grey round ceramic pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 30,
+   "box_2d": [
+    463,
+    272,
+    517,
+    320
+   ],
+   "label": "grey round ceramic pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 31,
+   "box_2d": [
+    481,
+    23,
+    520,
+    68
+   ],
+   "label": "textured grey round ceramic pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 32,
+   "box_2d": [
+    482,
+    0,
+    521,
+    24
+   ],
+   "label": "textured grey round pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 33,
+   "box_2d": [
+    595,
+    439,
+    876,
+    626
+   ],
+   "label": "rattan rocking chair with cushion",
+   "object_class": "prop",
+   "role": "decorative prop",
+   "status": "amber",
+   "uncertainty": "Could be merchandise for sale or purely visual staging; no visible price tag."
+  },
+  {
+   "id": 34,
+   "box_2d": [
+    257,
+    516,
+    650,
+    592
+   ],
+   "label": "tall potted cactus in chevron pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 35,
+   "box_2d": [
+    604,
+    608,
+    903,
+    818
+   ],
+   "label": "potted palm plant in chevron basket",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 36,
+   "box_2d": [
+    297,
+    625,
+    477,
+    701
+   ],
+   "label": "hanging spider plant in wooden crate",
+   "object_class": "prop",
+   "role": "decorative prop",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 37,
+   "box_2d": [
+    520,
+    600,
+    651,
+    694
+   ],
+   "label": "snake plants in rectangular trough planter",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 38,
+   "box_2d": [
+    471,
+    403,
+    679,
+    512
+   ],
+   "label": "black metal glass-door cabinet",
+   "object_class": "fixture",
+   "role": "support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 39,
+   "box_2d": [
+    326,
+    393,
+    476,
+    492
+   ],
+   "label": "potted indoor plant",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 40,
+   "box_2d": [
+    287,
+    458,
+    489,
+    552
+   ],
+   "label": "framed vintage world map print",
+   "object_class": "prop",
+   "role": "decorative prop",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 41,
+   "box_2d": [
+    133,
+    381,
+    792,
+    730
+   ],
+   "label": "house-shaped wooden alcove structure",
+   "object_class": "fixture",
+   "role": "support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 42,
+   "box_2d": [
+    788,
+    370,
+    949,
+    747
+   ],
+   "label": "wooden display plinth with grey decking top",
+   "object_class": "fixture",
+   "role": "support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 43,
+   "box_2d": [
+    637,
+    2,
+    999,
+    259
+   ],
+   "label": "snake plants (Sansevieria) in nursery pots on low bench",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 44,
+   "box_2d": [
+    722,
+    269,
+    799,
+    323
+   ],
+   "label": "grey ceramic plant pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 45,
+   "box_2d": [
+    721,
+    324,
+    799,
+    380
+   ],
+   "label": "grey ceramic plant pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 46,
+   "box_2d": [
+    619,
+    222,
+    703,
+    264
+   ],
+   "label": "grey tall ceramic vase",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 47,
+   "box_2d": [
+    568,
+    799,
+    608,
+    831
+   ],
+   "label": "white ceramic cup pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 48,
+   "box_2d": [
+    568,
+    837,
+    608,
+    896
+   ],
+   "label": "white ceramic bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 49,
+   "box_2d": [
+    737,
+    866,
+    799,
+    905
+   ],
+   "label": "white ceramic cylinder pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 50,
+   "box_2d": [
+    736,
+    902,
+    796,
+    930
+   ],
+   "label": "textured white cup pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 51,
+   "box_2d": [
+    737,
+    928,
+    797,
+    957
+   ],
+   "label": "textured white cup pot",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 52,
+   "box_2d": [
+    743,
+    781,
+    799,
+    853
+   ],
+   "label": "white low ceramic dish bowl",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 53,
+   "box_2d": [
+    98,
+    83,
+    305,
+    240
+   ],
+   "label": "large graphic poster of textured ceramic pot",
+   "object_class": "signage",
+   "role": "decorative prop",
+   "status": "green",
+   "uncertainty": ""
+  }
+ ],
+ "summary": {
+  "total": 53,
+  "counts": {
+   "green": 52,
+   "amber": 1,
+   "red": 0
+  },
+  "percent": {
+   "green": 98.1,
+   "amber": 1.9,
+   "red": 0.0
+  },
+  "by_class": {
+   "product": 46,
+   "prop": 3,
+   "fixture": 3,
+   "signage": 1
+  },
+  "basis": "ai_self_assessment"
+ },
+ "model": "google/gemini-3.8-flash"
+}

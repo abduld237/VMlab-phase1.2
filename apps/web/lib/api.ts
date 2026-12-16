@@ -116,6 +116,30 @@ export type ProgressStep = {
   seconds?: number;
 };
 
+/** One object in the traffic-light inventory. Box is [ymin, xmin, ymax, xmax] on a 0-1000 grid. */
+export type InventoryObject = {
+  id: number;
+  box_2d: [number, number, number, number];
+  label: string;
+  object_class: "product" | "fixture" | "prop" | "signage" | "other";
+  role: string;
+  status: "green" | "amber" | "red";
+  uncertainty: string;
+};
+
+export type Inventory = {
+  objects: InventoryObject[];
+  summary: {
+    total: number;
+    counts: Record<"green" | "amber" | "red", number>;
+    percent: Record<"green" | "amber" | "red", number>;
+    by_class: Record<string, number>;
+    /** "ai_self_assessment" until an expert has validated the boxes. */
+    basis: string;
+  };
+  model: string;
+};
+
 export type Analysis = {
   id: string;
   status:
@@ -136,6 +160,9 @@ export type Analysis = {
   /** Short-lived signed URLs; null until available. They expire after 15 minutes. */
   photo_url: string | null;
   generated_image_url: string | null;
+  /** The traffic-light object inventory, made after the review like the picture. */
+  inventory_status?: "none" | "pending" | "complete" | "failed";
+  inventory?: Inventory | null;
   error_detail: string | null;
   created_at: string;
   completed_at: string | null;

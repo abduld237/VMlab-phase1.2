@@ -1,0 +1,1398 @@
+{
+ "objects": [
+  {
+   "id": 1,
+   "box_2d": [
+    3,
+    772,
+    79,
+    922
+   ],
+   "label": "Black dome pendant light",
+   "object_class": "fixture",
+   "role": "Overhead illumination",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 2,
+   "box_2d": [
+    40,
+    107,
+    530,
+    849
+   ],
+   "label": "Suspended maple-leaf installation in cream, pink and ochre",
+   "object_class": "prop",
+   "role": "Overhead decoration",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 3,
+   "box_2d": [
+    129,
+    0,
+    142,
+    154
+   ],
+   "label": "Left overhead lighting track",
+   "object_class": "fixture",
+   "role": "Supports spotlights",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 4,
+   "box_2d": [
+    139,
+    82,
+    169,
+    123
+   ],
+   "label": "Angled black spotlight",
+   "object_class": "fixture",
+   "role": "Illumination",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 5,
+   "box_2d": [
+    146,
+    9,
+    170,
+    40
+   ],
+   "label": "Lit left spotlight",
+   "object_class": "fixture",
+   "role": "Illumination",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 6,
+   "box_2d": [
+    149,
+    822,
+    163,
+    999
+   ],
+   "label": "Right overhead lighting track",
+   "object_class": "fixture",
+   "role": "Supports spotlights",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 7,
+   "box_2d": [
+    165,
+    833,
+    195,
+    862
+   ],
+   "label": "Angled right spotlight",
+   "object_class": "fixture",
+   "role": "Illumination",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 8,
+   "box_2d": [
+    166,
+    894,
+    191,
+    926
+   ],
+   "label": "Lit right spotlight",
+   "object_class": "fixture",
+   "role": "Illumination",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 9,
+   "box_2d": [
+    169,
+    969,
+    192,
+    999
+   ],
+   "label": "Lit spotlight at far right",
+   "object_class": "fixture",
+   "role": "Illumination",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 10,
+   "box_2d": [
+    228,
+    921,
+    271,
+    999
+   ],
+   "label": "Black wall sign with partial white lettering",
+   "object_class": "signage",
+   "role": "Wall communication",
+   "status": "amber",
+   "uncertainty": "Cropped lettering prevents distinguishing a directional sign from a department sign."
+  },
+  {
+   "id": 11,
+   "box_2d": [
+    243,
+    0,
+    290,
+    14
+   ],
+   "label": "Pale leaning book, cropped at left",
+   "object_class": "prop",
+   "role": "Apparent architectural decoration",
+   "status": "amber",
+   "uncertainty": "Could be a book or a book-shaped ornament; a side view would resolve it."
+  },
+  {
+   "id": 12,
+   "box_2d": [
+    243,
+    3,
+    290,
+    23
+   ],
+   "label": "Second pale leaning book",
+   "object_class": "prop",
+   "role": "Apparent architectural decoration",
+   "status": "amber",
+   "uncertainty": "A closer view would distinguish a book from a book-shaped ornament."
+  },
+  {
+   "id": 13,
+   "box_2d": [
+    244,
+    12,
+    290,
+    32
+   ],
+   "label": "Third pale leaning book",
+   "object_class": "prop",
+   "role": "Apparent architectural decoration",
+   "status": "amber",
+   "uncertainty": "A closer view would distinguish a book from a book-shaped ornament."
+  },
+  {
+   "id": 14,
+   "box_2d": [
+    245,
+    21,
+    289,
+    41
+   ],
+   "label": "Fourth pale leaning book",
+   "object_class": "prop",
+   "role": "Apparent architectural decoration",
+   "status": "amber",
+   "uncertainty": "A closer view would distinguish a book from a book-shaped ornament."
+  },
+  {
+   "id": 15,
+   "box_2d": [
+    247,
+    30,
+    288,
+    50
+   ],
+   "label": "Fifth pale leaning book",
+   "object_class": "prop",
+   "role": "Apparent architectural decoration",
+   "status": "amber",
+   "uncertainty": "A closer view would distinguish a book from a book-shaped ornament."
+  },
+  {
+   "id": 16,
+   "box_2d": [
+    250,
+    40,
+    287,
+    61
+   ],
+   "label": "Rightmost pale leaning book",
+   "object_class": "prop",
+   "role": "Apparent architectural decoration",
+   "status": "amber",
+   "uncertainty": "A closer view would distinguish a book from a book-shaped ornament."
+  },
+  {
+   "id": 17,
+   "box_2d": [
+    283,
+    0,
+    565,
+    202
+   ],
+   "label": "Wood-trimmed arch",
+   "object_class": "fixture",
+   "role": "Frames the left display area",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 18,
+   "box_2d": [
+    308,
+    0,
+    476,
+    124
+   ],
+   "label": "Dark candle-arm chandelier",
+   "object_class": "fixture",
+   "role": "Decorative illumination",
+   "status": "amber",
+   "uncertainty": "It could also be a lighting product on display; a price tag or store context would resolve this."
+  },
+  {
+   "id": 19,
+   "box_2d": [
+    332,
+    971,
+    377,
+    999
+   ],
+   "label": "Partly cropped black wall light",
+   "object_class": "fixture",
+   "role": "Apparent wall illumination",
+   "status": "amber",
+   "uncertainty": "A wider view would establish whether this is a light or another wall-mounted object."
+  },
+  {
+   "id": 20,
+   "box_2d": [
+    397,
+    572,
+    450,
+    611
+   ],
+   "label": "Left clear glass dome",
+   "object_class": "prop",
+   "role": "Background cabinet-top display",
+   "status": "amber",
+   "uncertainty": "Could be a cloche for sale or a decorative cover; a closer view and a tag would help."
+  },
+  {
+   "id": 21,
+   "box_2d": [
+    405,
+    602,
+    451,
+    641
+   ],
+   "label": "Right clear glass dome",
+   "object_class": "prop",
+   "role": "Background cabinet-top display",
+   "status": "amber",
+   "uncertainty": "Could be a separate cloche or a reflection through overlapping glass; a side view would resolve it."
+  },
+  {
+   "id": 22,
+   "box_2d": [
+    418,
+    263,
+    428,
+    306
+   ],
+   "label": "Upper cream horizontal book-like piece",
+   "object_class": "prop",
+   "role": "Apparent wall decoration",
+   "status": "amber",
+   "uncertainty": "Leaves obscure whether this is a separate book or part of a built ornament."
+  },
+  {
+   "id": 23,
+   "box_2d": [
+    429,
+    271,
+    438,
+    308
+   ],
+   "label": "Thin pale horizontal book-like piece",
+   "object_class": "prop",
+   "role": "Apparent wall decoration",
+   "status": "amber",
+   "uncertainty": "A side view would show whether it is a separate book."
+  },
+  {
+   "id": 24,
+   "box_2d": [
+    444,
+    267,
+    453,
+    306
+   ],
+   "label": "Pale horizontal book-like piece",
+   "object_class": "prop",
+   "role": "Apparent wall decoration",
+   "status": "amber",
+   "uncertainty": "A side view would show whether it is a separate book."
+  },
+  {
+   "id": 25,
+   "box_2d": [
+    444,
+    118,
+    556,
+    185
+   ],
+   "label": "Tall framed pale print",
+   "object_class": "signage",
+   "role": "Graphic behind the left display",
+   "status": "amber",
+   "uncertainty": "Text is illegible; a close-up would distinguish artwork from store messaging."
+  },
+  {
+   "id": 26,
+   "box_2d": [
+    446,
+    501,
+    622,
+    796
+   ],
+   "label": "Brown wooden hutch",
+   "object_class": "fixture",
+   "role": "Background display support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 27,
+   "box_2d": [
+    454,
+    260,
+    464,
+    316
+   ],
+   "label": "Wide cream horizontal book-like piece",
+   "object_class": "prop",
+   "role": "Apparent wall decoration",
+   "status": "amber",
+   "uncertainty": "Could be a book or part of the wall ornament; a side view would resolve it."
+  },
+  {
+   "id": 28,
+   "box_2d": [
+    454,
+    600,
+    577,
+    741
+   ],
+   "label": "Copper-colored foliage spray in rear round vase",
+   "object_class": "prop",
+   "role": "Decorates the vase display",
+   "status": "amber",
+   "uncertainty": "May comprise several separate stems, and the stems could be sold; a view of the vase opening and tags would help."
+  },
+  {
+   "id": 29,
+   "box_2d": [
+    465,
+    266,
+    475,
+    312
+   ],
+   "label": "Tan horizontal book-like piece",
+   "object_class": "prop",
+   "role": "Apparent wall decoration",
+   "status": "amber",
+   "uncertainty": "A side view would show whether it is a separate book."
+  },
+  {
+   "id": 30,
+   "box_2d": [
+    476,
+    302,
+    485,
+    348
+   ],
+   "label": "Short pale horizontal book-like piece",
+   "object_class": "prop",
+   "role": "Apparent wall decoration",
+   "status": "amber",
+   "uncertainty": "A side view would show whether it is a separate book."
+  },
+  {
+   "id": 31,
+   "box_2d": [
+    475,
+    961,
+    523,
+    999
+   ],
+   "label": "Upper right wall placard",
+   "object_class": "signage",
+   "role": "Wall communication",
+   "status": "amber",
+   "uncertainty": "A close-up is needed to read its purpose."
+  },
+  {
+   "id": 32,
+   "box_2d": [
+    484,
+    512,
+    610,
+    558
+   ],
+   "label": "Tall russet stem behind the front vase",
+   "object_class": "prop",
+   "role": "Adds height to the vase arrangement",
+   "status": "amber",
+   "uncertainty": "The base is hidden, so it is unclear whether this is a separate stem or a branch of the front spray."
+  },
+  {
+   "id": 33,
+   "box_2d": [
+    487,
+    302,
+    497,
+    346
+   ],
+   "label": "Cream horizontal book-like piece",
+   "object_class": "prop",
+   "role": "Apparent wall decoration",
+   "status": "amber",
+   "uncertainty": "A side view would show whether it is a separate book."
+  },
+  {
+   "id": 34,
+   "box_2d": [
+    496,
+    750,
+    530,
+    778
+   ],
+   "label": "Small dark upright card in hutch",
+   "object_class": "signage",
+   "role": "Possible product or display information",
+   "status": "amber",
+   "uncertainty": "Could be a sign or a book spine; a closer view would resolve it."
+  },
+  {
+   "id": 35,
+   "box_2d": [
+    498,
+    303,
+    507,
+    348
+   ],
+   "label": "Pale horizontal book-like piece",
+   "object_class": "prop",
+   "role": "Apparent wall decoration",
+   "status": "amber",
+   "uncertainty": "A side view would show whether it is a separate book."
+  },
+  {
+   "id": 36,
+   "box_2d": [
+    501,
+    81,
+    565,
+    167
+   ],
+   "label": "Brown frame containing a collage of small images",
+   "object_class": "signage",
+   "role": "Shelf graphic",
+   "status": "amber",
+   "uncertainty": "Could be promotional material or framed art; a readable close-up would resolve it."
+  },
+  {
+   "id": 37,
+   "box_2d": [
+    508,
+    308,
+    520,
+    350
+   ],
+   "label": "Bottom tan horizontal book-like piece",
+   "object_class": "prop",
+   "role": "Apparent wall decoration",
+   "status": "amber",
+   "uncertainty": "A side view would show whether it is a separate book."
+  },
+  {
+   "id": 38,
+   "box_2d": [
+    524,
+    0,
+    564,
+    14
+   ],
+   "label": "Cropped upright pale rectangular item",
+   "object_class": "product",
+   "role": "Possible book or mounted print",
+   "status": "amber",
+   "uncertainty": "Only the edge is visible; a front view is needed."
+  },
+  {
+   "id": 39,
+   "box_2d": [
+    525,
+    11,
+    565,
+    25
+   ],
+   "label": "Narrow upright beige rectangular item",
+   "object_class": "product",
+   "role": "Possible book or mounted print",
+   "status": "amber",
+   "uncertainty": "Only the edge is visible; a front view is needed."
+  },
+  {
+   "id": 40,
+   "box_2d": [
+    526,
+    25,
+    563,
+    39
+   ],
+   "label": "Small dark upright object",
+   "object_class": "other",
+   "role": "Possible bookend or ornament",
+   "status": "amber",
+   "uncertainty": "The silhouette is indistinct; a closer view would resolve its identity."
+  },
+  {
+   "id": 41,
+   "box_2d": [
+    527,
+    436,
+    643,
+    518
+   ],
+   "label": "Tall ivory vertically fluted jar or vase",
+   "object_class": "product",
+   "role": "Apparent vase merchandise",
+   "status": "amber",
+   "uncertainty": "The stepped top could be a lid or a vase neck; a side view or product tag would clarify."
+  },
+  {
+   "id": 42,
+   "box_2d": [
+    526,
+    729,
+    628,
+    877
+   ],
+   "label": "Copper leafy spray in right front vase",
+   "object_class": "prop",
+   "role": "Decorates the vase display",
+   "status": "amber",
+   "uncertainty": "Overlapping branches may be separate stems; a view of the opening and price tags would clarify."
+  },
+  {
+   "id": 43,
+   "box_2d": [
+    535,
+    962,
+    585,
+    999
+   ],
+   "label": "Lower right wall placard",
+   "object_class": "signage",
+   "role": "Wall communication",
+   "status": "amber",
+   "uncertainty": "A close-up is needed to read its purpose."
+  },
+  {
+   "id": 44,
+   "box_2d": [
+    537,
+    670,
+    678,
+    748
+   ],
+   "label": "Tall cream vertically ribbed vase",
+   "object_class": "product",
+   "role": "Apparent vase merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 45,
+   "box_2d": [
+    559,
+    448,
+    618,
+    535
+   ],
+   "label": "Short copper leafy spray in front center vase",
+   "object_class": "prop",
+   "role": "Decorates the vase display",
+   "status": "amber",
+   "uncertainty": "May contain multiple stems or be sold separately; the vase opening and a tag would clarify."
+  },
+  {
+   "id": 46,
+   "box_2d": [
+    562,
+    323,
+    715,
+    473
+   ],
+   "label": "Large ivory crosshatched bottle vase",
+   "object_class": "product",
+   "role": "Vase merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 47,
+   "box_2d": [
+    562,
+    9,
+    575,
+    360
+   ],
+   "label": "Long narrow wooden wall shelf",
+   "object_class": "fixture",
+   "role": "Supports framed objects",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 48,
+   "box_2d": [
+    567,
+    580,
+    684,
+    725
+   ],
+   "label": "Large ivory round vase with fine horizontal texture",
+   "object_class": "product",
+   "role": "Vase merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 49,
+   "box_2d": [
+    573,
+    546,
+    599,
+    612
+   ],
+   "label": "Small pale framed rectangle in hutch",
+   "object_class": "signage",
+   "role": "Possible shelf label or small print",
+   "status": "amber",
+   "uncertainty": "A closer view would distinguish a ticket from framed artwork."
+  },
+  {
+   "id": 50,
+   "box_2d": [
+    584,
+    22,
+    612,
+    103
+   ],
+   "label": "Small copper-green foliage sprig at left",
+   "object_class": "prop",
+   "role": "Decorative foliage",
+   "status": "amber",
+   "uncertainty": "Could be one spray or multiple stems; a closer view of the base would resolve it."
+  },
+  {
+   "id": 51,
+   "box_2d": [
+    597,
+    236,
+    717,
+    327
+   ],
+   "label": "Small beige narrow-neck bottle vase",
+   "object_class": "product",
+   "role": "Vase merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 52,
+   "box_2d": [
+    606,
+    20,
+    637,
+    79
+   ],
+   "label": "Tilted pale rectangular card or container at left",
+   "object_class": "other",
+   "role": "Possible shelf communication or plant holder",
+   "status": "amber",
+   "uncertainty": "The front is blurred; a close-up would distinguish a card from a container."
+  },
+  {
+   "id": 53,
+   "box_2d": [
+    614,
+    458,
+    718,
+    585
+   ],
+   "label": "Squat round ivory vase with irregular ribbed texture",
+   "object_class": "product",
+   "role": "Vase merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 54,
+   "box_2d": [
+    616,
+    736,
+    680,
+    852
+   ],
+   "label": "Round white embossed vase at right",
+   "object_class": "product",
+   "role": "Vase merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 55,
+   "box_2d": [
+    618,
+    72,
+    643,
+    199
+   ],
+   "label": "Folded beige textile on left shelf",
+   "object_class": "product",
+   "role": "Apparent textile merchandise",
+   "status": "amber",
+   "uncertainty": "Could be a cushion, folded throw or more than one textile; a side view would resolve the count."
+  },
+  {
+   "id": 56,
+   "box_2d": [
+    629,
+    581,
+    712,
+    681
+   ],
+   "label": "Upright Magnolia magazine",
+   "object_class": "product",
+   "role": "Face-out publication display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 57,
+   "box_2d": [
+    633,
+    0,
+    655,
+    80
+   ],
+   "label": "Thick brown rectangular item on left shelf",
+   "object_class": "other",
+   "role": "Possible riser or boxed merchandise",
+   "status": "amber",
+   "uncertainty": "A closer view would distinguish a wooden block, box or book."
+  },
+  {
+   "id": 58,
+   "box_2d": [
+    633,
+    306,
+    713,
+    339
+   ],
+   "label": "Partly hidden beige vessel between left vases",
+   "object_class": "product",
+   "role": "Possible additional vase merchandise",
+   "status": "amber",
+   "uncertainty": "Only a curved sliver is visible; a side view would establish whether it is a separate vessel."
+  },
+  {
+   "id": 59,
+   "box_2d": [
+    640,
+    84,
+    662,
+    108
+   ],
+   "label": "White jar, upper row left",
+   "object_class": "product",
+   "role": "Apparent jarred merchandise",
+   "status": "amber",
+   "uncertainty": "A label is needed to confirm candle or other contents."
+  },
+  {
+   "id": 60,
+   "box_2d": [
+    640,
+    109,
+    663,
+    134
+   ],
+   "label": "White jar, upper row second from left",
+   "object_class": "product",
+   "role": "Apparent jarred merchandise",
+   "status": "amber",
+   "uncertainty": "A label is needed to confirm contents."
+  },
+  {
+   "id": 61,
+   "box_2d": [
+    640,
+    135,
+    663,
+    161
+   ],
+   "label": "White jar, upper row third from left",
+   "object_class": "product",
+   "role": "Apparent jarred merchandise",
+   "status": "amber",
+   "uncertainty": "A label is needed to confirm contents."
+  },
+  {
+   "id": 62,
+   "box_2d": [
+    640,
+    161,
+    663,
+    188
+   ],
+   "label": "White jar, upper row right",
+   "object_class": "product",
+   "role": "Apparent jarred merchandise",
+   "status": "amber",
+   "uncertainty": "A label is needed to confirm contents."
+  },
+  {
+   "id": 63,
+   "box_2d": [
+    638,
+    212,
+    685,
+    248
+   ],
+   "label": "Brown rectangular object behind small vase",
+   "object_class": "other",
+   "role": "Possible packaging or display riser",
+   "status": "amber",
+   "uncertainty": "Occluded by the vase; a side view would identify it."
+  },
+  {
+   "id": 64,
+   "box_2d": [
+    654,
+    11,
+    666,
+    70
+   ],
+   "label": "Dark flat rectangular item, left shelf",
+   "object_class": "product",
+   "role": "Possible book or notebook merchandise",
+   "status": "amber",
+   "uncertainty": "A view of the cover would distinguish it from a tray."
+  },
+  {
+   "id": 65,
+   "box_2d": [
+    664,
+    84,
+    687,
+    109
+   ],
+   "label": "White jar, lower row left",
+   "object_class": "product",
+   "role": "Apparent jarred merchandise",
+   "status": "amber",
+   "uncertainty": "A label is needed to confirm contents."
+  },
+  {
+   "id": 66,
+   "box_2d": [
+    664,
+    110,
+    688,
+    136
+   ],
+   "label": "White jar, lower row second from left",
+   "object_class": "product",
+   "role": "Apparent jarred merchandise",
+   "status": "amber",
+   "uncertainty": "A label is needed to confirm contents."
+  },
+  {
+   "id": 67,
+   "box_2d": [
+    664,
+    136,
+    688,
+    162
+   ],
+   "label": "White jar, lower row third from left",
+   "object_class": "product",
+   "role": "Apparent jarred merchandise",
+   "status": "amber",
+   "uncertainty": "A label is needed to confirm contents."
+  },
+  {
+   "id": 68,
+   "box_2d": [
+    665,
+    163,
+    688,
+    191
+   ],
+   "label": "White jar, lower row right",
+   "object_class": "product",
+   "role": "Apparent jarred merchandise",
+   "status": "amber",
+   "uncertainty": "A label is needed to confirm contents."
+  },
+  {
+   "id": 69,
+   "box_2d": [
+    669,
+    10,
+    675,
+    67
+   ],
+   "label": "Top pale-edged booklet on left shelf",
+   "object_class": "product",
+   "role": "Apparent publication merchandise",
+   "status": "amber",
+   "uncertainty": "Only the edge is visible; the cover would identify it."
+  },
+  {
+   "id": 70,
+   "box_2d": [
+    674,
+    10,
+    679,
+    67
+   ],
+   "label": "Second pale-edged booklet on left shelf",
+   "object_class": "product",
+   "role": "Apparent publication merchandise",
+   "status": "amber",
+   "uncertainty": "Only the edge is visible; the cover would identify it."
+  },
+  {
+   "id": 71,
+   "box_2d": [
+    676,
+    682,
+    713,
+    739
+   ],
+   "label": "White labeled cylindrical jar",
+   "object_class": "product",
+   "role": "Apparent candle merchandise",
+   "status": "amber",
+   "uncertainty": "A readable label or a view of the top would confirm the contents."
+  },
+  {
+   "id": 72,
+   "box_2d": [
+    676,
+    747,
+    681,
+    863
+   ],
+   "label": "Pink-spined publication, top copy",
+   "object_class": "product",
+   "role": "Publication merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 73,
+   "box_2d": [
+    678,
+    10,
+    684,
+    67
+   ],
+   "label": "Third pale-edged booklet on left shelf",
+   "object_class": "product",
+   "role": "Apparent publication merchandise",
+   "status": "amber",
+   "uncertainty": "Only the edge is visible; the cover would identify it."
+  },
+  {
+   "id": 74,
+   "box_2d": [
+    680,
+    747,
+    684,
+    864
+   ],
+   "label": "Pink-spined publication, second copy",
+   "object_class": "product",
+   "role": "Publication merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 75,
+   "box_2d": [
+    684,
+    10,
+    690,
+    67
+   ],
+   "label": "Bottom pale-edged booklet on left shelf",
+   "object_class": "product",
+   "role": "Apparent publication merchandise",
+   "status": "amber",
+   "uncertainty": "Only the edge is visible; the cover would identify it."
+  },
+  {
+   "id": 76,
+   "box_2d": [
+    684,
+    747,
+    688,
+    865
+   ],
+   "label": "Pink-spined publication, third copy",
+   "object_class": "product",
+   "role": "Publication merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 77,
+   "box_2d": [
+    687,
+    748,
+    692,
+    865
+   ],
+   "label": "Pink-spined publication, fourth copy",
+   "object_class": "product",
+   "role": "Publication merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 78,
+   "box_2d": [
+    689,
+    0,
+    719,
+    198
+   ],
+   "label": "Left wooden display shelf surface",
+   "object_class": "fixture",
+   "role": "Supports jars and flat merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 79,
+   "box_2d": [
+    691,
+    748,
+    695,
+    866
+   ],
+   "label": "Pink-spined publication, fifth copy",
+   "object_class": "product",
+   "role": "Publication merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 80,
+   "box_2d": [
+    695,
+    748,
+    699,
+    866
+   ],
+   "label": "Pink-spined publication, sixth copy",
+   "object_class": "product",
+   "role": "Publication merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 81,
+   "box_2d": [
+    698,
+    748,
+    703,
+    866
+   ],
+   "label": "Pink-spined publication, seventh copy",
+   "object_class": "product",
+   "role": "Publication merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 82,
+   "box_2d": [
+    700,
+    795,
+    859,
+    999
+   ],
+   "label": "Copper foliage arrangement at lower right",
+   "object_class": "prop",
+   "role": "Decorates the basket area",
+   "status": "amber",
+   "uncertainty": "The base is hidden and individual stems cannot be reliably separated; a side view would show the container and stem count."
+  },
+  {
+   "id": 83,
+   "box_2d": [
+    702,
+    749,
+    707,
+    866
+   ],
+   "label": "Pink-spined publication, eighth copy",
+   "object_class": "product",
+   "role": "Publication merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 84,
+   "box_2d": [
+    706,
+    749,
+    710,
+    867
+   ],
+   "label": "Pink-spined publication, ninth copy",
+   "object_class": "product",
+   "role": "Publication merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 85,
+   "box_2d": [
+    710,
+    749,
+    714,
+    867
+   ],
+   "label": "Pink-spined publication, bottom copy",
+   "object_class": "product",
+   "role": "Publication merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 86,
+   "box_2d": [
+    710,
+    132,
+    741,
+    912
+   ],
+   "label": "Thick rounded wooden display tabletop",
+   "object_class": "fixture",
+   "role": "Supports the main vase and publication display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 87,
+   "box_2d": [
+    733,
+    158,
+    805,
+    189
+   ],
+   "label": "Left turned wooden support leg",
+   "object_class": "fixture",
+   "role": "Supports a display surface",
+   "status": "amber",
+   "uncertainty": "Occlusion makes it unclear whether it supports the main top or a second fixture behind it."
+  },
+  {
+   "id": 88,
+   "box_2d": [
+    734,
+    373,
+    969,
+    686
+   ],
+   "label": "Black curved metal pedestal base",
+   "object_class": "fixture",
+   "role": "Supports the main tabletop",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 89,
+   "box_2d": [
+    739,
+    285,
+    803,
+    309
+   ],
+   "label": "Second turned wooden support leg",
+   "object_class": "fixture",
+   "role": "Supports a display surface",
+   "status": "amber",
+   "uncertainty": "A side view would show which wooden fixture it belongs to."
+  },
+  {
+   "id": 90,
+   "box_2d": [
+    743,
+    0,
+    803,
+    127
+   ],
+   "label": "Upper shallow wicker basket at far left",
+   "object_class": "product",
+   "role": "Basket merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 91,
+   "box_2d": [
+    772,
+    193,
+    803,
+    288
+   ],
+   "label": "Partly hidden shallow wicker basket under tabletop",
+   "object_class": "product",
+   "role": "Apparent basket merchandise",
+   "status": "amber",
+   "uncertainty": "Only a short section is visible; a side view would show the full basket."
+  },
+  {
+   "id": 92,
+   "box_2d": [
+    779,
+    0,
+    833,
+    140
+   ],
+   "label": "Second shallow wicker basket at far left",
+   "object_class": "product",
+   "role": "Basket merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 93,
+   "box_2d": [
+    800,
+    113,
+    958,
+    374
+   ],
+   "label": "Large dark wicker basket, rear left",
+   "object_class": "product",
+   "role": "Basket merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 94,
+   "box_2d": [
+    802,
+    669,
+    968,
+    939
+   ],
+   "label": "Large wicker basket with rope handle, rear right",
+   "object_class": "product",
+   "role": "Basket merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 95,
+   "box_2d": [
+    811,
+    0,
+    845,
+    118
+   ],
+   "label": "Third shallow wicker basket at far left",
+   "object_class": "product",
+   "role": "Apparent basket merchandise",
+   "status": "amber",
+   "uncertainty": "Could be a separate nested basket or the lower rim of the basket above; a side view would resolve it."
+  },
+  {
+   "id": 96,
+   "box_2d": [
+    814,
+    178,
+    980,
+    458
+   ],
+   "label": "Large pale rectangular wicker basket with rope handle, front left",
+   "object_class": "product",
+   "role": "Basket merchandise",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 97,
+   "box_2d": [
+    834,
+    0,
+    857,
+    118
+   ],
+   "label": "Lowest shallow wicker basket at far left",
+   "object_class": "product",
+   "role": "Apparent basket merchandise",
+   "status": "amber",
+   "uncertainty": "The narrow visible band could be a nested basket or the base of the basket above."
+  },
+  {
+   "id": 98,
+   "box_2d": [
+    848,
+    585,
+    986,
+    817
+   ],
+   "label": "Small rectangular wicker basket with rope handle, front right",
+   "object_class": "product",
+   "role": "Basket merchandise",
+   "status": "green",
+   "uncertainty": ""
+  }
+ ],
+ "summary": {
+  "total": 98,
+  "counts": {
+   "green": 38,
+   "amber": 60,
+   "red": 0
+  },
+  "percent": {
+   "green": 38.8,
+   "amber": 61.2,
+   "red": 0.0
+  },
+  "by_class": {
+   "fixture": 18,
+   "prop": 24,
+   "signage": 7,
+   "product": 45,
+   "other": 4
+  },
+  "basis": "ai_self_assessment"
+ },
+ "model": "openai:gpt-6.2-sol"
+}

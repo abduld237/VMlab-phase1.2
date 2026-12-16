@@ -1,0 +1,1323 @@
+{
+ "config": {
+  "vision_model": "google/gemini-2.5-flash-lite",
+  "reasoning_model": "google/gemini-3.8-flash",
+  "sentiment_model": "google/gemini-2.5-flash-lite",
+  "image_edit_model": "google/gemini-nano-banana-2.1",
+  "inventory_model": "google/gemini-3.8-flash",
+  "reasoning_effort": "low"
+ },
+ "runs": [
+  {
+   "image": "2.png",
+   "ok": true,
+   "review_s": 30.9,
+   "review_cost_usd": 0.030123,
+   "model_versions": {
+    "vision": "google/gemini-2.5-flash-lite via Google AI Studio",
+    "planner": "google/gemini-3.8-flash via Google AI Studio",
+    "commercial": "google/gemini-3.8-flash via Google AI Studio",
+    "creative_vm": "google/gemini-3.8-flash via Google AI Studio",
+    "retail_psychology": "google/gemini-3.8-flash via Google AI Studio",
+    "duplicate_judge": "google/gemini-3.8-flash",
+    "synthesis": "google/gemini-3.8-flash via Google AI Studio"
+   },
+   "errors": [],
+   "summary": "The window features a vibrant and high-energy collaborative capsule with distinctive styling and strong color contrast, but severe daylight reflections and lack of price or promotional framing risk losing passerby engagement before products can be parsed.",
+   "uncertainty": null,
+   "actions": [
+    {
+     "rank": 1,
+     "action": "Mitigate glass reflections and rebalance lighting to enhance figure-ground contrast across mannequins and lower pedestals.",
+     "rationale": "External glare and unbalanced top-heavy spotlights obstruct viewability and disrupt bottom-up visual attention, preventing passersby from decoding merchandise details.",
+     "effort": "moderate",
+     "confidence": 0.88,
+     "customer_impact": 5,
+     "commercial_impact": 4,
+     "urgency": 5,
+     "effort_score": 3,
+     "priority_score": 90,
+     "contributing_perspectives": [
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [
+      "APMDF-025",
+      "APMDF-032",
+      "CP-053",
+      "CP-056",
+      "APMDF-031",
+      "CP-049",
+      "CP-051"
+     ],
+     "trade_off": null
+    },
+    {
+     "rank": 2,
+     "action": "Elevate hero merchandise and integrate discreet collection price indicators and capsule storytelling signage.",
+     "rationale": "The hero green fringed dress lacks spatial hierarchy at floor level, and the absence of pricing cues or limited-edition context weakens commercial qualification and footfall conversion.",
+     "effort": "quick_win",
+     "confidence": 0.92,
+     "customer_impact": 4,
+     "commercial_impact": 5,
+     "urgency": 4,
+     "effort_score": 2,
+     "priority_score": 86,
+     "contributing_perspectives": [
+      "commercial",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [
+      "PAC-009",
+      "PAC-050",
+      "PAC-010",
+      "PAC-103",
+      "PAC-039",
+      "PAC-047"
+     ],
+     "trade_off": "Creative purity favors clean editorial aesthetics without price clutter, whereas commercial viability requires price architecture transparency to qualify traffic. This is resolved by introducing discreet 'collection starting from' cues that preserve visual elegance."
+    },
+    {
+     "rank": 3,
+     "action": "Realign mannequin orientations and integrate pedestal accessories directly into coordinated outfits.",
+     "rationale": "The left mannequin turns away in profile and the right mannequin strides outward off-frame, while accessories sit isolated on plinths rather than reinforcing complete cross-category looks.",
+     "effort": "quick_win",
+     "confidence": 0.8,
+     "customer_impact": 4,
+     "commercial_impact": 3,
+     "urgency": 3,
+     "effort_score": 1,
+     "priority_score": 74,
+     "contributing_perspectives": [
+      "creative_vm",
+      "retail_psychology",
+      "commercial"
+     ],
+     "supporting_rule_ids": [
+      "VM-004.31",
+      "PPS-018",
+      "PPS-042",
+      "CP-049",
+      "CP-051"
+     ],
+     "trade_off": null
+    }
+   ],
+   "findings": {
+    "commercial": [
+     {
+      "observation": "No pricing signage, shelf talkers, or price tickets are visible for any of the featured garments or accessories in the storefront display window.",
+      "recommendation": "Incorporate discreet but legible pricing cues or 'starting from' collection price point indicators in the window to qualify customer intent before entry.",
+      "reason": "Without visible pricing, passersby cannot evaluate price architecture or affordability, which risks intimidating price-conscious shoppers or attracting unqualified footfall. The diagnostic interpretation highlights that pricing clarity and authorised pricing evidence are critical to commercial decision-making.",
+      "confidence": 0.95,
+      "severity": "major",
+      "supporting_rule_ids": [
+       "PAC-009",
+       "PAC-050"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The hero green fringed dress is staged at floor level on the right side rather than on an elevated plinth or central tier above secondary pieces.",
+      "recommendation": "Elevate the hero piece above floor level using a dedicated platform to establish an explicit visual price and product hierarchy over secondary apparel.",
+      "reason": "Placing the hero product on the same horizontal plane as the secondary cluster flattens the merchandise hierarchy, diminishing perceived value and core-to-premium differentiation. Applying structured product mapping establishes clear commercial priority across the collection.",
+      "confidence": 0.9,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "PAC-010",
+       "PAC-103"
+      ],
+      "also_raised_by": [
+       "retail_psychology"
+      ]
+     },
+     {
+      "observation": "The signage reads 'SIMONMILLER MANGO' without accompanying callouts indicating a limited-edition capsule, exclusive launch, or collection positioning.",
+      "recommendation": "Add a dedicated promotional subtitle or callout (such as 'Limited Edition Capsule Collection' or a directional prompt to explore in-store) to the signage.",
+      "reason": "High-value collaboration lines require explicit promotional messaging to establish exclusivity and urgency, otherwise commercial intent fails to convert into active store footfall. Clear communication evidence is essential to support collaborative merchandising campaigns.",
+      "confidence": 0.88,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "PAC-039",
+       "PAC-047"
+      ],
+      "also_raised_by": []
+     }
+    ],
+    "creative_vm": [
+     {
+      "observation": "Centre of the window floor, between the mannequin cluster and the walking mannequin: three clear blue cylindrical pedestals are placed in a tight staggered cluster of varying heights, creating an awkward void on the right and heavy visual weight in the centre.",
+      "recommendation": "Redistribute the three cylindrical pedestals slightly to spread the elevation across the floor space, shifting the lowest pedestal forward and opening the spacing between the centre cluster and the right mannequin.",
+      "reason": "Plinth presentation requires a clean layout and edited assortment that supports the flow of the entire window rather than clustering into a tight knot that unbalances the fixture line.",
+      "confidence": 0.76,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "PPS-018",
+       "PPS-042"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Backdrop of the entire window: the intense watery teal background directly clashes with the warm yellow dress, orange patterned suit, and royal blue accessory.",
+      "recommendation": "Soften the colour conflict by placing neutral or tonal bridging elements near the back, or reposition the warm yellow and orange garments so they do not sit directly flat against the saturated teal wall.",
+      "reason": "Per VM-004.32, seasonal colour transitions and complementary palettes need deliberate boundary management so that strong primary backdrop colours do not overwhelm the styled collection tones.",
+      "confidence": 0.74,
+      "severity": "low",
+      "supporting_rule_ids": [
+       "VM-004.32",
+       "VM-004.34"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Centre plinths: the green tote, striped bucket hat, and blue clutch sit isolated on pedestals rather than styled as cohesive ensemble options for the nearby mannequins.",
+      "recommendation": "Coordinate accessories directly with the mannequin outfits, such as styling the green tote or hat onto the yellow dress mannequin or next to the striped set to create complete cross-category outfits.",
+      "reason": "Per outfit coordination and mannequin-to-fixture continuity standards (VM-004.31), accessories should clearly complement and bridge to adjacent styled looks rather than standing as detached objects.",
+      "confidence": 0.78,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "VM-004.31"
+      ],
+      "also_raised_by": [
+       "commercial"
+      ]
+     },
+     {
+      "observation": "Far left mannequin: the mannequin is styled turned almost entirely in profile toward the centre, hiding the front bodice and cut of the printed two-piece suit from direct street viewing.",
+      "recommendation": "Rotate the left mannequin slightly outward at a three-quarter angle toward the glass so passing shoppers can clearly see the garment's front cut and print.",
+      "reason": "Rule VM-001 requires every product to present its main selling face and silhouette toward the primary viewing line rather than being turned away in pure profile.",
+      "confidence": 0.82,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ],
+    "retail_psychology": [
+     {
+      "observation": "Substantial daylight and street reflections across the glass glaze the lower two-thirds of the window, partly obscuring the pedestals and lower garment details.",
+      "recommendation": "Adjust interior fixture luminance levels and consider anti-reflective film or angled internal baffles to maintain strong figure-ground separation through street glare.",
+      "reason": "Perceptual processing is interrupted when external reflections compete with the internal scene, causing early visual drop-off before passing shoppers can parse the merchandise. In visual psychology, high optical noise impairs rapid figure-ground distinction and weakens initial stopping power.",
+      "confidence": 0.88,
+      "severity": "major",
+      "supporting_rule_ids": [
+       "APMDF-025",
+       "APMDF-032",
+       "CP-053",
+       "CP-056"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Overhead spotlights create focused hot-spots on upper signage and garment shoulders while leaving the lower mannequins and foreground accessories in cooler, lower-contrast light.",
+      "recommendation": "Rebalance spotlight aiming to cast an even perceptual gradient down the figures, ensuring the focal items receive sufficient light contrast to draw immediate gaze.",
+      "reason": "Disjointed lighting zones disrupt natural gaze paths, causing the eye to jump between isolated bright spots rather than smoothly scanning the full silhouettes. Bottom-up visual salience is misallocated when luminaires highlight structural backdrops rather than the intended commercial focal points.",
+      "confidence": 0.85,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "APMDF-031",
+       "CP-049",
+       "CP-051"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The right-hand mannequin displays an active walking posture oriented outward to the right, directing visual momentum out of the frame rather than inward.",
+      "recommendation": "Reorient the dynamic posture or head turn of the walking mannequin inward toward the central display elements to recycle visual attention within the window.",
+      "reason": "Shoppers naturally follow directional gaze and kinetic body orientation cues (implied social and motion cues). An outward-striding mannequin leads the viewer's eye exit path directly off the storefront rather than recirculating gaze across the product assortment.",
+      "confidence": 0.82,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "CP-049",
+       "CP-051"
+      ],
+      "also_raised_by": []
+     }
+    ]
+   },
+   "citations": 20,
+   "image_edit": {
+    "ok": true,
+    "s": 12.1,
+    "cost_usd": 0.0406395,
+    "path": "2_after.jpg"
+   },
+   "inventory": {
+    "ok": true,
+    "s": 13.8,
+    "cost_usd": 0.008667,
+    "summary": {
+     "total": 22,
+     "counts": {
+      "green": 22,
+      "amber": 0,
+      "red": 0
+     },
+     "percent": {
+      "green": 100.0,
+      "amber": 0.0,
+      "red": 0.0
+     },
+     "by_class": {
+      "signage": 2,
+      "prop": 4,
+      "product": 13,
+      "fixture": 3
+     },
+     "basis": "ai_self_assessment"
+    },
+    "path": "2_traffic.jpg"
+   }
+  },
+  {
+   "image": "8.png",
+   "ok": true,
+   "review_s": 30.4,
+   "review_cost_usd": 0.029367,
+   "model_versions": {
+    "vision": "google/gemini-2.5-flash-lite via Google AI Studio",
+    "planner": "google/gemini-3.8-flash via Google AI Studio",
+    "commercial": "google/gemini-3.8-flash via Google AI Studio",
+    "creative_vm": "google/gemini-3.8-flash via Google AI Studio",
+    "retail_psychology": "google/gemini-3.8-flash via Google AI Studio",
+    "duplicate_judge": "google/gemini-3.8-flash",
+    "synthesis": "google/gemini-3.8-flash via Google AI Studio"
+   },
+   "errors": [],
+   "summary": "The display features strong narrative engagement through its dynamic wall-mounted hero watering can, but conversion is severely compromised by absent or illegible price communication and low visual contrast between hero stock and dark fixtures.",
+   "uncertainty": null,
+   "actions": [
+    {
+     "rank": 1,
+     "action": "Install prominent, readable price communication and category signage across hero watering cans and secondary tiers, incorporating clear value architecture and bundle pricing options.",
+     "rationale": "Without visible pricing and readable category tickets, customers cannot assess value or make informed purchase decisions, creating immediate commercial friction at the point of choice.",
+     "effort": "quick_win",
+     "confidence": 0.93,
+     "customer_impact": 5,
+     "commercial_impact": 5,
+     "urgency": 5,
+     "effort_score": 1,
+     "priority_score": 95,
+     "contributing_perspectives": [
+      "commercial"
+     ],
+     "supporting_rule_ids": [
+      "EOR-056",
+      "EOR-059",
+      "EOR-060",
+      "PAC-017",
+      "PAC-039",
+      "PAC-086"
+     ],
+     "trade_off": null
+    },
+    {
+     "rank": 2,
+     "action": "Reposition the floor-level black watering cans onto the lighter OSB wood plinth surface or neutral risers, aligning them directly along the visual descent path beneath the wall-mounted hero prop.",
+     "rationale": "Black cans currently blend into black metal fixture rails, reducing salience; placing them on contrasting lighter surfaces along the sightline from the demonstration prop clarifies figure-ground perception and links story to shoppable inventory.",
+     "effort": "quick_win",
+     "confidence": 0.85,
+     "customer_impact": 4,
+     "commercial_impact": 3,
+     "urgency": 3,
+     "effort_score": 1,
+     "priority_score": 76,
+     "contributing_perspectives": [
+      "creative_vm",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [
+      "PPS-018",
+      "PPS-042",
+      "APMDF-028",
+      "CP-046",
+      "CP-077"
+     ],
+     "trade_off": null
+    },
+    {
+     "rank": 3,
+     "action": "Consolidate accessory categories (spray bottles, tools, and gloves) into unified functional blocks on dedicated shelving while introducing focused directional accent lighting.",
+     "rationale": "Scattered accessory merchandising and flat ambient ceiling wash create visual clutter and dilute gaze guidance; orderly grouping paired with accent lighting establishes clean visual hierarchy.",
+     "effort": "moderate",
+     "confidence": 0.88,
+     "customer_impact": 3,
+     "commercial_impact": 3,
+     "urgency": 3,
+     "effort_score": 3,
+     "priority_score": 68,
+     "contributing_perspectives": [
+      "creative_vm",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [
+      "PPS-003",
+      "PPS-012",
+      "APMDF-031",
+      "CP-049",
+      "CP-051"
+     ],
+     "trade_off": "Creative VM focuses on shelf grouping while Retail Psychology prioritises directional lighting contrast; consolidating merchandise is immediately achievable, whereas adjusting lighting fixtures requires secondary technical effort."
+    }
+   ],
+   "findings": {
+    "commercial": [
+     {
+      "observation": "There are no legible price tags, shelf-talkers, or price signs associated with the hero black watering cans on the platform base or the wall feature, nor for the adjacent merchandise.",
+      "recommendation": "Install clear, prominent price communication directly adjacent to the hero watering cans and secondary tiers, verifying against the authorised selling-price source.",
+      "reason": "Without visible pricing, customers encounter immediate purchase friction and cannot evaluate value, which inhibits conversion. Verifying against the authorised pricing file prevents costly discrepancies.",
+      "confidence": 0.95,
+      "severity": "critical",
+      "supporting_rule_ids": [
+       "EOR-056",
+       "EOR-060"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The few existing product labels hanging on shelving edges and planters are tiny, low-contrast white tags with illegible text and numbers from normal shopping distance.",
+      "recommendation": "Replace tiny hanging tags with readable category signage and standardised price ticketing that clearly displays key product benefits, item descriptions, and pricing tiers.",
+      "reason": "Unreadable tickets fail to convey value architecture or product specifications, preventing customers from making informed purchase decisions while browsing.",
+      "confidence": 0.9,
+      "severity": "high",
+      "supporting_rule_ids": [
+       "EOR-059"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The feature showcases complementary gardening categories\u2014watering cans, potting bags, potted greenery, sprayers, and hand tools\u2014purely as standalone SKUs without bundle pricing, multi-buy savings, or complete-solution messaging.",
+      "recommendation": "Introduce cohesive project bundling communication (such as an 'Indoor Plant Care Starter Kit' total price or defined multi-buy promotion) combining the watering can with complementary care items.",
+      "reason": "A project-style presentation without transparent bundle pricing misses the opportunity to drive basket size and increase units per transaction.",
+      "confidence": 0.9,
+      "severity": "major",
+      "supporting_rule_ids": [
+       "PAC-017",
+       "PAC-039",
+       "PAC-086"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The display intermingles high-utility gardening hardware (watering cans, tools, sprayers) with decorative potted plants and an inspirational gardening book ('RO\u015aNIEMY') without a clear commercial price ladder or tiering hierarchy.",
+      "recommendation": "Establish a legible good-better-best assortment architecture across the display, ensuring premium accessories like the book and feature cans are commercially anchored against accessible baseline entry-price items.",
+      "reason": "When merchandise tiers lack commercial structure and transparent comparative anchors, premium feature items appear arbitrary rather than aspirational, dampening trade-up behaviour.",
+      "confidence": 0.85,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "PAC-047"
+      ],
+      "also_raised_by": []
+     }
+    ],
+    "creative_vm": [
+     {
+      "observation": "Bottom shelf of the black ladder unit and the foreground base plinth: matte black watering cans sit directly inside or beside black metal shelving rails and black plant trays, causing the product silhouette to merge into the dark fixtures.",
+      "recommendation": "Shift the floor-level black watering cans onto the lighter OSB wood plinth surface directly, or place light terracotta saucers or neutral risers beneath them to provide contrast against the black metal framework.",
+      "reason": "VM Lab standards require clear product-to-background contrast so merchandise does not disappear into fixture hardware. Contrast is needed here to define the hero product form without changing fixture structure.",
+      "confidence": 0.88,
+      "severity": "major",
+      "supporting_rule_ids": [
+       "PPS-018",
+       "PPS-042"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Across the entire feature display: the horizontal planes of the OSB wooden box plinth, the tiered plant shelf on the left, and the five shelves of the black metal etagere on the right sit at competing, disjointed vertical levels without a shared baseline.",
+      "recommendation": "Align the lowest tray level on the OSB box with the bottom shelf line of the right-hand unit, and arrange the potted plants across the top surfaces to establish a continuous, deliberate height progression.",
+      "reason": "Mixed shelf heights and staggered baselines make the multi-tiered structure feel accidental rather than structured, violating core fixture alignment and blocking principles.",
+      "confidence": 0.85,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "PPS-049",
+       "PPS-052"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Top right shelf and side uprights of the black shelving unit: three spray bottles sit on the top shelf while hand tools and hanging accessories dangle loosely from side rails without deliberate grouping.",
+      "recommendation": "Consolidate the spray bottles, gardening tools, and gloves onto a single dedicated accessory shelf level, facing all bottle trigger nozzles in one uniform direction and hanging tools together in a tight, orderly cluster.",
+      "reason": "Per VM-003 and blocking standards, accessory products should form a cohesive functional block rather than being scattered across disconnected tiers and side frames.",
+      "confidence": 0.86,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "PPS-003",
+       "PPS-012"
+      ],
+      "also_raised_by": [
+       "retail_psychology"
+      ]
+     },
+     {
+      "observation": "Left OSB back wall: the hero black watering can mounted mid-wall as a pouring prop is turned at a dynamic angle with decal water droplets below it, creating a strong anchor for the planting story.",
+      "recommendation": "Maintain this mounted prop execution and ensure the front-facing wooden handle and spout angle remain firmly fixed during daily trade.",
+      "reason": "Per hero presentation standards (VM-005), giving the lead showcase item dedicated breathing room and dynamic styling creates an effective visual anchor for the surrounding category stock.",
+      "confidence": 0.92,
+      "severity": "monitor",
+      "supporting_rule_ids": [
+       "PPS-061"
+      ],
+      "also_raised_by": []
+     }
+    ],
+    "retail_psychology": [
+     {
+      "observation": "Diffused overhead fluorescent ceiling illumination provides uniform ambient wash across the wooden backdrop and shelving unit without directional emphasis on key merchandise zones.",
+      "recommendation": "Introduce focused directional accent lighting angled directly onto the central hero feature and mid-tier shelves to create clear luminance contrast.",
+      "reason": "Uniform ambient illumination prevents visual hierarchy and fails to guide the shopper's gaze through bottom-up visual salience, reducing stopping power.",
+      "confidence": 0.9,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "APMDF-031",
+       "CP-049",
+       "CP-051"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The store environment, ceiling infrastructure, and adjacent aisles remain directly visible around and above the top edge and right side of the wood board and shelving frame.",
+      "recommendation": "Increase the visual boundary or back-panel height behind the open rack to visually isolate the display envelope from retail corridor distractions.",
+      "reason": "Visible background movement and open retail clutter compete for pre-attentive focus, degrading figure-ground separation and diluting the display's ability to capture shopper attention.",
+      "confidence": 0.85,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "APMDF-025",
+       "CP-056"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The wall-mounted watering can is angled as a dynamic prop simulating pouring, whereas the shoppable units sit static and lower on the plinth.",
+      "recommendation": "Bridge the conceptual demonstration to the physical product by orienting the lower shoppable units directly along the visual descent path from the demonstration prop.",
+      "reason": "Shoppers can experience confusion and friction when an engaging storytelling prop is perceptually disconnected from the touchable inventory required to complete the action.",
+      "confidence": 0.82,
+      "severity": "low",
+      "supporting_rule_ids": [
+       "APMDF-028",
+       "CP-046",
+       "CP-077"
+      ],
+      "also_raised_by": []
+     }
+    ]
+   },
+   "citations": 22,
+   "image_edit": {
+    "ok": true,
+    "s": 16.1,
+    "cost_usd": 0.036342,
+    "path": "8_after.jpg"
+   },
+   "inventory": {
+    "ok": true,
+    "s": 13.3,
+    "cost_usd": 0.00796575,
+    "summary": {
+     "total": 20,
+     "counts": {
+      "green": 20,
+      "amber": 0,
+      "red": 0
+     },
+     "percent": {
+      "green": 100.0,
+      "amber": 0.0,
+      "red": 0.0
+     },
+     "by_class": {
+      "product": 17,
+      "fixture": 2,
+      "prop": 1
+     },
+     "basis": "ai_self_assessment"
+    },
+    "path": "8_traffic.jpg"
+   }
+  },
+  {
+   "image": "7.png",
+   "ok": true,
+   "review_s": 28.7,
+   "review_cost_usd": 0.031072,
+   "model_versions": {
+    "vision": "google/gemini-2.5-flash-lite via Google AI Studio",
+    "planner": "google/gemini-3.8-flash via Google AI Studio",
+    "commercial": "google/gemini-3.8-flash via Google AI Studio",
+    "creative_vm": "google/gemini-3.8-flash via Google AI Studio",
+    "retail_psychology": "google/gemini-3.8-flash via Google AI Studio",
+    "duplicate_judge": "google/gemini-3.8-flash",
+    "synthesis": "google/gemini-3.8-flash via Google AI Studio"
+   },
+   "errors": [],
+   "summary": "The display features an engaging central lifestyle concept structure, but it is severely compromised by a total absence of price communication, visually cluttered flanking shelves that induce cognitive fatigue, and foreground obstructions that bury key merchandise.",
+   "uncertainty": null,
+   "actions": [
+    {
+     "rank": 1,
+     "action": "Implement clear shelf-edge ticketing on flanking bays and introduce dedicated hangtags or point-of-purchase pricing signage across the central feature display.",
+     "rationale": "The complete absence of visible pricing creates immediate purchase friction and prevents shoppers from evaluating value, directly stalling conversions despite interest generated by the central vignette.",
+     "effort": "quick_win",
+     "confidence": 0.95,
+     "customer_impact": 5,
+     "commercial_impact": 5,
+     "urgency": 5,
+     "effort_score": 1,
+     "priority_score": 96,
+     "contributing_perspectives": [
+      "commercial"
+     ],
+     "supporting_rule_ids": [
+      "PAC-027",
+      "PAC-039",
+      "PAC-058",
+      "PAC-096"
+     ],
+     "trade_off": null
+    },
+    {
+     "rank": 2,
+     "action": "Reorganise flanking shelves into cohesive product clusters by style, colour, and size progression, inserting deliberate visual breaks and contrasting backings to reduce cognitive overload.",
+     "rationale": "High-density, unsegmented shelving pairs with grey-on-grey visual blend to strain customer working memory, leading to premature browsing abandonment across approximately 150 SKUs.",
+     "effort": "moderate",
+     "confidence": 0.9,
+     "customer_impact": 4,
+     "commercial_impact": 4,
+     "urgency": 4,
+     "effort_score": 3,
+     "priority_score": 82,
+     "contributing_perspectives": [
+      "creative_vm",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [
+      "VM-004.02",
+      "APMDF-026",
+      "APMDF-036",
+      "APMDF-045"
+     ],
+     "trade_off": "Reducing visual density requires holding less stock directly on display shelves, requiring a balance between available stock holding capacity and visual clarity."
+    },
+    {
+     "rank": 3,
+     "action": "Reposition foreground floor troughs and surrounding potted foliage to clear sightlines to lower shelves and re-establish the rocking chair as an accessible focal hero.",
+     "rationale": "Crowded floor planters physically obstruct lower shelf merchandise and obscure the central high-ticket anchor piece, disrupting gaze flow and physical accessibility.",
+     "effort": "quick_win",
+     "confidence": 0.88,
+     "customer_impact": 4,
+     "commercial_impact": 3,
+     "urgency": 3,
+     "effort_score": 2,
+     "priority_score": 75,
+     "contributing_perspectives": [
+      "commercial",
+      "creative_vm"
+     ],
+     "supporting_rule_ids": [
+      "PAC-016",
+      "PAC-086"
+     ],
+     "trade_off": "Moving floor plants forward opens sightlines to the wall shelves but narrows aisle circulation space, requiring careful placement to maintain walking clearance."
+    }
+   ],
+   "findings": {
+    "commercial": [
+     {
+      "observation": "Across both the flanking shelves and the central feature area, there are no shelf-edge labels, price tags, or promotional price markers visible for the displayed planters, furniture, or plants.",
+      "recommendation": "Install clear shelf-edge ticket strips on the flanking bays and introduce dedicated price ticketing or product hangtags for the central feature items, including the chair and plants.",
+      "reason": "Without visible pricing, customers cannot evaluate value or mission total cost at the shelf edge, creating friction that stalls purchase decisions.",
+      "confidence": 0.95,
+      "severity": "critical",
+      "supporting_rule_ids": [
+       "PAC-027",
+       "PAC-039"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "A single piece of signage or map-style graphic is hung on the wall deep inside the wooden house frame directly behind the tall cactus and rocking chair, rendering any text unreadable from the aisle.",
+      "recommendation": "Relocate commercial communication to an unobstructed point of purchase position, utilizing clear, legible category or collection signage that conveys the intended lifestyle message or pricing story.",
+      "reason": "Signage blocked by merchandise fails to communicate promotional concepts or product benefits, wasting prime communication space.",
+      "confidence": 0.9,
+      "severity": "major",
+      "supporting_rule_ids": [
+       "PAC-058",
+       "PAC-096"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The wicker rocking chair is surrounded and visually crowded by large potted plants, including a tall potted cactus directly behind it and leafy planters in the immediate foreground and flank.",
+      "recommendation": "Reposition the flanking and foreground floor plants to open a clear conversion path to the rocking chair, establishing it clearly as the primary anchor piece in a defined cross-merchandising set.",
+      "reason": "Overcrowding the primary high-ticket furniture item with decorative foliage blurs the commercial hierarchy and makes cross-sell bundles difficult to distinguish.",
+      "confidence": 0.9,
+      "severity": "high",
+      "supporting_rule_ids": [
+       "PAC-016",
+       "PAC-086"
+      ],
+      "also_raised_by": []
+     }
+    ],
+    "creative_vm": [
+     {
+      "observation": "Flanking metal shelving units on both sides of the central house feature: ceramic pots and planters are mixed across shelves without a consistent progression from smallest to largest or clean grouping by style.",
+      "recommendation": "Re-merchandise the shelves so each horizontal run holds a single cohesive pot texture and shape, ordering units consistently from smallest on upper tiers to largest on lower tiers, and aligning front rims to a uniform front edge.",
+      "reason": "Standard merchandising guidance requires logical size progression and tight style grouping so shoppers can readily compare matching sets without navigating visual disorder across the bay.",
+      "confidence": 0.88,
+      "severity": "major",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Lower shelf levels on both the left and right shelving bays: the bottoms and shelf faces of the lower planters are physically blocked from aisle sightlines by floor-standing plant displays in the immediate foreground.",
+      "recommendation": "Shift the foreground floor planter troughs forward or increase the clearance gap between the floor troughs and the wall shelving so sightlines to the bottom shelf facings remain completely unobstructed.",
+      "reason": "Display standards require all presented merchandise to remain fully visible from standard browsing distances rather than partially obscured by secondary foreground fixtures.",
+      "confidence": 0.85,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Left and right wall fixtures: dark grey metal uprights, shelves, and slatted back panels match the muted grey tones of the slate-coloured and concrete-finish pots, causing the merchandise to visually blend into the fixture background.",
+      "recommendation": "Introduce light, neutral shelf liners or group warm terracotta, textured woven, or bright white planters across the middle tiers to break up the monochromatic grey-on-grey field.",
+      "reason": "VM standards require clear product-to-background contrast so item silhouettes stand out distinctly against fixture backings rather than sinking into matching dark surfaces.",
+      "confidence": 0.82,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "VM-004.02"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Top display shelf of the right bay: black wooden stools are stacked two high directly above tall white planters, with their vertical leg lines clashing against the horizontal shelving grid.",
+      "recommendation": "Relocate the stacked stools to a dedicated floor-level display platform or arrange them in a single unstacked tier with even spacing alongside coordinating accent planters.",
+      "reason": "Top-tier presentation requires stable, uncluttered styling where furniture items are shown safely on their natural footing rather than stacked into overhead gaps.",
+      "confidence": 0.84,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": [
+       "commercial",
+       "retail_psychology"
+      ]
+     }
+    ],
+    "retail_psychology": [
+     {
+      "observation": "Overhead diffuse ambient lighting provides uniform illumination across the entire display without directional highlights or luminance contrast.",
+      "recommendation": "Introduce focused directional spotlights aimed at key merchandise anchors to create bottom-up visual contrast that disrupts passive scanning and drives shopper approach.",
+      "reason": "Without luminance contrast, shoppers receive no immediate sensory cue to halt forward momentum or focus attention, reducing stopping power across the greenhouse corridor.",
+      "confidence": 0.88,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "APMDF-031",
+       "CP-049",
+       "CP-051"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Approximately 150 SKUs are packed closely across six tiers of horizontal shelving on both sides of the central installation.",
+      "recommendation": "Introduce perceptual breathing room and deliberate whitespace breaks along the shelves to chunk merchandise into digestible visual segments.",
+      "reason": "Continuous, high-density item arrays impose heavy working-memory load during visual search, causing cognitive fatigue and early browsing abandonment.",
+      "confidence": 0.92,
+      "severity": "high",
+      "supporting_rule_ids": [
+       "APMDF-026",
+       "APMDF-036",
+       "APMDF-045"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The central house structure forms an isolated visual enclave that lacks directional lighting cues linking its inspirational vignette to the flanking stock shelves.",
+      "recommendation": "Use coordinated focal lighting gradients extending outward from the gabled feature toward the adjacent fixtures to steer eye gaze naturally from the concept vignette to purchasable inventory.",
+      "reason": "When an inspirational hero vignette is visually disconnected from adjacent stock, eye flow terminates at the display centre rather than transferring interest to surrounding commercial products.",
+      "confidence": 0.85,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "APMDF-031",
+       "APMDF-039",
+       "CP-049"
+      ],
+      "also_raised_by": []
+     }
+    ]
+   },
+   "citations": 16,
+   "image_edit": {
+    "ok": true,
+    "s": 12.6,
+    "cost_usd": 0.041499,
+    "path": "7_after.jpg"
+   },
+   "inventory": {
+    "ok": true,
+    "s": 28.9,
+    "cost_usd": 0.01924275,
+    "summary": {
+     "total": 53,
+     "counts": {
+      "green": 52,
+      "amber": 1,
+      "red": 0
+     },
+     "percent": {
+      "green": 98.1,
+      "amber": 1.9,
+      "red": 0.0
+     },
+     "by_class": {
+      "product": 46,
+      "prop": 3,
+      "fixture": 3,
+      "signage": 1
+     },
+     "basis": "ai_self_assessment"
+    },
+    "path": "7_traffic.jpg"
+   }
+  },
+  {
+   "image": "16.png",
+   "ok": true,
+   "review_s": 29.9,
+   "review_cost_usd": 0.030217,
+   "model_versions": {
+    "vision": "google/gemini-2.5-flash-lite via Google AI Studio",
+    "planner": "google/gemini-3.8-flash via Google AI Studio",
+    "commercial": "google/gemini-3.8-flash via Google AI Studio",
+    "creative_vm": "google/gemini-3.8-flash via Google AI Studio",
+    "retail_psychology": "google/gemini-3.8-flash via Google AI Studio",
+    "duplicate_judge": "google/gemini-3.8-flash",
+    "synthesis": "google/gemini-3.8-flash via Google AI Studio"
+   },
+   "errors": [],
+   "summary": "The display presents an aspirational, cohesive aesthetic with strong architectural overhead presence, but completely lacks pricing and commercial conversion cues, creating customer hesitation and suppressing transactional intent.",
+   "uncertainty": null,
+   "actions": [
+    {
+     "rank": 1,
+     "action": "Introduce discreet, tiered price communication and tactile accessibility cues across the tabletop and floor assortment.",
+     "rationale": "The complete absence of pricing creates decision friction and browse fatigue, while the highly styled presentation creates psychological hesitation by reading as an untouchable exhibit rather than purchasable merchandise.",
+     "effort": "quick_win",
+     "confidence": 0.94,
+     "customer_impact": 5,
+     "commercial_impact": 5,
+     "urgency": 5,
+     "effort_score": 1,
+     "priority_score": 95,
+     "contributing_perspectives": [
+      "commercial",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [
+      "PAC-027",
+      "PAC-039",
+      "APMDF-028",
+      "CP-077",
+      "CP-079"
+     ],
+     "trade_off": "Creative visual merchandising prefers minimal signage to preserve premium styling, but omitting visible prices directly suppresses retail conversion; resolved by using discreet framed or small-format editorial price ticketing."
+    },
+    {
+     "rank": 2,
+     "action": "Restructure tabletop zoning with clear height hierarchy, negative space between vessels, and structured scanning paths.",
+     "rationale": "Clustered neutral-on-neutral vases and secondary lifestyle items blur together, confusing visual search paths and failing to provide distinct silhouettes for product evaluation.",
+     "effort": "quick_win",
+     "confidence": 0.87,
+     "customer_impact": 4,
+     "commercial_impact": 4,
+     "urgency": 4,
+     "effort_score": 2,
+     "priority_score": 82,
+     "contributing_perspectives": [
+      "creative_vm",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [
+      "PPS-018",
+      "PPS-042",
+      "CP-055",
+      "CP-057",
+      "CP-080",
+      "VM-004.25",
+      "VM-004.26"
+     ],
+     "trade_off": null
+    },
+    {
+     "rank": 3,
+     "action": "Re-aim overhead directional lighting onto the tabletop and establish bundled cross-merchandising solution framing.",
+     "rationale": "Ambient diffuse lighting and an imposing overhead leaf canopy trap shopper gaze upwards, while unlinked cross-category items fail to communicate a clear, complete room solution or build basket value.",
+     "effort": "moderate",
+     "confidence": 0.86,
+     "customer_impact": 4,
+     "commercial_impact": 4,
+     "urgency": 3,
+     "effort_score": 3,
+     "priority_score": 76,
+     "contributing_perspectives": [
+      "commercial",
+      "retail_psychology",
+      "creative_vm"
+     ],
+     "supporting_rule_ids": [
+      "CP-049",
+      "APMDF-031",
+      "APMDF-033",
+      "PAC-017",
+      "PAC-086",
+      "PPS-061"
+     ],
+     "trade_off": "Overhead installation provides high-salience store attraction but risks terminating shopper gaze prematurely; resolved by boosting tabletop directional light to pull gaze down without removing the installation."
+    }
+   ],
+   "findings": {
+    "commercial": [
+     {
+      "observation": "The table display entirely lacks visible prices, shelf-edge labels, or price point signage for any of the showcased items including the vases, baskets, candle, and publications.",
+      "recommendation": "Introduce legible price communication at the decision point using tiered ticketing or discreet framed point-of-sale pricing that identifies starting price points across the collection.",
+      "reason": "Omission of prices creates friction at the recognition phase, forcing shoppers to hunt for labels or ask staff, which suppresses conversion.",
+      "confidence": 0.95,
+      "severity": "high",
+      "supporting_rule_ids": [
+       "PAC-027",
+       "PAC-039"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Multiple complementary categories (ceramic vases, wicker storage baskets, decorative stems, and a candle) are co-located without any promotional bundle framing, collective solution pricing, or add-on callouts.",
+      "recommendation": "Deploy cohesive cross-merchandising signage that communicates a complete room styling solution or bundled offer (e.g., 'Complete the look' with combined pricing examples).",
+      "reason": "Displaying adjacent categories without explicit cross-sell mechanics misses the opportunity to build basket size and articulate total project cost.",
+      "confidence": 0.88,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "PAC-017",
+       "PAC-086"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Stacked lifestyle publications ('Magnolia' journals) are placed flat alongside a single unpackaged candle without clear pack sizing, fragrance specification, or inventory depth.",
+      "recommendation": "Incorporate clear product identification and accessible inventory units for transaction-building grab-and-go items like candles and publications.",
+      "reason": "Impulse add-on items require immediate product proof and accessible stock depth to convert casual browsing into incremental basket additions.",
+      "confidence": 0.82,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "PAC-047"
+      ],
+      "also_raised_by": []
+     }
+    ],
+    "creative_vm": [
+     {
+      "observation": "Tabletop surface, across the center and rear tiers: multiple ceramic vases of similar round and cylindrical profiles are clustered closely together without a clear height sequence or negative breathing space between stems and vessels.",
+      "recommendation": "Space out the vases across the tabletop, placing the tallest cylindrical vases toward the center-rear and cascading down to the medium round vessels and smallest bottleneck vases at the front and sides, giving each piece distinct clearance.",
+      "reason": "Per VMLAB-KB-12 \u00a714 on negative space, premium decorative items require breathing room to be evaluated individually rather than creating a crowded cluster. Arranging sizes in a defined height sequence establishes clear presentation logic across the fixture.",
+      "confidence": 0.88,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "PPS-018",
+       "PPS-042"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Floor level in front of and flanking the wooden table: four large wicker baskets sit directly on the floor in a loose horizontal line without visual physical connection or stepping to the tabletop presentation.",
+      "recommendation": "Tuck the front-left and center-front baskets slightly further beneath the table edge or stack smaller nested basket sizes to build a clear vertical stepping tier from floor to tabletop, and place branch filler consistently across baskets.",
+      "reason": "Per VMLAB-KB-12 \u00a731, display tables require an edited assortment with controlled stock depth and logical fixture boundaries. Floor stock placed in a disconnected row looks stranded rather than styled as an intentional extension of the table.",
+      "confidence": 0.85,
+      "severity": "low",
+      "supporting_rule_ids": [
+       "PPS-061"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Table surface and props: the white and beige ceramic vases, light wooden tabletop, and cream candle label blend together in a uniform warm neutral wash without deliberate tonal framing or contrasting accents.",
+      "recommendation": "Group the pure white textured vases together or style them over darker neutral runners, and redistribute the terracotta and rust foliage props so they provide consistent backdrops behind the lightest vessels.",
+      "reason": "Per VM-004.25 and VM-004.26, presentation requires clear product-to-background contrast and intentional neutral bridging so individual product silhouettes remain crisp rather than fading into adjacent wooden and neutral styling elements.",
+      "confidence": 0.82,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "VM-004.25",
+       "VM-004.26"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Table surface, right-hand side: stacks of 'Magnolia' magazines are positioned with printed spines and covers turned at right angles to the primary walkway, with one upright issue partially occluding the base of a textured vase.",
+      "recommendation": "Straighten the horizontal magazine stacks so their spine edges align cleanly with the table perimeter, and shift the forward-facing single issue slightly aside so it frames rather than obscures the ceramic vase behind it.",
+      "reason": "Under basic visual merchandising standards (VM-001 and styling housekeeping), auxiliary print items must show neat, squared presentation lines and should support the visual styling without blocking or hiding adjacent merchandise.",
+      "confidence": 0.86,
+      "severity": "low",
+      "supporting_rule_ids": [
+       "VM-004.18"
+      ],
+      "also_raised_by": []
+     }
+    ],
+    "retail_psychology": [
+     {
+      "observation": "A large suspended leaf installation hangs directly overhead, occupying the top half of the visual field above the product table.",
+      "recommendation": "Adjust the suspension height or anchor visual sightlines downward so the installation functions strictly as an orienting beacon rather than the primary visual terminus.",
+      "reason": "Top-down salience and bottom-up perceptual pull from high-volume overhead features capture gaze first, which risks shopper attention stalling above eye-level rather than transitioning down to the purchasable merchandise.",
+      "confidence": 0.92,
+      "severity": "major",
+      "supporting_rule_ids": [
+       "CP-049",
+       "CP-051",
+       "CP-084"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "General diffused ambient lighting illuminates the area, with overhead track and pendant lights failing to cast higher-intensity directional beams on the tabletop items.",
+      "recommendation": "Introduce focused directional accent lighting on key tabletop products to raise luminance contrast against the ambient store background.",
+      "reason": "Without sufficient luminance contrast to distinguish purchasable items from the background environment, the display lacks the visual stopping power needed to interrupt passive browsing and trigger conscious product evaluation.",
+      "confidence": 0.88,
+      "severity": "high",
+      "supporting_rule_ids": [
+       "APMDF-031",
+       "APMDF-033",
+       "CP-051"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Secondary items such as stacks of magazines, small candles, and loose decorative sprigs are dispersed across the table plane alongside varied ceramic vessels.",
+      "recommendation": "Sequence secondary and lifestyle items into clear, structured scanning paths that guide gaze logically from left to right or primary to complementary items.",
+      "reason": "Unstructured scanning targets increase cognitive load and visual search resets, making it difficult for the shopper to effortlessly parse complementary items or determine where to focus next.",
+      "confidence": 0.85,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "CP-055",
+       "CP-057",
+       "CP-080"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The staged presentation, featuring prop-like magazines and botanical branches inside display vessels, mimics a completed domestic tableau without visible retail cues signaling product accessibility.",
+      "recommendation": "Incorporate subtle behavioural affordance cues\u2014such as open orientation or tactile invitation\u2014that signal the items are touchable and intended for handling rather than an untouchable decorative installation.",
+      "reason": "Highly curated aesthetic displays frequently induce psychological hesitation, where shoppers treat the setting as an untouchable exhibit, dampening tactile exploration and purchase intent.",
+      "confidence": 0.82,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "APMDF-028",
+       "CP-077",
+       "CP-079"
+      ],
+      "also_raised_by": [
+       "commercial"
+      ]
+     }
+    ]
+   },
+   "citations": 23,
+   "image_edit": {
+    "ok": true,
+    "s": 12.0,
+    "cost_usd": 0.0402555,
+    "path": "16_after.jpg"
+   },
+   "inventory": {
+    "ok": true,
+    "s": 12.8,
+    "cost_usd": 0.007479,
+    "summary": {
+     "total": 18,
+     "counts": {
+      "green": 16,
+      "amber": 2,
+      "red": 0
+     },
+     "percent": {
+      "green": 88.9,
+      "amber": 11.1,
+      "red": 0.0
+     },
+     "by_class": {
+      "prop": 2,
+      "product": 15,
+      "fixture": 1
+     },
+     "basis": "ai_self_assessment"
+    },
+    "path": "16_traffic.jpg"
+   }
+  },
+  {
+   "image": "Ar_24.jpeg",
+   "ok": true,
+   "review_s": 26.6,
+   "review_cost_usd": 0.030189,
+   "model_versions": {
+    "vision": "google/gemini-2.5-flash-lite via Google AI Studio",
+    "planner": "google/gemini-3.8-flash via Google AI Studio",
+    "commercial": "google/gemini-3.8-flash via Google AI Studio",
+    "creative_vm": "google/gemini-3.8-flash via Google AI Studio",
+    "retail_psychology": "google/gemini-3.8-flash via Google AI Studio",
+    "duplicate_judge": "google/gemini-3.8-flash",
+    "synthesis": "google/gemini-3.8-flash via Google AI Studio"
+   },
+   "errors": [],
+   "summary": "The display presents clean front-facing central styling and strong overhead illumination, but suffers from severe visual noise and cognitive overload caused by overpacked, chromatically disordered racks with no visible pricing cues to anchor purchase decisions.",
+   "uncertainty": null,
+   "actions": [
+    {
+     "rank": 1,
+     "action": "Implement visible, consistent pricing and outfit breakdown ticketing across all display fixtures and mannequins.",
+     "rationale": "The complete absence of visible price points creates friction during browsing and dampens spontaneous purchase intent by leading shoppers to assume higher price barriers.",
+     "effort": "quick_win",
+     "confidence": 0.95,
+     "customer_impact": 4,
+     "commercial_impact": 5,
+     "urgency": 5,
+     "effort_score": 1,
+     "priority_score": 92,
+     "contributing_perspectives": [
+      "commercial"
+     ],
+     "supporting_rule_ids": [
+      "PAC-018",
+      "PAC-055"
+     ],
+     "trade_off": null
+    },
+    {
+     "rank": 2,
+     "action": "Thin rack density to maintain finger-width spacing and group garments into coherent chromatic and thematic capsules.",
+     "rationale": "Overpacked racks and chaotic color mixing create high cognitive load and conceal silhouette details, discouraging systematic browsing and tactile engagement.",
+     "effort": "moderate",
+     "confidence": 0.88,
+     "customer_impact": 4,
+     "commercial_impact": 4,
+     "urgency": 4,
+     "effort_score": 3,
+     "priority_score": 82,
+     "contributing_perspectives": [
+      "creative_vm",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [
+      "PPS-018",
+      "VM-001-02",
+      "VM-001-03",
+      "APMDF-011",
+      "APMDF-019",
+      "CP-046"
+     ],
+     "trade_off": "Reducing rail density and segmenting into curated color stories limits total forward-facing stock capacity on the floor, requiring more frequent replenishment."
+    },
+    {
+     "rank": 3,
+     "action": "Re-anchor hero mannequin displays near key sightlines with adjacent stock clustering and focused accent lighting.",
+     "rationale": "Peripheral placement of styled looks without dedicated stock mapping or spotlight contrast dilutes stopping power and creates orientation friction between inspiration and purchase.",
+     "effort": "moderate",
+     "confidence": 0.86,
+     "customer_impact": 4,
+     "commercial_impact": 4,
+     "urgency": 3,
+     "effort_score": 3,
+     "priority_score": 76,
+     "contributing_perspectives": [
+      "commercial",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [
+      "EOR-069",
+      "EOR-074",
+      "APMDF-003",
+      "APMDF-021",
+      "CP-035"
+     ],
+     "trade_off": "Shifting focal points closer to the central axis breaks linear perspective to drive dwell, but must be balanced to avoid narrowing main corridor circulation."
+    }
+   ],
+   "findings": {
+    "commercial": [
+     {
+      "observation": "There are no visible price points, shelf-edge tickets, or hanging price indicators on any of the foreground apparel racks or mannequin displays.",
+      "recommendation": "Introduce clear, consistent pricing cues such as discrete ticket holders on racks or outfit breakdown pricing near the mannequins.",
+      "reason": "Without price transparency, shoppers face friction during discovery and may assume merchandise is higher-priced, dampening spontaneous purchase intent.",
+      "confidence": 0.95,
+      "severity": "high",
+      "supporting_rule_ids": [
+       "PAC-018",
+       "PAC-055"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The hero embroidered vest is styled on a peripheral mannequin positioned to the far left rather than commanding an authoritative, elevated focal point in the central sightline.",
+      "recommendation": "Re-anchor the hero look by elevating the mannequin on a primary plinth closer to the central entry visual axis and tightly clustering corresponding sellable inventory immediately adjacent.",
+      "reason": "Hero items drive campaign credibility and premium perception; pushing the hero garment to the flank diminishes its ability to anchor the collection's commercial value proposition.",
+      "confidence": 0.88,
+      "severity": "major",
+      "supporting_rule_ids": [
+       "EOR-069",
+       "EOR-074"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The two framed promotional signs placed in the midground background are completely illegible from the main shopping aisle and communicate no discernible promotional message, tier, or collection name.",
+      "recommendation": "Deploy clear, readable category or promotional graphic headers that communicate collection identity, seasonal themes, or value messaging from standard aisle viewing distances.",
+      "reason": "Signage that cannot be read fails to perform any commercial orienting function, leaving shoppers without key campaign context or promotional triggers.",
+      "confidence": 0.85,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "PAC-068",
+       "PAC-118"
+      ],
+      "also_raised_by": []
+     }
+    ],
+    "creative_vm": [
+     {
+      "observation": "Mid-ground and perimeter hanging rails on both left and right sides are packed tightly, compressing garments against each other and hiding sleeves and cut details.",
+      "recommendation": "Space hangers evenly across each rail so there is at least a finger-width gap between adjacent garments, thinning back-stock if necessary to reveal the cut and hem of each piece.",
+      "reason": "Standard hanging presentation rules require controlled rail capacity so garment silhouettes and fabrics are clear rather than jammed together in a solid mass.",
+      "confidence": 0.88,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "PPS-018",
+       "VM-001-02"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Apparel racks along the right bay mix bright florals, green dresses, solid denim, orange tones, and blue prints without a clear tonal transition or coherent color story.",
+      "recommendation": "Regroup the hanging garments into distinct chromatic blocks, placing denim together and arranging patterned and solid tops in a deliberate tonal sequence such as warm tones to cool tones.",
+      "reason": "Color sequences across hanging racks should follow a deliberate palette order rather than an uncoordinated mix, creating clear visual harmony and easy category reading.",
+      "confidence": 0.85,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "VM-001-02",
+       "VM-001-03"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "A woven tote bag is placed directly on the floor beside the front-left mannequin, and a crossbody bag is strapped around a hanging dress on the foreground right rail without dedicated prop staging.",
+      "recommendation": "Lift the tote bag off the floor onto a dedicated accessory riser or plinth, and display the crossbody bag on a tabletop stand or dedicated accessory arm rather than draped across hanging apparel.",
+      "reason": "Merchandise styling standards dictate that accessories should be elevated on proper fixtures rather than placed on the floor or obscuring hanging garments.",
+      "confidence": 0.9,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "PPS-004",
+       "PPS-045"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The front-facing blue matching set displayed on the low two-tier metal stand in the central walkway presents its complete front profile neatly to incoming shoppers.",
+      "recommendation": "Maintain the front-facing styling of this central unit, ensuring the top remains flat and centered with the matching trousers neatly visible beneath.",
+      "reason": "Presenting the selling face and full outfit styling directly toward the main approach follows front-facing merchandising best practices.",
+      "confidence": 0.92,
+      "severity": "monitor",
+      "supporting_rule_ids": [
+       "VM-001-02",
+       "VM-001-03"
+      ],
+      "also_raised_by": []
+     }
+    ],
+    "retail_psychology": [
+     {
+      "observation": "Track lighting across the ceiling provides even, general wash illumination over the mannequins and flanking racks without luminance contrast to accentuate the entrance mannequins.",
+      "recommendation": "Adjust track heads to focus narrower, higher-intensity beam pools onto the front mannequins, establishing clear luminance contrast between the styled figures and the general aisle.",
+      "reason": "Without selective luminance emphasis, the mannequins fail to establish strong bottom-up salience or decisive initial stopping power as shoppers enter. Directing light contrast toward key feature points anchors gaze and initiates an intentional exploration sequence.",
+      "confidence": 0.88,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "APMDF-003",
+       "APMDF-031",
+       "CP-049",
+       "CP-051"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Over 150 visible apparel SKUs are presented simultaneously in open sightlines across multiple parallel racks, exposing shoppers to an extensive array of garments upon entering.",
+      "recommendation": "Structure the forward browsing zones into distinct thematic sub-capsules to reduce initial choice alternatives and lower concurrent processing load.",
+      "reason": "Confronting shoppers with high concurrent choice alternatives triggers cognitive overload and visual fatigue, discouraging systematic category inspection. Structuring the visual field helps manage limited cognitive capacity and supports top-down search.",
+      "confidence": 0.84,
+      "severity": "major",
+      "supporting_rule_ids": [
+       "APMDF-011",
+       "APMDF-019",
+       "APMDF-036",
+       "CP-046"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "A wide, uninterrupted central walkway aligned with linear floorboards draws visual perspective directly straight back to the rear of the store, bypassing intermediate side racks.",
+      "recommendation": "Introduce subtle visual interrupters or angled mid-aisle feature presentations to break the linear perspective tunnel and encourage progressive bilateral exploration.",
+      "reason": "A long, unobstructed linear channel pulls the shopper's eye straight toward the back vanishing point rather than prompting natural dwell along perimeter product bays. Introducing visual pauses invites lateral exploration without causing physical obstruction.",
+      "confidence": 0.87,
+      "severity": "major",
+      "supporting_rule_ids": [
+       "APMDF-001",
+       "APMDF-010",
+       "CP-039",
+       "CP-050"
+      ],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Styled outfits shown on the mannequins lack clear proximal or directional mapping to their corresponding inventory fixtures on nearby racks.",
+      "recommendation": "Position the exact components of mannequin-styled outfits directly adjacent to or behind each figure, using consistent visual cues to ease transition from inspiration to purchase action.",
+      "reason": "When an inspirational display does not clearly map to accessible stock, the shopper experiences an orientation disconnect and must conduct an unguided search across the surrounding racks. Bridging this mental gap protects browsing confidence and facilitates fluent action selection.",
+      "confidence": 0.82,
+      "severity": "medium",
+      "supporting_rule_ids": [
+       "APMDF-021",
+       "APMDF-022",
+       "CP-035",
+       "CP-062"
+      ],
+      "also_raised_by": [
+       "commercial"
+      ]
+     }
+    ]
+   },
+   "citations": 30,
+   "image_edit": {
+    "ok": true,
+    "s": 15.4,
+    "cost_usd": 0.041178,
+    "path": "Ar_24_after.jpg"
+   },
+   "inventory": {
+    "ok": true,
+    "s": 8.9,
+    "cost_usd": 0.00501075,
+    "summary": {
+     "total": 14,
+     "counts": {
+      "green": 14,
+      "amber": 0,
+      "red": 0
+     },
+     "percent": {
+      "green": 100.0,
+      "amber": 0.0,
+      "red": 0.0
+     },
+     "by_class": {
+      "fixture": 6,
+      "product": 6,
+      "signage": 1,
+      "prop": 1
+     },
+     "basis": "ai_self_assessment"
+    },
+    "path": "Ar_24_traffic.jpg"
+   }
+  }
+ ]
+}

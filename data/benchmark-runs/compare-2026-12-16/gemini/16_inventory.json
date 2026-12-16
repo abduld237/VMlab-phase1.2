@@ -1,0 +1,276 @@
+{
+ "objects": [
+  {
+   "id": 1,
+   "box_2d": [
+    39,
+    108,
+    526,
+    846
+   ],
+   "label": "hanging ombr\u00e9 paper leaf mobile installation",
+   "object_class": "prop",
+   "role": "decorative ceiling focal installation",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 2,
+   "box_2d": [
+    595,
+    237,
+    715,
+    323
+   ],
+   "label": "medium textured white bulbous ceramic vase",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 3,
+   "box_2d": [
+    561,
+    323,
+    716,
+    467
+   ],
+   "label": "large rounded textured white ceramic vase",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 4,
+   "box_2d": [
+    525,
+    436,
+    646,
+    517
+   ],
+   "label": "tall ribbed white ceramic cylinder vase",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 5,
+   "box_2d": [
+    611,
+    458,
+    718,
+    584
+   ],
+   "label": "small round textured white ceramic vase",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 6,
+   "box_2d": [
+    628,
+    582,
+    712,
+    680
+   ],
+   "label": "Magnolia journal magazine displayed upright",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 7,
+   "box_2d": [
+    566,
+    588,
+    687,
+    725
+   ],
+   "label": "white ceramic vase holding dried floral sprigs",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 8,
+   "box_2d": [
+    454,
+    597,
+    574,
+    735
+   ],
+   "label": "dried autumnal russet floral foliage stems",
+   "object_class": "prop",
+   "role": "decorative styling inside vase",
+   "status": "amber",
+   "uncertainty": "Could be merchandise stems sold individually or purely display props; price tag check needed."
+  },
+  {
+   "id": 9,
+   "box_2d": [
+    674,
+    684,
+    713,
+    739
+   ],
+   "label": "glass jar candle",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 10,
+   "box_2d": [
+    537,
+    679,
+    674,
+    747
+   ],
+   "label": "tall ribbed white ceramic vase",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 11,
+   "box_2d": [
+    614,
+    740,
+    684,
+    853
+   ],
+   "label": "round white ceramic vase",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 12,
+   "box_2d": [
+    674,
+    743,
+    713,
+    868
+   ],
+   "label": "stack of magazines or books",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 13,
+   "box_2d": [
+    706,
+    137,
+    960,
+    915
+   ],
+   "label": "round light wood retail display table with curved metal base",
+   "object_class": "fixture",
+   "role": "primary display support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 14,
+   "box_2d": [
+    804,
+    110,
+    959,
+    362
+   ],
+   "label": "large rectangular woven wicker basket with leather handles",
+   "object_class": "product",
+   "role": "merchandise for sale / base display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 15,
+   "box_2d": [
+    812,
+    185,
+    977,
+    458
+   ],
+   "label": "large woven wicker storage basket with handle",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 16,
+   "box_2d": [
+    846,
+    584,
+    984,
+    820
+   ],
+   "label": "small rectangular woven wicker basket with leather handles",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 17,
+   "box_2d": [
+    807,
+    672,
+    965,
+    936
+   ],
+   "label": "medium woven wicker basket holding floral foliage",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 18,
+   "box_2d": [
+    698,
+    796,
+    853,
+    999
+   ],
+   "label": "dried autumnal eucalyptus/foliage bouquet",
+   "object_class": "product",
+   "role": "merchandise for sale",
+   "status": "amber",
+   "uncertainty": "Could be floral stems sold individually or display prop dressing; closer view required."
+  }
+ ],
+ "summary": {
+  "total": 18,
+  "counts": {
+   "green": 16,
+   "amber": 2,
+   "red": 0
+  },
+  "percent": {
+   "green": 88.9,
+   "amber": 11.1,
+   "red": 0.0
+  },
+  "by_class": {
+   "prop": 2,
+   "product": 15,
+   "fixture": 1
+  },
+  "basis": "ai_self_assessment"
+ },
+ "model": "google/gemini-3.8-flash"
+}

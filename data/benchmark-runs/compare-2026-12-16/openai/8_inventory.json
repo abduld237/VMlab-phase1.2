@@ -1,0 +1,1229 @@
+{
+ "objects": [
+  {
+   "id": 1,
+   "box_2d": [
+    31,
+    679,
+    213,
+    865
+   ],
+   "label": "Large round-leaved green plant",
+   "object_class": "product",
+   "role": "Plant displayed in a terracotta-colored planter",
+   "status": "amber",
+   "uncertainty": "Could be a plant for sale or filler for the planter; a plant-specific tag would clarify."
+  },
+  {
+   "id": 2,
+   "box_2d": [
+    37,
+    491,
+    119,
+    688
+   ],
+   "label": "Large dense green plant",
+   "object_class": "product",
+   "role": "Plant displayed in a terracotta-colored planter",
+   "status": "amber",
+   "uncertainty": "Could be live or artificial, and could be merchandise or display filler; a close view of the foliage and tag would clarify."
+  },
+  {
+   "id": 3,
+   "box_2d": [
+    84,
+    79,
+    141,
+    184
+   ],
+   "label": "Upright green plant with narrow foliage",
+   "object_class": "product",
+   "role": "Plant displayed in a terracotta-colored planter",
+   "status": "amber",
+   "uncertainty": "A plant-specific tag would distinguish merchandise from display filler."
+  },
+  {
+   "id": 4,
+   "box_2d": [
+    84,
+    846,
+    736,
+    872
+   ],
+   "label": "Right black metal shelving upright",
+   "object_class": "fixture",
+   "role": "Vertical shelf support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 5,
+   "box_2d": [
+    87,
+    573,
+    856,
+    590
+   ],
+   "label": "Left black metal shelving upright",
+   "object_class": "fixture",
+   "role": "Vertical shelf support",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 6,
+   "box_2d": [
+    93,
+    209,
+    148,
+    352
+   ],
+   "label": "Bushy fine-leaved green plant",
+   "object_class": "product",
+   "role": "Plant displayed in a terracotta-colored planter",
+   "status": "amber",
+   "uncertainty": "A plant-specific tag would distinguish merchandise from display filler."
+  },
+  {
+   "id": 7,
+   "box_2d": [
+    97,
+    349,
+    155,
+    506
+   ],
+   "label": "Spreading green plant with pale-edged leaves",
+   "object_class": "product",
+   "role": "Plant displayed in a terracotta-colored planter",
+   "status": "amber",
+   "uncertainty": "Could be live or artificial and sold separately or used as filler; a closer view and tag would clarify."
+  },
+  {
+   "id": 8,
+   "box_2d": [
+    104,
+    686,
+    212,
+    849
+   ],
+   "label": "Large terracotta-colored tapered planter at upper right",
+   "object_class": "product",
+   "role": "Planter displayed behind the spray bottles",
+   "status": "amber",
+   "uncertainty": "The bottles obscure the planter; a side view and price label would clarify whether it is sold separately."
+  },
+  {
+   "id": 9,
+   "box_2d": [
+    106,
+    809,
+    212,
+    841
+   ],
+   "label": "Right pale aqua trigger spray bottle",
+   "object_class": "product",
+   "role": "Gardening merchandise on the top shelf",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 10,
+   "box_2d": [
+    106,
+    506,
+    223,
+    669
+   ],
+   "label": "Large terracotta-colored tapered planter at upper center",
+   "object_class": "product",
+   "role": "Tagged planter displayed with a plant",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 11,
+   "box_2d": [
+    106,
+    727,
+    213,
+    767
+   ],
+   "label": "Left pale aqua trigger spray bottle",
+   "object_class": "product",
+   "role": "Gardening merchandise on the top shelf",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 12,
+   "box_2d": [
+    106,
+    768,
+    212,
+    814
+   ],
+   "label": "Middle pale aqua trigger spray bottle",
+   "object_class": "product",
+   "role": "Gardening merchandise on the top shelf",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 13,
+   "box_2d": [
+    119,
+    663,
+    183,
+    694
+   ],
+   "label": "Partly hidden dark tapered piece behind upper planters",
+   "object_class": "other",
+   "role": "Unclear",
+   "status": "red",
+   "uncertainty": "The narrow exposed section could be part of a sign, fixture or container; a side view would reveal its shape."
+  },
+  {
+   "id": 14,
+   "box_2d": [
+    131,
+    509,
+    172,
+    531
+   ],
+   "label": "White label on large upper-center planter",
+   "object_class": "signage",
+   "role": "Product information or price communication",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 15,
+   "box_2d": [
+    136,
+    80,
+    225,
+    207
+   ],
+   "label": "Large terracotta-colored tapered planter at far left",
+   "object_class": "product",
+   "role": "Tagged planter displayed with a plant",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 16,
+   "box_2d": [
+    136,
+    217,
+    225,
+    341
+   ],
+   "label": "Terracotta-colored tapered planter second from left",
+   "object_class": "product",
+   "role": "Planter displayed with a plant",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 17,
+   "box_2d": [
+    140,
+    366,
+    228,
+    491
+   ],
+   "label": "Terracotta-colored tapered planter third from left",
+   "object_class": "product",
+   "role": "Planter displayed with a plant",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 18,
+   "box_2d": [
+    152,
+    334,
+    247,
+    385
+   ],
+   "label": "Dark tapered panel between the upper planters",
+   "object_class": "signage",
+   "role": "Possible printed display panel",
+   "status": "amber",
+   "uncertainty": "The visible horizontal marks may be text or surface detail; a closer frontal view would clarify."
+  },
+  {
+   "id": 19,
+   "box_2d": [
+    153,
+    103,
+    200,
+    131
+   ],
+   "label": "White label on far-left planter",
+   "object_class": "signage",
+   "role": "Product information or price communication",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 20,
+   "box_2d": [
+    157,
+    479,
+    247,
+    523
+   ],
+   "label": "Partially exposed dark panel with pale circular marks",
+   "object_class": "other",
+   "role": "Possible display graphic or mounting strip",
+   "status": "amber",
+   "uncertainty": "The marks could be printed or physical fasteners; a closer angled view would clarify."
+  },
+  {
+   "id": 21,
+   "box_2d": [
+    181,
+    687,
+    213,
+    729
+   ],
+   "label": "Small green-and-white patterned cup-shaped container",
+   "object_class": "product",
+   "role": "Small vessel presented on top shelf",
+   "status": "amber",
+   "uncertainty": "Could be a pot, cup or sample container; a view inside and a label would clarify."
+  },
+  {
+   "id": 22,
+   "box_2d": [
+    183,
+    597,
+    213,
+    635
+   ],
+   "label": "Left small white container with dark rim pattern",
+   "object_class": "product",
+   "role": "Small vessel presented on top shelf",
+   "status": "amber",
+   "uncertainty": "A hanging strip obscures most of it; a side view and label would distinguish pot from cup."
+  },
+  {
+   "id": 23,
+   "box_2d": [
+    184,
+    650,
+    213,
+    691
+   ],
+   "label": "Small white container with repeated dark motifs",
+   "object_class": "product",
+   "role": "Small vessel presented on top shelf",
+   "status": "amber",
+   "uncertainty": "Could be a pot or cup; a closer view of its interior or label would clarify."
+  },
+  {
+   "id": 24,
+   "box_2d": [
+    193,
+    604,
+    294,
+    634
+   ],
+   "label": "Long white hanging strip beneath left patterned container",
+   "object_class": "signage",
+   "role": "Possible product information strip",
+   "status": "amber",
+   "uncertainty": "Could be a label or packaging flap; the print is unreadable at this distance."
+  },
+  {
+   "id": 25,
+   "box_2d": [
+    198,
+    913,
+    249,
+    945
+   ],
+   "label": "Blue aisle marker with downward arrow",
+   "object_class": "signage",
+   "role": "Background store wayfinding",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 26,
+   "box_2d": [
+    210,
+    580,
+    234,
+    858
+   ],
+   "label": "Top black metal shelf",
+   "object_class": "fixture",
+   "role": "Supports patterned containers and spray bottles",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 27,
+   "box_2d": [
+    219,
+    85,
+    248,
+    203
+   ],
+   "label": "Terracotta-colored saucer below far-left planter",
+   "object_class": "product",
+   "role": "Matching planter base",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 28,
+   "box_2d": [
+    221,
+    230,
+    248,
+    342
+   ],
+   "label": "Terracotta-colored saucer below second planter",
+   "object_class": "product",
+   "role": "Matching planter base",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 29,
+   "box_2d": [
+    221,
+    519,
+    249,
+    581
+   ],
+   "label": "Terracotta-colored saucer below large upper-center planter",
+   "object_class": "product",
+   "role": "Matching planter base",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 30,
+   "box_2d": [
+    223,
+    371,
+    249,
+    484
+   ],
+   "label": "Terracotta-colored saucer below third planter",
+   "object_class": "product",
+   "role": "Matching planter base",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 31,
+   "box_2d": [
+    227,
+    821,
+    276,
+    856
+   ],
+   "label": "Right dark green loop-handled hanging item",
+   "object_class": "product",
+   "role": "Hanging gardening accessory",
+   "status": "amber",
+   "uncertainty": "Could be a hand tool or its handle only; overlap and shadows obscure the working end."
+  },
+  {
+   "id": 32,
+   "box_2d": [
+    230,
+    584,
+    253,
+    856
+   ],
+   "label": "Black hanging rail under top shelf",
+   "object_class": "fixture",
+   "role": "Mount for hanging accessories",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 33,
+   "box_2d": [
+    230,
+    566,
+    270,
+    591
+   ],
+   "label": "White hanging ticket by left upright",
+   "object_class": "signage",
+   "role": "Product information or price communication",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 34,
+   "box_2d": [
+    231,
+    785,
+    278,
+    819
+   ],
+   "label": "Left dark green loop-handled hanging item",
+   "object_class": "product",
+   "role": "Hanging gardening accessory",
+   "status": "amber",
+   "uncertainty": "The loop could be part of shears or another hand tool; a close view of the lower end would clarify."
+  },
+  {
+   "id": 35,
+   "box_2d": [
+    231,
+    804,
+    279,
+    838
+   ],
+   "label": "Middle dark green loop-handled hanging item",
+   "object_class": "product",
+   "role": "Hanging gardening accessory",
+   "status": "amber",
+   "uncertainty": "Its edges overlap the adjoining items; a side view would clarify its identity and outline."
+  },
+  {
+   "id": 36,
+   "box_2d": [
+    232,
+    748,
+    343,
+    782
+   ],
+   "label": "Left aqua hanging accessory with narrow curved upper section",
+   "object_class": "product",
+   "role": "Hanging gardening accessory",
+   "status": "amber",
+   "uncertainty": "The head and attachment overlap pale shapes behind it; a close view would identify the item."
+  },
+  {
+   "id": 37,
+   "box_2d": [
+    238,
+    765,
+    341,
+    798
+   ],
+   "label": "Right pale aqua hanging accessory with broad rounded lower end",
+   "object_class": "product",
+   "role": "Hanging gardening accessory",
+   "status": "amber",
+   "uncertainty": "Could be a small scoop or another hand tool; a side view would clarify the shape."
+  },
+  {
+   "id": 38,
+   "box_2d": [
+    246,
+    51,
+    728,
+    575
+   ],
+   "label": "Large OSB backboard behind the hanging watering can",
+   "object_class": "fixture",
+   "role": "Display backing and mounting surface",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 39,
+   "box_2d": [
+    247,
+    588,
+    809,
+    895
+   ],
+   "label": "Right OSB backing panel behind the shelving",
+   "object_class": "fixture",
+   "role": "Backdrop for the shelf display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 40,
+   "box_2d": [
+    251,
+    246,
+    488,
+    487
+   ],
+   "label": "Tilted black watering can with pale wood grip",
+   "object_class": "product",
+   "role": "Watering can presented as a mounted display sample",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 41,
+   "box_2d": [
+    255,
+    592,
+    337,
+    681
+   ],
+   "label": "Left broad white item with curved top edge",
+   "object_class": "other",
+   "role": "Possible shelf merchandise or packaging",
+   "status": "amber",
+   "uncertainty": "Glare and the front label hide its form; a side view would distinguish a container from a package or panel."
+  },
+  {
+   "id": 42,
+   "box_2d": [
+    262,
+    671,
+    337,
+    755
+   ],
+   "label": "Right broad white item with curved top edge",
+   "object_class": "other",
+   "role": "Possible shelf merchandise or packaging",
+   "status": "amber",
+   "uncertainty": "Could be a second container or package; reduced glare and a side view would clarify."
+  },
+  {
+   "id": 43,
+   "box_2d": [
+    279,
+    809,
+    315,
+    836
+   ],
+   "label": "White ticket below the green hanging accessories",
+   "object_class": "signage",
+   "role": "Product information or price communication",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 44,
+   "box_2d": [
+    333,
+    583,
+    350,
+    861
+   ],
+   "label": "Second black metal shelf from top",
+   "object_class": "fixture",
+   "role": "Supports the white shelf items",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 45,
+   "box_2d": [
+    355,
+    852,
+    510,
+    900
+   ],
+   "label": "Dark green hanging item with tall oval handle and tapered body",
+   "object_class": "product",
+   "role": "Gardening item presented at the side of the rack",
+   "status": "amber",
+   "uncertainty": "Could be a watering vessel or hanging garden accessory; a side view would show its opening and attachments."
+  },
+  {
+   "id": 46,
+   "box_2d": [
+    364,
+    583,
+    420,
+    670
+   ],
+   "label": "Left variegated green plant on middle shelf",
+   "object_class": "product",
+   "role": "Plant displayed in a small terracotta-colored pot",
+   "status": "amber",
+   "uncertainty": "Could be merchandise or display filler; a readable ticket would clarify."
+  },
+  {
+   "id": 47,
+   "box_2d": [
+    364,
+    683,
+    426,
+    770
+   ],
+   "label": "Right variegated green plant on middle shelf",
+   "object_class": "product",
+   "role": "Plant displayed in a small terracotta-colored pot",
+   "status": "amber",
+   "uncertainty": "Could be merchandise or display filler; a plant-specific ticket would clarify."
+  },
+  {
+   "id": 48,
+   "box_2d": [
+    412,
+    594,
+    452,
+    655
+   ],
+   "label": "Left small terracotta-colored pot on middle shelf",
+   "object_class": "product",
+   "role": "Displayed planter holding variegated foliage",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 49,
+   "box_2d": [
+    418,
+    698,
+    453,
+    758
+   ],
+   "label": "Right small terracotta-colored pot on middle shelf",
+   "object_class": "product",
+   "role": "Displayed planter holding variegated foliage",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 50,
+   "box_2d": [
+    434,
+    633,
+    480,
+    663
+   ],
+   "label": "White hanging ticket in front of middle shelf",
+   "object_class": "signage",
+   "role": "Product information or price communication",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 51,
+   "box_2d": [
+    446,
+    591,
+    458,
+    635
+   ],
+   "label": "Shallow terracotta-colored saucer beneath left middle pot",
+   "object_class": "product",
+   "role": "Matching planter base",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 52,
+   "box_2d": [
+    448,
+    693,
+    461,
+    764
+   ],
+   "label": "Shallow terracotta-colored saucer beneath right middle pot",
+   "object_class": "product",
+   "role": "Matching planter base",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 53,
+   "box_2d": [
+    456,
+    583,
+    477,
+    866
+   ],
+   "label": "Third black metal shelf from top",
+   "object_class": "fixture",
+   "role": "Supports two small potted plants",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 54,
+   "box_2d": [
+    490,
+    605,
+    550,
+    692
+   ],
+   "label": "Compact pale variegated plant on fourth shelf",
+   "object_class": "product",
+   "role": "Plant displayed in a terracotta-colored pot",
+   "status": "amber",
+   "uncertainty": "Could be merchandise or display filler; a plant-specific tag would clarify."
+  },
+  {
+   "id": 55,
+   "box_2d": [
+    492,
+    759,
+    591,
+    859
+   ],
+   "label": "White garden-themed printed display card with plant photograph",
+   "object_class": "signage",
+   "role": "Gardening-themed display communication",
+   "status": "amber",
+   "uncertainty": "Could be a display card or the cover of a brochure or book; a side view would distinguish them."
+  },
+  {
+   "id": 56,
+   "box_2d": [
+    543,
+    620,
+    580,
+    682
+   ],
+   "label": "Small terracotta-colored pot on fourth shelf",
+   "object_class": "product",
+   "role": "Displayed planter holding pale foliage",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 57,
+   "box_2d": [
+    563,
+    302,
+    649,
+    395
+   ],
+   "label": "Partially obscured yellow-green foliage at center of lower-left display",
+   "object_class": "product",
+   "role": "Possible individual plant in the rear tier",
+   "status": "amber",
+   "uncertainty": "Overlapping leaves hide its base; an overhead view would show whether it is a separate plant."
+  },
+  {
+   "id": 58,
+   "box_2d": [
+    567,
+    381,
+    645,
+    473
+   ],
+   "label": "Pale-edged foliage above right black nursery pot",
+   "object_class": "product",
+   "role": "Plant displayed in the lower-left tier",
+   "status": "amber",
+   "uncertainty": "Sale status and the boundary with adjacent foliage are unclear; a closer view of the stems and tag would clarify."
+  },
+  {
+   "id": 59,
+   "box_2d": [
+    569,
+    110,
+    647,
+    223
+   ],
+   "label": "Variegated foliage at far left of lower-left tier",
+   "object_class": "product",
+   "role": "Possible individual plant behind the green container",
+   "status": "amber",
+   "uncertainty": "Its container is hidden; an overhead view would confirm the number of stems and pots."
+  },
+  {
+   "id": 60,
+   "box_2d": [
+    574,
+    193,
+    650,
+    304
+   ],
+   "label": "Pale variegated foliage above left-center black nursery pot",
+   "object_class": "product",
+   "role": "Plant displayed in the lower-left tier",
+   "status": "amber",
+   "uncertainty": "Leaves interleave with adjacent plants; a view down to the stems would confirm the outline."
+  },
+  {
+   "id": 61,
+   "box_2d": [
+    575,
+    617,
+    589,
+    682
+   ],
+   "label": "Terracotta-colored saucer beneath fourth-shelf pot",
+   "object_class": "product",
+   "role": "Matching planter base",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 62,
+   "box_2d": [
+    579,
+    583,
+    603,
+    868
+   ],
+   "label": "Fourth black metal shelf from top",
+   "object_class": "fixture",
+   "role": "Supports a potted plant and printed display card",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 63,
+   "box_2d": [
+    616,
+    670,
+    685,
+    752
+   ],
+   "label": "Middle silver-green rosette plant on bottom shelf",
+   "object_class": "product",
+   "role": "Plant displayed in a terracotta-colored pot",
+   "status": "amber",
+   "uncertainty": "Could be a live or artificial plant and merchandise or filler; a close view and tag would clarify."
+  },
+  {
+   "id": 64,
+   "box_2d": [
+    619,
+    585,
+    683,
+    683
+   ],
+   "label": "Left silver-green rosette plant on bottom shelf",
+   "object_class": "product",
+   "role": "Plant displayed in a terracotta-colored pot",
+   "status": "amber",
+   "uncertainty": "Could be a live or artificial plant and merchandise or filler; a close view and tag would clarify."
+  },
+  {
+   "id": 65,
+   "box_2d": [
+    623,
+    767,
+    706,
+    854
+   ],
+   "label": "Dense round-leaved green plant on bottom shelf",
+   "object_class": "product",
+   "role": "Plant displayed in a black pot",
+   "status": "amber",
+   "uncertainty": "A close view and plant-specific label would distinguish merchandise from display filler."
+  },
+  {
+   "id": 66,
+   "box_2d": [
+    635,
+    390,
+    698,
+    464
+   ],
+   "label": "Right black nursery pot on lower-left tier",
+   "object_class": "product",
+   "role": "Container holding displayed foliage",
+   "status": "amber",
+   "uncertainty": "May be nursery packaging rather than a separate item for sale; a label would clarify."
+  },
+  {
+   "id": 67,
+   "box_2d": [
+    636,
+    300,
+    663,
+    396
+   ],
+   "label": "Pale flat rectangular piece at the rim of the right green container",
+   "object_class": "other",
+   "role": "Possible insert or packaging",
+   "status": "amber",
+   "uncertainty": "Could be a product insert, folded paper or a stack of thin pieces; a view from above would clarify."
+  },
+  {
+   "id": 68,
+   "box_2d": [
+    639,
+    220,
+    702,
+    271
+   ],
+   "label": "Left-center black nursery pot on lower-left tier",
+   "object_class": "product",
+   "role": "Container holding displayed foliage",
+   "status": "amber",
+   "uncertainty": "May be nursery packaging rather than a separate item for sale; a label would clarify."
+  },
+  {
+   "id": 69,
+   "box_2d": [
+    643,
+    94,
+    762,
+    238
+   ],
+   "label": "Left dark green soft-sided container with oval opening",
+   "object_class": "product",
+   "role": "Gardening container displayed in front tray",
+   "status": "amber",
+   "uncertainty": "Could be a fabric planter or a handled garden bag; a closer view of seams, base and label would clarify."
+  },
+  {
+   "id": 70,
+   "box_2d": [
+    647,
+    257,
+    760,
+    388
+   ],
+   "label": "Right dark green soft-sided container with black handle",
+   "object_class": "product",
+   "role": "Gardening container displayed in front tray",
+   "status": "amber",
+   "uncertainty": "Could be a fabric planter or a garden bag; its white tag is unreadable."
+  },
+  {
+   "id": 71,
+   "box_2d": [
+    672,
+    592,
+    713,
+    669
+   ],
+   "label": "Left small terracotta-colored pot on bottom shelf",
+   "object_class": "product",
+   "role": "Displayed planter holding silver-green foliage",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 72,
+   "box_2d": [
+    677,
+    677,
+    715,
+    741
+   ],
+   "label": "Middle small terracotta-colored pot on bottom shelf",
+   "object_class": "product",
+   "role": "Displayed planter holding silver-green foliage",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 73,
+   "box_2d": [
+    681,
+    262,
+    760,
+    289
+   ],
+   "label": "Long white tag hanging from right green container",
+   "object_class": "signage",
+   "role": "Product information or price communication",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 74,
+   "box_2d": [
+    687,
+    780,
+    728,
+    843
+   ],
+   "label": "Black nursery pot at right of bottom shelf",
+   "object_class": "product",
+   "role": "Container holding displayed foliage",
+   "status": "amber",
+   "uncertainty": "Could be ordinary nursery packaging or a displayed pot; the base is partly hidden and no label is readable."
+  },
+  {
+   "id": 75,
+   "box_2d": [
+    688,
+    183,
+    759,
+    252
+   ],
+   "label": "Angled green piece with dark stem in front tray",
+   "object_class": "other",
+   "role": "Possible hand tool or container component",
+   "status": "amber",
+   "uncertainty": "It overlaps the left green container; a closer angled view would show whether it is separate or attached."
+  },
+  {
+   "id": 76,
+   "box_2d": [
+    693,
+    220,
+    755,
+    471
+   ],
+   "label": "Raised black rectangular tray behind the green containers",
+   "object_class": "fixture",
+   "role": "Holds or supports the rear row of nursery pots",
+   "status": "amber",
+   "uncertainty": "Could be a display riser or a merchandise tray; the green containers hide its front and sides."
+  },
+  {
+   "id": 77,
+   "box_2d": [
+    699,
+    540,
+    922,
+    753
+   ],
+   "label": "Left upright black watering can with wooden grip and round rose",
+   "object_class": "product",
+   "role": "Watering can displayed on the lower platform",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 78,
+   "box_2d": [
+    705,
+    587,
+    721,
+    660
+   ],
+   "label": "Terracotta-colored saucer below left bottom-shelf pot",
+   "object_class": "product",
+   "role": "Matching planter base",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 79,
+   "box_2d": [
+    707,
+    735,
+    931,
+    917
+   ],
+   "label": "Right upright black watering can with wooden grip and round rose",
+   "object_class": "product",
+   "role": "Watering can displayed on the lower platform",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 80,
+   "box_2d": [
+    708,
+    698,
+    722,
+    740
+   ],
+   "label": "Partly exposed terracotta-colored rim below middle bottom-shelf pot",
+   "object_class": "product",
+   "role": "Possible matching saucer",
+   "status": "amber",
+   "uncertainty": "The watering-can handle obscures the boundary between the pot and possible saucer; a side view would clarify."
+  },
+  {
+   "id": 81,
+   "box_2d": [
+    713,
+    0,
+    1000,
+    548
+   ],
+   "label": "Raised OSB plinth at lower left",
+   "object_class": "fixture",
+   "role": "Supports the tray and lower-left plant display",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 82,
+   "box_2d": [
+    714,
+    41,
+    837,
+    462
+   ],
+   "label": "Wide black rectangular front tray",
+   "object_class": "fixture",
+   "role": "Contains the green containers and orange-brown fill",
+   "status": "amber",
+   "uncertainty": "It functions as a display tray but could itself be merchandise; a price label or side view would clarify."
+  },
+  {
+   "id": 83,
+   "box_2d": [
+    715,
+    580,
+    749,
+    868
+   ],
+   "label": "Bottom black metal shelf",
+   "object_class": "fixture",
+   "role": "Supports the three bottom-shelf planters",
+   "status": "green",
+   "uncertainty": ""
+  },
+  {
+   "id": 84,
+   "box_2d": [
+    732,
+    233,
+    757,
+    252
+   ],
+   "label": "Small orange-brown pieces visible between the green containers",
+   "object_class": "other",
+   "role": "Possible loose fill in front tray",
+   "status": "amber",
+   "uncertainty": "Could be clay pellets, gravel or another loose material; individual pieces are not clearly separable here."
+  },
+  {
+   "id": 85,
+   "box_2d": [
+    733,
+    383,
+    757,
+    460
+   ],
+   "label": "Exposed patch of orange-brown granular material at right of front tray",
+   "object_class": "other",
+   "role": "Possible loose display fill or growing medium",
+   "status": "amber",
+   "uncertainty": "Could be clay pellets or gravel; a close view would identify the material and separate individual pieces."
+  },
+  {
+   "id": 86,
+   "box_2d": [
+    793,
+    531,
+    1000,
+    1000
+   ],
+   "label": "Low OSB platform at lower right",
+   "object_class": "fixture",
+   "role": "Supports the two upright watering cans",
+   "status": "green",
+   "uncertainty": ""
+  }
+ ],
+ "summary": {
+  "total": 86,
+  "counts": {
+   "green": 42,
+   "amber": 43,
+   "red": 1
+  },
+  "percent": {
+   "green": 48.8,
+   "amber": 50.0,
+   "red": 1.2
+  },
+  "by_class": {
+   "product": 54,
+   "fixture": 14,
+   "other": 8,
+   "signage": 10
+  },
+  "basis": "ai_self_assessment"
+ },
+ "model": "openai:gpt-6.2-sol"
+}

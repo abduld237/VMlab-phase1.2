@@ -62,6 +62,28 @@ class Settings(BaseSettings):
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
 
+    # --- OpenAI (direct) -----------------------------------------------------
+    # A model id written `openai:<id>` -- e.g. `openai:gpt-6.2-sol` -- is sent to
+    # OpenAI's own API with this key; any other id still goes to OpenRouter. That
+    # keeps every call site unchanged: switching provider is a .env edit.
+    # Embeddings stay on OpenRouter whatever the chat models are, because moving
+    # them means re-embedding the whole knowledge base.
+    openai_api_key: str = ""
+    openai_base_url: str = "https://api.openai.com/v1"
+    # OpenAI does not report cost, so it is computed from token usage at these
+    # prices (USD per million tokens, Standard tier, short context), checked on
+    # developers.openai.com/api/docs/pricing on 2026-12-16. Update them if the
+    # model or OpenAI's prices change, or reported costs will drift.
+    openai_price_prompt: float = 2.00
+    openai_price_cached_prompt: float = 0.10
+    openai_price_completion: float = 10.00
+    openai_image_price_text_in: float = 5.00
+    openai_image_price_image_in: float = 8.00
+    openai_image_price_image_out: float = 30.00
+    # Image edits: medium quality was measured at 11-16s and about $0.06 an
+    # image on two benchmark photos; high quality is slower and dearer.
+    openai_image_quality: str = "medium"
+
     # All three IDs were checked against OpenRouter's live /models listing on
     # 2026-08-04. Verify again before changing one -- the catalogue moves fast
     # and a stale ID fails at request time, not at startup.
@@ -342,12 +364,25 @@ class Settings(BaseSettings):
     # Both earlier models invented legible prices until the prompt forbade them
     # (visualise.py); that rule matters as much as the model. Any replacement
     # must accept an image as input and return one -- check with OpenRouter's
-    # /models before switching.
+    # /models before switching. 2026-12-16: OpenAI's gpt-image-2.6-flare is the
+    # editor when the openai: models are configured (see openrouter.py).
     image_generation_enabled: bool = True
     image_edit_model: str = "google/gemini-nano-banana-2.1"
     # Generous: a slow image only delays the picture, never the review, which
     # is already on screen by the time this starts.
     image_timeout_seconds: float = 90.0
+
+    # --- Traffic-light inventory (graph/nodes/inventory.py) -----------------
+    # Every visible object boxed and rated green/amber/red, after the review is
+    # saved. Empty model means reasoning_model. Box quality varies a lot between
+    # models (feasibility test 2026-12-15: qwen/qwen3.8-flash boxed 147 objects
+    # on a dense wall where gemini-3.8-flash boxed 37), so this is separate.
+    inventory_enabled: bool = True
+    inventory_model: str = ""
+    inventory_max_tokens: int = 16000
+    # A dense wall runs to 150+ objects; gpt-6.2-sol needed over 180s to write
+    # them all out (2026-12-16), while a simple window takes under a minute.
+    inventory_timeout_seconds: float = 240.0
 
     # --- Tracing -----------------------------------------------------------
     # LangSmith is off unless explicitly switched on. It is a debugging tool,

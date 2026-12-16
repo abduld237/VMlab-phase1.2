@@ -23,7 +23,7 @@ from vmlab import storage as storage_module
 from vmlab.api.deps import CurrentUser, current_user, db, not_found
 from vmlab.config import get_settings
 from vmlab.feedback import revise, sentiment
-from vmlab.graph.nodes import visualise
+from vmlab.graph.nodes import inventory, visualise
 from vmlab.graph.nodes.validate import ImageRejected, validate_and_normalise
 from vmlab.graph.pipeline import run_analysis
 from vmlab.graph.priorities import Priorities, default_priorities
@@ -401,25 +401,36 @@ async def _execute_analysis(
     actions = [action.action for action in result.synthesis.actions]
     vm_fixes = _vm_fixes(result)
     make_image = settings.image_generation_enabled and bool(actions)
+    make_inventory = settings.inventory_enabled
 
     async with service_session() as connection:
         await _persist_result(
-            connection, user, analysis_id, result, telemetry, image_pending=make_image
+            connection, user, analysis_id, result, telemetry,
+            image_pending=make_image, inventory_pending=make_inventory,
         )
         await _audit(connection, user, "analysis.completed", "analysis", analysis_id)
 
-    # Only now, with the review saved and on screen: the picture never delays it.
+    # Only now, with the review saved and on screen: the picture and the
+    # traffic-light inventory never delay it. They are independent, so they
+    # run side by side.
+    follow_ups = []
     if make_image:
-        await _generate_display_image(
-            analysis_id=analysis_id,
-            tenant_id=tenant_id,
-            photo=image_bytes,
-            mime_type=mime_type,
-            actions=actions,
-            display_type=display_type,
-            hero_product=hero_product,
-            vm_fixes=vm_fixes,
+        follow_ups.append(
+            _generate_display_image(
+                analysis_id=analysis_id,
+                tenant_id=tenant_id,
+                photo=image_bytes,
+                mime_type=mime_type,
+                actions=actions,
+                display_type=display_type,
+                hero_product=hero_product,
+                vm_fixes=vm_fixes,
+            )
         )
+    if make_inventory:
+        follow_ups.append(_generate_inventory(analysis_id=analysis_id, photo=image_bytes))
+    if follow_ups:
+        await asyncio.gather(*follow_ups)
 
 
 _SEVERITY_ORDER = {"critical": 0, "high": 1, "major": 2, "medium": 3, "low": 4, "monitor": 5}
@@ -500,6 +511,47 @@ async def _generate_display_image(
         )
 
 
+async def _generate_inventory(
+    *,
+    analysis_id: str,
+    photo: bytes,
+    client_factory=OpenRouterClient,
+) -> None:
+    """Box and rate every visible object (the traffic light). Never raises.
+
+    Same contract as the after-image: inventory_status is already 'pending',
+    and this only moves it to 'complete' or 'failed'.
+    """
+    settings = get_settings()
+    try:
+        async with client_factory() as client:
+            built = await asyncio.wait_for(
+                inventory.build_inventory(client, photo=photo),
+                timeout=settings.inventory_timeout_seconds,
+            )
+    except Exception as exc:  # noqa: BLE001 - the diagnostic is optional, the review is not
+        logger.warning("inventory for analysis %s failed: %s", analysis_id, exc)
+        try:
+            async with service_session() as connection:
+                await connection.execute(
+                    "update public.analyses set inventory_status = 'failed' where id = %s",
+                    (analysis_id,),
+                )
+        except Exception:  # noqa: BLE001
+            logger.exception("could not mark the inventory for %s failed", analysis_id)
+        return
+
+    async with service_session() as connection:
+        await connection.execute(
+            """
+            update public.analyses
+            set inventory_status = 'complete', inventory = %s, inventory_cost_usd = %s
+            where id = %s
+            """,
+            (json.dumps(built.as_json()), built.cost_usd, analysis_id),
+        )
+
+
 def _failure_detail(exc: Exception) -> str:
     """A message worth showing, even when the exception carries none.
 
@@ -540,6 +592,7 @@ async def _persist_result(
     result: AnalysisResult,
     telemetry: dict,
     image_pending: bool = False,
+    inventory_pending: bool = False,
 ) -> None:
     """Write the analysis, its sections and its ranked actions in one go."""
     chunk_ids = sorted({ref for refs in telemetry.get("evidence_refs", {}).values() for ref in refs})
@@ -558,6 +611,7 @@ async def _persist_result(
                 total_tokens = %s,
                 cost_usd = %s,
                 image_status = %s,
+                inventory_status = %s,
                 completed_at = now()
             where id = %s
             """,
@@ -571,6 +625,7 @@ async def _persist_result(
                 telemetry.get("prompt_tokens", 0) + telemetry.get("completion_tokens", 0),
                 telemetry.get("cost_usd", 0.0),
                 "pending" if image_pending else "none",
+                "pending" if inventory_pending else "none",
                 analysis_id,
             ),
         )
@@ -688,6 +743,21 @@ async def get_analysis(
                 + get_settings().image_timeout_seconds + 120,
             ),
         )
+        # And for the traffic-light inventory.
+        await cursor.execute(
+            """
+            update public.analyses
+            set inventory_status = 'failed'
+            where id = %s
+              and inventory_status = 'pending'
+              and created_at < now() - make_interval(secs => %s)
+            """,
+            (
+                analysis_id,
+                get_settings().analysis_timeout_seconds
+                + get_settings().inventory_timeout_seconds + 120,
+            ),
+        )
 
         await cursor.execute(
             """
@@ -695,6 +765,7 @@ async def get_analysis(
                    a.uncertainty_note, a.stage_timings_ms, a.model_versions, a.cost_usd,
                    a.priority_weights, a.error_detail, a.created_at, a.completed_at,
                    a.image_status, a.generated_image_path, a.image_cost_usd,
+                   a.inventory_status, a.inventory, a.inventory_cost_usd,
                    u.storage_path
             from public.analyses a
             join public.uploads u on u.id = a.upload_id

@@ -29,6 +29,32 @@ class OpenRouterError(RuntimeError):
     """A request to OpenRouter failed in a way the caller cannot retry blindly."""
 
 
+# A model id with this prefix is served by OpenAI directly rather than through
+# OpenRouter -- see config.openai_api_key.
+OPENAI_PREFIX = "openai:"
+
+
+def is_openai(model: str) -> bool:
+    return model.startswith(OPENAI_PREFIX)
+
+
+def _openai_id(model: str) -> str:
+    return model[len(OPENAI_PREFIX):]
+
+
+def _openai_effort(reasoning: dict[str, Any] | None) -> str | None:
+    """OpenRouter's reasoning parameter in OpenAI's terms.
+
+    gpt-6.2-sol accepts low, medium, high and xhigh and rejects "none", so a
+    request to switch thinking off becomes the lowest effort it accepts.
+    """
+    if not reasoning:
+        return None
+    if reasoning.get("enabled") is False:
+        return "low"
+    return reasoning.get("effort")
+
+
 # Strict structured-output schemas are a restricted subset of JSON Schema:
 # validation keywords are rejected outright rather than ignored, so a schema
 # generated straight from pydantic fails the request with a 400.
@@ -104,10 +130,17 @@ class Completion:
 
 
 class OpenRouterClient:
-    def __init__(self, settings: Settings | None = None, client: httpx.AsyncClient | None = None):
+    def __init__(
+        self,
+        settings: Settings | None = None,
+        client: httpx.AsyncClient | None = None,
+        openai_client: httpx.AsyncClient | None = None,
+    ):
         self.settings = settings or get_settings()
         self._client = client
         self._owns_client = client is None
+        self._openai = openai_client
+        self._owns_openai = openai_client is None
 
     async def __aenter__(self) -> OpenRouterClient:
         if self._client is None:
@@ -137,6 +170,47 @@ class OpenRouterClient:
         if self._owns_client and self._client is not None:
             await self._client.aclose()
             self._client = None
+        if self._owns_openai and self._openai is not None:
+            await self._openai.aclose()
+            self._openai = None
+
+    @property
+    def openai(self) -> httpx.AsyncClient:
+        """The OpenAI client, made on first use so OpenRouter-only setups never need a key."""
+        if self._openai is None:
+            if not self.settings.openai_api_key:
+                raise OpenRouterError("an openai: model is configured but OPENAI_API_KEY is not set")
+            self._openai = httpx.AsyncClient(
+                base_url=self.settings.openai_base_url,
+                # Image edits take 11-45s; text calls are well under this.
+                timeout=httpx.Timeout(120.0, connect=30.0),
+                headers={"Authorization": f"Bearer {self.settings.openai_api_key}"},
+            )
+        return self._openai
+
+    def _openai_cost(self, usage: dict[str, Any]) -> float:
+        """Chat cost from token usage; OpenAI reports tokens, not dollars."""
+        s = self.settings
+        prompt = usage.get("prompt_tokens", 0) or 0
+        cached = ((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+        completion = usage.get("completion_tokens", 0) or 0
+        return (
+            (prompt - cached) * s.openai_price_prompt
+            + cached * s.openai_price_cached_prompt
+            + completion * s.openai_price_completion
+        ) / 1_000_000
+
+    def _openai_image_cost(self, usage: dict[str, Any]) -> float:
+        s = self.settings
+        details = usage.get("input_tokens_details") or {}
+        text_in = details.get("text_tokens", 0) or 0
+        image_in = details.get("image_tokens", 0) or 0
+        out = usage.get("output_tokens", 0) or 0
+        return (
+            text_in * s.openai_image_price_text_in
+            + image_in * s.openai_image_price_image_in
+            + out * s.openai_image_price_image_out
+        ) / 1_000_000
 
     @property
     def client(self) -> httpx.AsyncClient:
@@ -180,7 +254,22 @@ class OpenRouterClient:
         json_schema: dict[str, Any] | None = None,
         schema_name: str = "response",
         reasoning: dict[str, Any] | None = None,
+        timeout: float | None = None,
     ) -> Completion:
+        """One chat call. `timeout` overrides the client's read timeout for a
+        call known to be long -- the traffic-light inventory on a dense shelf
+        writes 150+ objects and took over 120s on gpt-6.2-sol."""
+        if is_openai(model):
+            return await self._complete_openai(
+                model=model,
+                messages=messages,
+                max_tokens=max_tokens,
+                json_object=json_object,
+                json_schema=json_schema,
+                schema_name=schema_name,
+                reasoning=reasoning,
+                timeout=timeout,
+            )
         payload: dict[str, Any] = {
             "model": model,
             "messages": messages,
@@ -212,6 +301,85 @@ class OpenRouterClient:
         if routing is not None:
             payload["provider"] = routing
 
+        response = await self._post_with_retry(self.client, model, payload, timeout)
+        if response.status_code >= 400:
+            raise OpenRouterError(f"{model} returned {response.status_code}: {response.text[:400]}")
+
+        body = response.json()
+        if "choices" not in body or not body["choices"]:
+            raise OpenRouterError(f"{model} returned no choices: {str(body)[:400]}")
+
+        usage = body.get("usage") or {}
+        return Completion(
+            text=body["choices"][0]["message"].get("content") or "",
+            model=body.get("model", model),
+            provider=body.get("provider") or "",
+            prompt_tokens=usage.get("prompt_tokens", 0),
+            completion_tokens=usage.get("completion_tokens", 0),
+            cost_usd=float(usage.get("cost") or 0.0),
+            raw=body,
+        )
+
+    async def _complete_openai(
+        self,
+        *,
+        model: str,
+        messages: list[dict[str, Any]],
+        max_tokens: int,
+        json_object: bool,
+        json_schema: dict[str, Any] | None,
+        schema_name: str,
+        reasoning: dict[str, Any] | None,
+        timeout: float | None = None,
+    ) -> Completion:
+        """The same chat call, sent to OpenAI's API directly.
+
+        Differences from OpenRouter, each found on a live call to gpt-6.2-sol:
+        `max_completion_tokens` replaces `max_tokens`; temperature other than
+        the default 1 is rejected outright, so it is not sent (retries vary
+        anyway at that temperature); reasoning is `reasoning_effort`; and there
+        is no cost field, so cost comes from the token counts.
+        """
+        payload: dict[str, Any] = {
+            "model": _openai_id(model),
+            "messages": messages,
+            "max_completion_tokens": max_tokens,
+        }
+        if json_schema is not None:
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": schema_name, "strict": True, "schema": json_schema},
+            }
+        elif json_object:
+            payload["response_format"] = {"type": "json_object"}
+        effort = _openai_effort(reasoning)
+        if effort:
+            payload["reasoning_effort"] = effort
+
+        response = await self._post_with_retry(self.openai, model, payload, timeout)
+        if response.status_code >= 400:
+            raise OpenRouterError(f"{model} returned {response.status_code}: {response.text[:400]}")
+        body = response.json()
+        if not body.get("choices"):
+            raise OpenRouterError(f"{model} returned no choices: {str(body)[:400]}")
+        usage = body.get("usage") or {}
+        return Completion(
+            text=body["choices"][0]["message"].get("content") or "",
+            model=body.get("model", model),
+            provider="openai",
+            prompt_tokens=usage.get("prompt_tokens", 0),
+            completion_tokens=usage.get("completion_tokens", 0),
+            cost_usd=self._openai_cost(usage),
+            raw=body,
+        )
+
+    async def _post_with_retry(
+        self,
+        http: httpx.AsyncClient,
+        model: str,
+        payload: dict[str, Any],
+        timeout: float | None = None,
+    ) -> httpx.Response:
         # Retry transient failures. Without this a single dropped connection
         # ends an analysis that has already paid for every stage before it --
         # a real run died on a ConnectTimeout during evidence extraction while
@@ -221,7 +389,15 @@ class OpenRouterClient:
         delay = 2.0
         for attempt in range(3):
             try:
-                response = await self.client.post("/chat/completions", json=payload)
+                response = await http.post(
+                    "/chat/completions",
+                    json=payload,
+                    timeout=(
+                        httpx.Timeout(timeout, connect=30.0)
+                        if timeout
+                        else httpx.USE_CLIENT_DEFAULT
+                    ),
+                )
             except httpx.TransportError as exc:
                 if attempt == 2:
                     raise OpenRouterError(
@@ -246,24 +422,7 @@ class OpenRouterClient:
             )
             await asyncio.sleep(wait)
             delay = min(delay * 2, 20.0)
-
-        if response.status_code >= 400:
-            raise OpenRouterError(f"{model} returned {response.status_code}: {response.text[:400]}")
-
-        body = response.json()
-        if "choices" not in body or not body["choices"]:
-            raise OpenRouterError(f"{model} returned no choices: {str(body)[:400]}")
-
-        usage = body.get("usage") or {}
-        return Completion(
-            text=body["choices"][0]["message"].get("content") or "",
-            model=body.get("model", model),
-            provider=body.get("provider") or "",
-            prompt_tokens=usage.get("prompt_tokens", 0),
-            completion_tokens=usage.get("completion_tokens", 0),
-            cost_usd=float(usage.get("cost") or 0.0),
-            raw=body,
-        )
+        return response
 
     async def generate_image(
         self,
@@ -281,6 +440,10 @@ class OpenRouterClient:
         body. Raises OpenRouterError if the model answers without an image --
         a text-only reply ("I can't edit this") is a failure, not a result.
         """
+        if is_openai(model):
+            return await self._generate_image_openai(
+                model=model, prompt=prompt, image_bytes=image_bytes, mime_type=mime_type
+            )
         encoded = base64.b64encode(image_bytes).decode("ascii")
         payload: dict[str, Any] = {
             "model": model,
@@ -322,6 +485,46 @@ class OpenRouterClient:
             raw={"model": body.get("model"), "usage": usage},
         )
         return base64.b64decode(data), out_mime, completion
+
+    async def _generate_image_openai(
+        self, *, model: str, prompt: str, image_bytes: bytes, mime_type: str
+    ) -> tuple[bytes, str, Completion]:
+        """Edit the photo with an OpenAI image model (`/images/edits`).
+
+        gpt-image-2.6-flare was chosen over -sunburst on 2026-12-16: on the same
+        prompt and photos it kept the real fixtures (sunburst swapped a table
+        base) and took 11-16s against 38-44s, at the same token count.
+        """
+        extension = {"image/png": "png", "image/webp": "webp"}.get(mime_type, "jpg")
+        response = await self.openai.post(
+            "/images/edits",
+            data={
+                "model": _openai_id(model),
+                "prompt": prompt,
+                "size": "auto",
+                "quality": self.settings.openai_image_quality,
+            },
+            files={"image[]": (f"photo.{extension}", image_bytes, mime_type)},
+        )
+        if response.status_code >= 400:
+            raise OpenRouterError(f"{model} returned {response.status_code}: {response.text[:400]}")
+        body = response.json()
+        items = body.get("data") or []
+        encoded = (items[0] or {}).get("b64_json") if items else None
+        if not encoded:
+            raise OpenRouterError(f"{model} returned no image: {str(body)[:200]}")
+        usage = body.get("usage") or {}
+        completion = Completion(
+            text="",
+            model=model,
+            provider="openai",
+            prompt_tokens=usage.get("input_tokens", 0),
+            completion_tokens=usage.get("output_tokens", 0),
+            cost_usd=self._openai_image_cost(usage),
+            raw={"model": model, "usage": usage},
+        )
+        out_mime = {"jpeg": "image/jpeg", "webp": "image/webp"}.get(body.get("output_format", ""), "image/png")
+        return base64.b64decode(encoded), out_mime, completion
 
     async def describe_image(
         self,
