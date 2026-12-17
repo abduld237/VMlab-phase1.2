@@ -1,0 +1,992 @@
+{
+ "config": {
+  "vision_model": "openai:gpt-6.2-sol",
+  "reasoning_model": "openai:gpt-6.2-sol",
+  "sentiment_model": "openai:gpt-6.2-sol",
+  "image_edit_model": "openai:gpt-image-2.6-flare",
+  "inventory_model": "openai:gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "rag": false
+ },
+ "runs": [
+  {
+   "image": "2.png",
+   "ok": true,
+   "review_s": 54.9,
+   "review_cost_usd": 0.073054,
+   "model_versions": {
+    "vision": "gpt-6.2-sol via openai",
+    "planner": "gpt-6.2-sol via openai",
+    "commercial": "gpt-6.2-sol via openai",
+    "creative_vm": "gpt-6.2-sol via openai",
+    "retail_psychology": "gpt-6.2-sol via openai",
+    "duplicate_judge": "gpt-6.2-sol",
+    "synthesis": "gpt-6.2-sol via openai"
+   },
+   "errors": [],
+   "summary": "The window\u2019s bold colours and styled outfits give the collaboration a distinctive identity. The main risk is that the campaign branding draws attention without giving passersby a clear product to focus on or a clear next step.",
+   "uncertainty": "The single, nearly straight-on photo shows reflections across the lower glass but cannot establish visibility from other approaches or at other times of day. The intended hero, local stock, prices and shopper response are unverified.",
+   "actions": [
+    {
+     "rank": 1,
+     "action": "Choose one in-stock campaign hero and give it a street-readable label with its name and price. Add \u201cShop the collection inside\u201d only after confirming local availability.",
+     "rationale": "The collaboration names identify the campaign but not its signature product. A label tied to one item helps shoppers identify it, assess affordability and know where to shop.",
+     "effort": "quick_win",
+     "confidence": 0.95,
+     "customer_impact": 5,
+     "commercial_impact": 5,
+     "urgency": 5,
+     "effort_score": 2,
+     "priority_score": 95,
+     "contributing_perspectives": [
+      "commercial"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": null
+    },
+    {
+     "rank": 2,
+     "action": "Make the clothes easier to read from the sidewalk: move the yellow-dress mannequin slightly toward the centre, turn the orange sun-print outfit toward the glass and tilt its hat back securely. Test softer backdrop lighting, then check the result from both approaches at different daylight hours.",
+     "rationale": "Clearer silhouettes and a more visible print give shoppers more to notice at a glance. The sidewalk checks will show whether softer lighting shifts attention toward the clothes and whether lower-glass reflections warrant a separate fix.",
+     "effort": "moderate",
+     "confidence": 0.86,
+     "customer_impact": 5,
+     "commercial_impact": 3,
+     "urgency": 4,
+     "effort_score": 3,
+     "priority_score": 75,
+     "contributing_perspectives": [
+      "creative_vm",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": "Softer lighting may reduce the backdrop\u2019s visual energy. Keep the change only if the clothes become easier to notice while the collaboration lettering remains legible."
+    },
+    {
+     "rank": 3,
+     "action": "If both pieces are stocked locally, add a compact \u201cShop the look\u201d label naming the green fringed dress and yellow handbag separately, and merchandise them together inside. Position the label so both feet of the right-hand mannequin remain visible.",
+     "rationale": "The existing pairing shows shoppers how the pieces work together. Naming them makes each easier to find, while keeping the feet visible preserves the walking pose.",
+     "effort": "quick_win",
+     "confidence": 0.89,
+     "customer_impact": 3,
+     "commercial_impact": 4,
+     "urgency": 3,
+     "effort_score": 2,
+     "priority_score": 70,
+     "contributing_perspectives": [
+      "commercial",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": "The commercial callout could compete with the hero label or obscure the stride that retail psychology recommends preserving. Keep it visually secondary and place it outside the mannequin\u2019s silhouette."
+    }
+   ],
+   "findings": {
+    "commercial": [
+     {
+      "observation": "The window presents several distinct outfits and standalone accessories, but no single product is clearly identified as the lead item.",
+      "recommendation": "Select one in-stock product as the campaign hero and identify it by name in the window.",
+      "reason": "The SIMONMILLER and MANGO names identify the campaign, but they do not tell shoppers which product is its signature piece. The photograph does not establish which item the retailer intends to prioritise.",
+      "confidence": 0.95,
+      "severity": "major",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "No merchandise prices are readable from the photographed street-side view.",
+      "recommendation": "Add a street-readable price for the lead product, clearly labelled so shoppers know which item it applies to.",
+      "reason": "A price tied to a specific item lets shoppers assess affordability before deciding whether to enter.",
+      "confidence": 0.97,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The right-hand mannequin pairs a yellow handbag with a green fringed dress, but no visible copy invites shoppers to buy the two together.",
+      "recommendation": "Use a 'Shop the look' callout that names the dress and handbag as separate items, and keep both easy to find together inside.",
+      "reason": "The window already shows how the handbag works with the dress, giving a shopper interested in either piece a concrete reason to consider the other.",
+      "confidence": 0.96,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The backdrop names SIMONMILLER and MANGO but does not say where to shop the collection.",
+      "recommendation": "Confirm where the collection is stocked and, if it is available in this store, add a direct line such as 'Shop the collection inside.'",
+      "reason": "A collection-level call to action gives shoppers a next step without implying a discount or limited-time offer. The photograph does not establish local availability.",
+      "confidence": 0.85,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ],
+    "creative_vm": [
+     {
+      "observation": "The orange, striped and yellow outfits are clustered on the left, while the green-dress mannequin stands alone beyond the centre plinths on the right. The striped outfit and yellow dress are nearly shoulder to shoulder.",
+      "recommendation": "Move the yellow-dress mannequin slightly toward the centre plinths, leaving a clear gap on either side of it. Check the spacing from the street before settling the base.",
+      "reason": "Spreading the left group slightly will make the window feel less crowded on that side and give each outfit a clearer outline.",
+      "confidence": 0.94,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "On the far-left mannequin, the wide fringed hat sits at an angle that hides the face from the street.",
+      "recommendation": "Tilt the hat back slightly and reseat it securely so the face shows beneath the brim without flattening the fringe.",
+      "reason": "The hat can keep its wide shape and texture without covering the mannequin's face.",
+      "confidence": 0.98,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "At the front-left of the centre accessory group, the dark blue handbag is set on a pale-blue plinth against a teal backdrop. Its shade is darker than the plinth, but the surrounding blue tones give it limited colour separation.",
+      "recommendation": "Test swapping the blue handbag and striped hat between their existing plinths. Keep the swap only if the bag reads more distinctly from the street and both accessories sit securely.",
+      "reason": "Changing the height and the patch of backdrop behind the bag may give it a clearer outline without adding a prop; the photograph does not show whether the swap will improve the contrast.",
+      "confidence": 0.74,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "On the far left, the orange sun-print garment is shown mostly side-on, so the window presents only a narrow section of the print.",
+      "recommendation": "Turn the mannequin base slightly toward the glass and smooth the garment so a broader section of the sun print faces the street.",
+      "reason": "The sun print is the garment's strongest visible feature. A slight turn can show more of it without putting every mannequin in the same pose.",
+      "confidence": 0.89,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ],
+    "retail_psychology": [
+     {
+      "observation": "Bright ripples cluster around the white lettering high on the teal backdrop and may hold shoppers' gaze above the merchandise.",
+      "recommendation": "Test a softer backdrop-lighting setting and check from the sidewalk whether the eye moves more readily from the lettering to the clothes.",
+      "reason": "The highlights give shoppers another detail to look at where the lettering already draws attention. The photograph shows that competition but cannot establish how long shoppers look there.",
+      "confidence": 0.77,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Reflected bands cross the lower glass, interrupting the view down to garment hems, footwear, and plinth bases.",
+      "recommendation": "Check the lower display from both sidewalk approaches at different daylight hours before deciding whether reflection control is needed.",
+      "reason": "If shoppers have to shift position to separate merchandise from reflections, they may move on without seeing the floor-level details. The photograph captures only one angle and lighting condition.",
+      "confidence": 0.81,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The right mannequin's separated feet and forward stride suggest movement even at a glance.",
+      "recommendation": "Preserve a clear view of both feet from the sidewalk so the walking pose reads to passersby.",
+      "reason": "The stride can briefly catch a passing shopper's eye before they register the outfit details. The photograph shows the movement cue, not whether it makes anyone stop.",
+      "confidence": 0.82,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The central striped hat rises above its plinth on a slender stand, so a passing shopper may not immediately recognize it as a wearable item.",
+      "recommendation": "Check whether the hat is recognizable in a brief walk-by; if not, test a small change to its tilt that reveals more of the crown and brim.",
+      "reason": "The hat's narrow profile makes its shape less explicit in this straight-on view. There is no evidence yet that shoppers misidentify it from other angles.",
+      "confidence": 0.57,
+      "severity": "monitor",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ]
+   },
+   "citations": 0,
+   "image_edit": {
+    "ok": true,
+    "s": 13.9,
+    "cost_usd": 0.062225,
+    "path": "2_after.jpg"
+   }
+  },
+  {
+   "image": "8.png",
+   "ok": true,
+   "review_s": 48.6,
+   "review_cost_usd": 0.069455,
+   "model_versions": {
+    "vision": "gpt-6.2-sol via openai",
+    "planner": "gpt-6.2-sol via openai",
+    "commercial": "gpt-6.2-sol via openai",
+    "creative_vm": "gpt-6.2-sol via openai",
+    "retail_psychology": "gpt-6.2-sol via openai",
+    "duplicate_judge": "gpt-6.2-sol",
+    "synthesis": "gpt-6.2-sol via openai"
+   },
+   "errors": [],
+   "summary": "The tall greenery and hanging watering can give the display a clear gardening theme. The main risk is that shoppers may notice the featured can without seeing where to pick one up or what it costs.",
+   "uncertainty": "Blurred small print prevents verification of prices and sign wording. The frontal image also cannot establish side-aisle sightlines, usable clearance, or what shoppers notice first.",
+   "actions": [
+    {
+     "rank": 1,
+     "action": "Move the two upright watering cans directly below or beside the hanging can, where shoppers can reach them without blocking either aisle approach. Check the price in person and add a clearly matched label beside the pair if needed.",
+     "rationale": "Grouping the featured can with the units for sale gives shoppers a clear place to pick one up. A price beside the pair lets them make a purchase decision without asking staff.",
+     "effort": "quick_win",
+     "confidence": 0.93,
+     "customer_impact": 5,
+     "commercial_impact": 5,
+     "urgency": 4,
+     "effort_score": 2,
+     "priority_score": 90,
+     "contributing_perspectives": [
+      "commercial",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": null
+    },
+    {
+     "rank": 2,
+     "action": "Make the smaller products easier to see: place the green containers fully supported in front of the tray, group the hand tools in one aisle-facing row without overlap, and keep the turquoise spray bottles together.",
+     "rationale": "Showing the containers from rim to base and giving each tool a clear outline makes the assortment easier to scan while preserving the rack\u2019s strongest color accent.",
+     "effort": "quick_win",
+     "confidence": 0.94,
+     "customer_impact": 4,
+     "commercial_impact": 3,
+     "urgency": 3,
+     "effort_score": 2,
+     "priority_score": 65,
+     "contributing_perspectives": [
+      "creative_vm"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": null
+    },
+    {
+     "rank": 3,
+     "action": "Compare the current lighting with a softer angle from both aisle approaches at normal walking pace. Check whether the watering can is easier to recognize while the droplet marks remain visible.",
+     "rationale": "The sharp shadow creates a second silhouette, but the photograph does not show whether it distracts shoppers. A side-by-side check can establish whether changing the light improves recognition without losing the cue that links the can to the plants.",
+     "effort": "quick_win",
+     "confidence": 0.81,
+     "customer_impact": 3,
+     "commercial_impact": 2,
+     "urgency": 2,
+     "effort_score": 2,
+     "priority_score": 45,
+     "contributing_perspectives": [
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": null
+    }
+   ],
+   "findings": {
+    "commercial": [
+     {
+      "observation": "Several product tags are visible, but no prices can be read in the photograph, including the price of the hero watering cans.",
+      "recommendation": "Check pricing on the shop floor. If the watering-can price is missing or hard to match to the product, place a clearly labelled price beside the upright pair.",
+      "reason": "The photograph cannot establish whether shoppers can read the prices in person. An unambiguous price lets shoppers evaluate the hero product without asking staff.",
+      "confidence": 0.9,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The illustrated sign on the right shelf is visible, but its full message is unreadable in the photograph. It is unclear whether it communicates an offer, a product benefit, or neither.",
+      "recommendation": "Review the sign on site against its intended purpose. If it promotes an offer, confirm that it names the qualifying product and states the terms clearly.",
+      "reason": "The image cannot establish whether a promotion exists or whether the sign gives shoppers a reason to buy.",
+      "confidence": 0.88,
+      "severity": "monitor",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The black watering cans are split between one hanging example at center-left and two upright units low on the right, making them less apparent as a single product group.",
+      "recommendation": "Group the upright pair directly beneath or beside the hanging example so the featured product and the units available to buy read together.",
+      "reason": "The hanging can identifies the featured product, but the separated pair does not immediately establish where shoppers can pick one up.",
+      "confidence": 0.93,
+      "severity": "major",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The right-hand rack carries both small potted plants and patterned pots, but the photograph does not establish whether the plants fit those pots or whether the pots are sold separately.",
+      "recommendation": "Verify fit and separate availability. If both are confirmed, show one plant in a compatible patterned pot as a two-product pairing.",
+      "reason": "A verified pairing gives shoppers a specific add-on to buy with the plant without implying compatibility that has not been checked.",
+      "confidence": 0.62,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ],
+    "creative_vm": [
+     {
+      "observation": "Across the top of the display, five large terracotta pots form a near-continuous row, making the display look top-heavy.",
+      "recommendation": "Keep three pots evenly spaced along the top and move two to the lower platform if they can sit flat without crowding the products already there. If there isn't room, take those two off the feature.",
+      "reason": "Breaking up the row leaves visible space between the pots and makes the top look less crowded.",
+      "confidence": 0.92,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "On the front-left step, the tall lip of the black tray hides the bases of the green fabric containers, making them look cut off.",
+      "recommendation": "Set the two green containers directly on the step in front of the tray, with their bases fully supported. Keep the tray behind them for the smaller contents.",
+      "reason": "Showing the containers from rim to base makes their full shape clear while the tray still keeps smaller items together.",
+      "confidence": 0.95,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "On the right rack, some hand tools hang below the upper shelf while others hang lower down on the outside upright.",
+      "recommendation": "Use the existing hooks to group the tools side by side below the upper shelf. Face them toward the aisle and space them so the handles and heads don't overlap.",
+      "reason": "Keeping related tools in one row makes the group look orderly and gives each tool a clear outline.",
+      "confidence": 0.94,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "On the upper-right shelf, the three turquoise spray bottles form a clear colour block, with their white trigger heads pointing the same way.",
+      "recommendation": "Keep the three bottles together when tidying the shelf, with even spacing and the triggers pointing the same way.",
+      "reason": "Keeping the turquoise together preserves a single accent rather than scattering the colour across the rack.",
+      "confidence": 0.93,
+      "severity": "monitor",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ],
+    "retail_psychology": [
+     {
+      "observation": "The hanging watering can casts a sharp second silhouette onto the bright back panel, giving shoppers another shape to notice beside the product itself.",
+      "recommendation": "Test a softer light angle and compare whether shoppers identify the watering can more quickly at a glance.",
+      "reason": "The shadow is clearly visible, but the photograph cannot show whether it actually diverts shoppers\u2019 first glance.",
+      "confidence": 0.81,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The stepped platform and projecting right-hand rack present different edges to shoppers approaching from the two side aisles.",
+      "recommendation": "Walk both approaches at normal pace and note where shoppers first get a clear view and where they could pause without stepping into passing traffic.",
+      "reason": "The frontal view shows both approaches but cannot establish side-on sightlines, usable clearance, or where shoppers naturally stop.",
+      "confidence": 0.68,
+      "severity": "monitor",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The large plants rise above the panel and rack shelves, offering a gardening cue that shoppers may notice before they can distinguish individual products.",
+      "recommendation": "Check from farther down each aisle where the greenery first becomes visible and whether it helps shoppers recognize the gardening display.",
+      "reason": "The foliage is visible above the fixtures in the frontal view, but longer sightlines and shoppers\u2019 responses are not shown.",
+      "confidence": 0.74,
+      "severity": "monitor",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Droplet marks below the hanging can\u2019s spout suggest water flowing toward the plants, giving shoppers a visual cue about how the products work together.",
+      "recommendation": "Check at normal walking pace whether shoppers pick up the watering cue without prompting before changing it.",
+      "reason": "The marks can communicate a use case without requiring shoppers to stop and read, but their prominence from the aisle and how shoppers interpret them are unverified.",
+      "confidence": 0.72,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ]
+   },
+   "citations": 0,
+   "image_edit": {
+    "ok": true,
+    "s": 14.6,
+    "cost_usd": 0.06464,
+    "path": "8_after.jpg"
+   }
+  },
+  {
+   "image": "7.png",
+   "ok": true,
+   "review_s": 47.7,
+   "review_cost_usd": 0.066377,
+   "model_versions": {
+    "vision": "gpt-6.2-sol via openai",
+    "planner": "gpt-6.2-sol via openai",
+    "commercial": "gpt-6.2-sol via openai",
+    "creative_vm": "gpt-6.2-sol via openai",
+    "retail_psychology": "gpt-6.2-sol via openai",
+    "duplicate_judge": "gpt-6.2-sol",
+    "synthesis": "gpt-6.2-sol via openai"
+   },
+   "errors": [],
+   "summary": "The house-shaped rocker-and-cactus vignette gives the display a strong focal point, but the main risk is that shoppers notice the scene without knowing which product is featured or what it costs.",
+   "uncertainty": "The display is in focus, but the shelf-edge print is too small to assess price legibility in store. The photograph also does not establish aisle clearance, views from either approach, or whether rocker trials are permitted and safe.",
+   "actions": [
+    {
+     "rank": 1,
+     "action": "Confirm the hero SKU and add an approach-facing card with its name and price. Clarify whether shoppers may try the rocker, and invite them to sit only after checking safe access and room for it to rock.",
+     "rationale": "The vignette contains several plausible purchases. A clear product callout makes the feature shoppable, while an explicit trial policy removes guesswork about using the rocker.",
+     "effort": "quick_win",
+     "confidence": 0.91,
+     "customer_impact": 5,
+     "commercial_impact": 5,
+     "urgency": 4,
+     "effort_score": 1,
+     "priority_score": 95,
+     "contributing_perspectives": [
+      "commercial",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": null
+    },
+    {
+     "rank": 2,
+     "action": "Make the planter rows easier to compare: move tall foliage to the outer left end of the bin, group matching planter shapes by ascending size, and check that each price is legible at normal browsing distance and aligned with the right planter. Enlarge price numerals only where needed.",
+     "rationale": "Clearer sightlines, consistent grouping, and easy-to-match prices help shoppers compare planters without guessing which label belongs to which pot.",
+     "effort": "moderate",
+     "confidence": 0.91,
+     "customer_impact": 4,
+     "commercial_impact": 4,
+     "urgency": 3,
+     "effort_score": 2,
+     "priority_score": 75,
+     "contributing_perspectives": [
+      "creative_vm",
+      "commercial"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": null
+    },
+    {
+     "rank": 3,
+     "action": "Walk the browsing route in both directions with a trolley. If the platform forces a tight turn, reduce its projection enough to restore a continuous path between the shelf banks.",
+     "rationale": "A tight turn could interrupt browsing before shoppers reach the second shelf bank. Testing the route on site avoids rebuilding the platform for a problem the photograph cannot confirm.",
+     "effort": "moderate",
+     "confidence": 0.81,
+     "customer_impact": 4,
+     "commercial_impact": 3,
+     "urgency": 3,
+     "effort_score": 3,
+     "priority_score": 65,
+     "contributing_perspectives": [
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": "Reducing the platform projection may leave less room to stage the vignette. Make only the smallest change needed, and only if the trolley test confirms a pinch point."
+    }
+   ],
+   "findings": {
+    "commercial": [
+     {
+      "observation": "Small shelf-edge labels are visible beneath the planter rows, but no prices are readable in the photograph.",
+      "recommendation": "Check the labels from normal browsing distance. If prices are hard to read in store, enlarge the price numerals and keep each label aligned with its planter.",
+      "reason": "Shoppers need to match each price to the right planter to compare options. The photograph does not establish whether the labels are legible in person.",
+      "confidence": 0.86,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The central vignette features a woven rocker and a tall potted cactus, but no visible product callout identifies the rocker, cactus, or pot as the featured purchase.",
+      "recommendation": "Confirm the intended hero SKU and add a point-of-sale card that names it and states its price.",
+      "reason": "The vignette shows several plausible purchases without telling shoppers which item the feature is selling.",
+      "confidence": 0.94,
+      "severity": "major",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The central display shows plants in pots, but the stocked planter rows do not visibly identify which nearby plants fit specific pots.",
+      "recommendation": "Add a pairing card to one stocked planter that names a compatible plant from the nearby bins, after verifying the nursery pot fits.",
+      "reason": "An identified fit gives shoppers buying both items a combination they can select without guessing.",
+      "confidence": 0.85,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The upper-left graphic shows a plant in a white faceted planter, but has no visible text identifying a matching stocked item.",
+      "recommendation": "Check whether the pictured planter is stocked. If it is, identify its model and shelf location on the graphic; if not, use a stocked model in the graphic.",
+      "reason": "The graphic can generate interest in a specific planter without giving shoppers a way to find it. The photograph does not confirm whether that exact model is stocked.",
+      "confidence": 0.72,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ],
+    "creative_vm": [
+     {
+      "observation": "On the middle tiers of both shelf banks, shallow bowls and taller pots share rows, and small white pots appear in several separate groups on the left.",
+      "recommendation": "On each bank, bring matching shapes together into short runs. Within each run, arrange the visible sizes from smallest to largest.",
+      "reason": "Keeping matching shapes together and putting their sizes in order makes each shelf row look consistent.",
+      "confidence": 0.92,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "From the front, tall foliage in the left foreground bin hides parts of the bottom two planter tiers on the left.",
+      "recommendation": "Move the tallest plants toward the outer left end of the bin and put shorter plants at the end nearest the platform. Check the lower shelves again from the front.",
+      "reason": "The plants can still frame the display without covering as much of the lower planter rows.",
+      "confidence": 0.96,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The cactus pot behind the rocker has a bold black-and-white zigzag, repeated on the pot at the platform's front right. Both stand out against the mostly plain gray and white planters and natural wood finishes.",
+      "recommendation": "Keep the zigzag on the cactus pot and swap the front-right pot for a suitable plain gray or off-white planter already on display, if one fits.",
+      "reason": "Keeping the pattern in one place preserves the contrast without repeating it at opposite ends of the setting.",
+      "confidence": 0.76,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "At the front-right edge of the raised platform, the rug fringe hangs over the timber lip.",
+      "recommendation": "Slide the rug back just enough for the fringe to lie flat on the platform, then straighten the front edge parallel to the lip.",
+      "reason": "This gives the platform a tidy edge and keeps the fringe from dangling down the front.",
+      "confidence": 0.92,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ],
+    "retail_psychology": [
+     {
+      "observation": "Light from the translucent roof washes broadly across both shelf banks, with little localized emphasis visible from this angle.",
+      "recommendation": "Trial a restrained accent light at the feature entrance and check whether it catches the eye from normal walking approaches.",
+      "reason": "The frame is noticeable head-on, but the even lighting adds little to catch a passing shopper's peripheral attention. The photograph does not show the view from either aisle approach.",
+      "confidence": 0.72,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The platform projects past both shelf fronts, so a shopper browsing across the display has to move around its front edge.",
+      "recommendation": "Walk the route in both directions with a trolley. If the platform forces a tight turn, reduce its projection to preserve a continuous browsing path.",
+      "reason": "Having to turn away from the shelves may break browsing momentum before the shopper reaches the other bank. The photograph does not establish the available aisle clearance.",
+      "confidence": 0.81,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The rocker sits inside a house-shaped frame on a raised, furnished platform, with no visible invitation to sit.",
+      "recommendation": "Confirm whether shoppers may try the rocker, then state that clearly at the approach. If trials are allowed, verify safe access and room for the chair to rock before inviting shoppers to sit.",
+      "reason": "The furnished setting can read as a scene to look at rather than a seat to use, so interested shoppers may hesitate rather than test the chair.",
+      "confidence": 0.87,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The shelving continues above the house-shaped frame, with stools stacked in tiers high on the right and no visible cue for getting help with them.",
+      "recommendation": "Check whether shoppers can tell how to request a closer look at the stools. If that is unclear, add a brief staff-assistance cue at eye level below them.",
+      "reason": "Shoppers may notice the stools but stop short of inspecting them if reaching up feels awkward or inappropriate. The photograph does not establish their actual reach height or whether help is signposted outside the crop.",
+      "confidence": 0.58,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ]
+   },
+   "citations": 0,
+   "image_edit": {
+    "ok": true,
+    "s": 15.1,
+    "cost_usd": 0.05377,
+    "path": "7_after.jpg"
+   }
+  },
+  {
+   "image": "16.png",
+   "ok": true,
+   "review_s": 47.1,
+   "review_cost_usd": 0.066363,
+   "model_versions": {
+    "vision": "gpt-6.2-sol via openai",
+    "planner": "gpt-6.2-sol via openai",
+    "commercial": "gpt-6.2-sol via openai",
+    "creative_vm": "gpt-6.2-sol via openai",
+    "retail_psychology": "gpt-6.2-sol via openai",
+    "duplicate_judge": "gpt-6.2-sol",
+    "synthesis": "gpt-6.2-sol via openai"
+   },
+   "errors": [],
+   "summary": "The suspended maple leaves give the display a strong focal point from the aisle, but once shoppers look down, prices are not visible in the photographed view and overlapping vases make the taller pieces harder to compare.",
+   "uncertainty": "Foreground objects are clear, but the background sign is cropped and its small lettering is unreadable. The photo cannot confirm hidden price tags, shopper behavior, or the store\u2019s basket-handling policy.",
+   "actions": [
+    {
+     "rank": 1,
+     "action": "Check existing tags from the aisle, then add or reposition price labels so each vase model or size and each item of secondary merchandise has a clearly matched price.",
+     "rationale": "Visible, unambiguous prices let shoppers compare options and decide what fits their budget without asking staff.",
+     "effort": "quick_win",
+     "confidence": 0.98,
+     "customer_impact": 5,
+     "commercial_impact": 5,
+     "urgency": 5,
+     "effort_score": 1,
+     "priority_score": 100,
+     "contributing_perspectives": [
+      "commercial"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": null
+    },
+    {
+     "rank": 2,
+     "action": "Keep the pale front-row vases grouped and shift the taller vessels sideways behind them until each has a distinct silhouette from the aisle.",
+     "rationale": "Revealing more of each tall vessel makes shapes and sizes easier to compare without losing the cohesive tabletop arrangement.",
+     "effort": "quick_win",
+     "confidence": 0.97,
+     "customer_impact": 4,
+     "commercial_impact": 4,
+     "urgency": 4,
+     "effort_score": 2,
+     "priority_score": 75,
+     "contributing_perspectives": [
+      "commercial",
+      "creative_vm"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": "Commercial recommends moving vessels to reduce overlap, while Creative VM favors keeping the pale front-row vases in place. Move only the taller rear vessels to improve visibility without breaking up the front grouping."
+    },
+    {
+     "rank": 3,
+     "action": "Align the four baskets in a shallow arc with even gaps, keeping handles accessible and the aisle clear. If handling is allowed and shoppers repeatedly hesitate, test a small invitation to lift a basket.",
+     "rationale": "Consistent spacing makes the baskets read as one group; accessible handles make them easier to inspect, and a sign is only warranted if shoppers need permission cues.",
+     "effort": "quick_win",
+     "confidence": 0.87,
+     "customer_impact": 3,
+     "commercial_impact": 3,
+     "urgency": 3,
+     "effort_score": 2,
+     "priority_score": 56,
+     "contributing_perspectives": [
+      "creative_vm",
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": null
+    }
+   ],
+   "findings": {
+    "commercial": [
+     {
+      "observation": "No prices are visible for the vases, baskets, or other merchandise in the photographed view.",
+      "recommendation": "Show a clearly matched price for each vase model or size, and label the secondary merchandise with its own prices.",
+      "reason": "Shoppers can compare options and decide what fits their budget without asking staff. The photo does not establish whether tags are present on hidden surfaces.",
+      "confidence": 0.98,
+      "severity": "major",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The front vases conceal parts of the taller hero vessels behind them, leaving their lower profiles hard to compare.",
+      "recommendation": "Offset the taller vessels from the front row so each hero option can be seen as a distinct product.",
+      "reason": "Showing more of each vessel helps shoppers compare shapes and sizes and recognize the taller pieces as separate purchase options.",
+      "confidence": 0.97,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The upper-right wall sign is cropped after the visible text \u2018ELEVA,\u2019 and its smaller lettering is unreadable in this view.",
+      "recommendation": "Read the full sign on site. If it carries a message relevant to this display, repeat that message on a legible tabletop sign.",
+      "reason": "The photo does not establish whether the sign communicates an offer, a category, or unrelated information, so a missed promotion cannot be assumed.",
+      "confidence": 0.72,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Several vases are shown holding reddish stems, but the photo does not establish whether those stems are merchandise or props.",
+      "recommendation": "If the stems are sold, identify a matching stem and tell shoppers where to pick it up. If they are props, make clear that the vase is sold without them.",
+      "reason": "The display already demonstrates a specific vase-and-stem pairing that could support an add-on sale, but stem availability and purchase terms need verification.",
+      "confidence": 0.65,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ],
+    "creative_vm": [
+     {
+      "observation": "Above the center-left of the table, the pink maple-leaf strands hang noticeably lower than the cream strands at left and the orange strands at right.",
+      "recommendation": "Using approved access equipment, shorten the lowest pink strands at their existing attachment points in small steps. Check from the aisle and keep a gentle dip rather than making the bottom edge flat.",
+      "reason": "The left-of-center dip can stay, but shortening the longest strands will make it feel like part of the sweep rather than a separate tail.",
+      "confidence": 0.95,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "At floor level, the four woven baskets sit at different depths: some project in front of the table while others tuck partly underneath, making the group look broken up.",
+      "recommendation": "Bring the tucked baskets forward and ease the projecting baskets back until the four form a shallow arc that follows the table edge. Leave a small, even gap between baskets and preserve aisle clearance.",
+      "reason": "A shared front line and even spacing will make the baskets read as one group while allowing for their different sizes.",
+      "confidence": 0.93,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "Along the front of the tabletop, the cream and white vase bases are close in tone to the pale wood, especially beneath the small cream vase at left and the round white vase near the middle.",
+      "recommendation": "Keep the vases in place and angle a nearby adjustable spotlight, if available, to skim across their sides rather than light them straight on. Check from the aisle for a soft shadow at the bases without glare.",
+      "reason": "A little side shadow can separate the pale ceramics from the tabletop without breaking up the cream-and-white grouping.",
+      "confidence": 0.76,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "At the right end of the tabletop, the pink-edged publication stack appears slightly uneven along the edge facing the aisle. Individual corners are hard to judge in this view.",
+      "recommendation": "Check the stack from the aisle. If any copies project, square them up so the pink edges sit flush.",
+      "reason": "Flush edges will give the stack a clean outline without changing the tabletop arrangement.",
+      "confidence": 0.61,
+      "severity": "monitor",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ],
+    "retail_psychology": [
+     {
+      "observation": "The chandelier bulbs visible in the arched mirror create a bright point to the left of the display that may pull a shopper\u2019s first glance away from the table.",
+      "recommendation": "Check the display from the left-hand approach. If shoppers look toward the chandelier and then pass the table, trial dimming it slightly, if controllable.",
+      "reason": "A brief glance to the left is only a problem if attention does not return to the merchandise. The photograph shows the competing cue but not how shoppers respond to it.",
+      "confidence": 0.76,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The suspended maple leaves form a large focal point above the merchandise, giving passersby a reason to look up before they reach the table.",
+      "recommendation": "Keep the leaves visible from the main aisle and check whether shoppers who look up then bring their gaze down to the tabletop.",
+      "reason": "The overhead feature can attract attention from a distance, but its value as a stopping cue depends on whether that glance leads shoppers toward the products.",
+      "confidence": 0.84,
+      "severity": "monitor",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The face-out MAGNOLIA publication gives shoppers a recognizable object to browse among the vases.",
+      "recommendation": "Keep one copy face-out and, if it is intended for browsing, make it possible to lift without moving a vase.",
+      "reason": "A visible cover gives shoppers a specific reason to pause and take a closer look. The photograph does not establish whether the copy is easy to pick up.",
+      "confidence": 0.83,
+      "severity": "monitor",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The floor-level baskets have prominent loop handles that make them look liftable, but the photograph does not show whether shoppers feel free to pick them up.",
+      "recommendation": "Observe whether interested shoppers reach for a handle or hesitate. If hesitation recurs and handling is welcome, test a small invitation to pick up a basket.",
+      "reason": "The handles suggest how to interact with the baskets, but they do not establish that handling is welcome. Shopper behavior and the store\u2019s handling policy are both unknown.",
+      "confidence": 0.57,
+      "severity": "monitor",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ]
+   },
+   "citations": 0,
+   "image_edit": {
+    "ok": true,
+    "s": 10.8,
+    "cost_usd": 0.052509,
+    "path": "16_after.jpg"
+   }
+  },
+  {
+   "image": "Ar_24.jpeg",
+   "ok": true,
+   "review_s": 49.6,
+   "review_cost_usd": 0.066303,
+   "model_versions": {
+    "vision": "gpt-6.2-sol via openai",
+    "planner": "gpt-6.2-sol via openai",
+    "commercial": "gpt-6.2-sol via openai",
+    "creative_vm": "gpt-6.2-sol via openai",
+    "retail_psychology": "gpt-6.2-sol via openai",
+    "duplicate_judge": "gpt-6.2-sol",
+    "synthesis": "gpt-6.2-sol via openai"
+   },
+   "errors": [],
+   "summary": "The central light-blue rack creates a strong color focal point, but it does not clearly show shoppers which style to look at first or what it costs from the aisle.",
+   "uncertainty": "The photo shows foreground garments and fixtures clearly, but small lettering and tags are difficult to read. Verify sign and price legibility from the aisle, the intended featured style, tote availability, and passing clearance in store.",
+   "actions": [
+    {
+     "rank": 1,
+     "action": "Make the central blue rack\u2019s featured style identifiable at a glance. Confirm the lead item, show its front from the aisle, and add one aisle-readable card with its name and price. Hang one longer blue garment beside the shorter tops rather than behind them.",
+     "rationale": "Showing the garment fronts and tying the price to a specific style makes the color story easier to shop without adding several signs.",
+     "effort": "quick_win",
+     "confidence": 0.93,
+     "customer_impact": 5,
+     "commercial_impact": 5,
+     "urgency": 4,
+     "effort_score": 2,
+     "priority_score": 88,
+     "contributing_perspectives": [
+      "creative_vm",
+      "commercial"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": null
+    },
+    {
+     "rank": 2,
+     "action": "Walk both routes around the blue rack at shopper height and check whether someone can browse the front-right rail while another shopper passes. If the through-route is unclear, test a small rack offset and recheck clearance on both sides.",
+     "rationale": "A walking test distinguishes a visually ambiguous route from a genuine clearance issue before fixtures are moved.",
+     "effort": "moderate",
+     "confidence": 0.8,
+     "customer_impact": 4,
+     "commercial_impact": 3,
+     "urgency": 4,
+     "effort_score": 3,
+     "priority_score": 69,
+     "contributing_perspectives": [
+      "retail_psychology"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": "The blue rack is a strong visual anchor, but its position may make the main route unclear. Keep it in place unless the walking test confirms a problem, and retain any offset only if it preserves aisle visibility and comfortable clearance."
+    },
+    {
+     "rank": 3,
+     "action": "Separate the front-left mannequin silhouettes from the entrance view. Keep the plaid dress on the pink platform, move the floor-standing mannequin back slightly, and turn its tote outward so it clears the sandal. If the tote is stocked, add a small cue showing where to pick it up.",
+     "rationale": "Separating the outfits makes each easier to read, while the tote remains visible as a styling option shoppers can find if it is available.",
+     "effort": "quick_win",
+     "confidence": 0.86,
+     "customer_impact": 3,
+     "commercial_impact": 3,
+     "urgency": 2,
+     "effort_score": 1,
+     "priority_score": 63,
+     "contributing_perspectives": [
+      "creative_vm",
+      "commercial"
+     ],
+     "supporting_rule_ids": [],
+     "trade_off": null
+    }
+   ],
+   "findings": {
+    "commercial": [
+     {
+      "observation": "No garment prices are readable from the photographed aisle viewpoint, including on the central light-blue rack.",
+      "recommendation": "Add an aisle-readable price for the featured style on the central rack, and label the style it applies to if prices vary across the rack.",
+      "reason": "Shoppers cannot assess the featured item's price from this viewpoint without getting closer or checking a tag. The photo does not establish whether individual tags are present.",
+      "confidence": 0.96,
+      "severity": "major",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "White wall lettering and display cards are visible, but their wording is not reliably readable from the photographed aisle viewpoint.",
+      "recommendation": "Check the signs from the aisle in person. If a card is meant to communicate an offer or identify a collection, make that message readable there and name the products it applies to.",
+      "reason": "A commercial message cannot inform a purchase if shoppers cannot read it. The photo does not establish whether the existing signs carry an offer or whether they are legible in person.",
+      "confidence": 0.84,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The central light-blue rack stands out as a group, but no individual style is clearly identified as the featured product.",
+      "recommendation": "Confirm which style the rack is meant to sell first and identify that specific item by name on a rack card.",
+      "reason": "The grouping communicates a color story, but it does not distinguish a lead item from the rest of the assortment. The intended hero cannot be confirmed from the photo.",
+      "confidence": 0.88,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The front-left mannequin pairs an embroidered vest with a woven tote, but the photo does not show where shoppers can pick up the tote.",
+      "recommendation": "If the tote is stocked, identify it on a shop-the-look card and tell shoppers where to find it.",
+      "reason": "The outfit already demonstrates how the accessory pairs with the apparel. A pickup cue would make it easier to add the tote to the purchase, but its availability and any existing cue are unconfirmed.",
+      "confidence": 0.7,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ],
+    "creative_vm": [
+     {
+      "observation": "At the aisle-facing end of the center rack, the short-sleeved light-blue tops cover most of the longer blue garments, leaving mainly their lower sections showing.",
+      "recommendation": "Keep the tops together and rehang one of the longer blue garments beside them, with its front facing the aisle rather than sitting directly behind the tops.",
+      "reason": "Both garment lengths should show their fronts. Hanging them beside each other reveals the cut of the longer piece without breaking up the blue grouping.",
+      "confidence": 0.96,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "On the right foreground rail, the green floral garments meet a solid dark-blue denim block with no space between the two groups.",
+      "recommendation": "Keep the florals and denim in separate blocks and leave a small, deliberate gap where they meet.",
+      "reason": "The strong shift from print to solid works better as a clear break between two groups than as a crowded join.",
+      "confidence": 0.88,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "At the front left, the floor-standing mannequin partly overlaps the mannequin in the plaid dress, and the pink platform adds another strong accent to the same tight grouping.",
+      "recommendation": "Keep the plaid-dress mannequin on the pink platform and move the floor-standing mannequin a little farther back along the left display, until the two outfits no longer overlap from the entrance.",
+      "reason": "Giving each outfit its own space lets the platform frame the plaid dress instead of making both mannequins and the prop read as one crowded cluster.",
+      "confidence": 0.91,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "At the front left, the striped tote hangs low from the floor-standing mannequin's hand, crossing the lower leg and partly covering one sandal.",
+      "recommendation": "Turn the tote slightly outward and settle its handles on the mannequin's hand so the bag hangs beside the leg rather than across the foot.",
+      "reason": "The tote can stay part of the outfit while leaving the sandal clear and keeping the bag's striped face on show.",
+      "confidence": 0.87,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ],
+    "retail_psychology": [
+     {
+      "observation": "The lengthwise floorboards and parallel rack rows lead the eye toward the rear wall, making the side displays easier to pass without a closer look.",
+      "recommendation": "Test turning one side fixture near the front slightly toward approaching shoppers, without narrowing the aisle.",
+      "reason": "An aisle-facing browse point gives shoppers a reason to look sideways before their gaze follows the floorboards deeper into the store.",
+      "confidence": 0.85,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The freestanding blue rack splits the forward path into a left and a right route, with neither reading immediately as the main through-route.",
+      "recommendation": "Check both approaches at walking height and test a small rack offset if neither side reads as the natural continuation.",
+      "reason": "An obvious through-route can reduce hesitation for shoppers who want to continue rather than browse. The photograph shows the split but cannot establish usable clearance or actual hesitation.",
+      "confidence": 0.82,
+      "severity": "medium",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "The track spotlights brighten the aisle and merchandise, but no distinct pool of light clearly signals where to pause.",
+      "recommendation": "From the aisle approach, test a modest lighting contrast at one side browsing area while keeping the walking surface evenly lit.",
+      "reason": "A localized change in brightness can cue a stop rather than simply make merchandise visible. In-store verification is needed because camera exposure can flatten contrast.",
+      "confidence": 0.72,
+      "severity": "low",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     },
+     {
+      "observation": "On the nearest right-hand rail, long garments hang close to the aisle edge, so a shopper who stops to handle one may have to stand in the passing path.",
+      "recommendation": "At a busy moment, check whether someone can handle a garment at that rail while another shopper passes comfortably.",
+      "reason": "A route that feels open while everyone is moving can feel cramped once someone stops to browse, making them less willing to linger. The photograph does not establish clearance or show this interaction.",
+      "confidence": 0.58,
+      "severity": "monitor",
+      "supporting_rule_ids": [],
+      "also_raised_by": []
+     }
+    ]
+   },
+   "citations": 0,
+   "image_edit": {
+    "ok": true,
+    "s": 14.5,
+    "cost_usd": 0.055666,
+    "path": "Ar_24_after.jpg"
+   }
+  }
+ ]
+}

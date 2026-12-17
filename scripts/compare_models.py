@@ -67,7 +67,9 @@ def draw_overlay(photo: bytes, objects: list[dict], out: Path) -> None:
     image.save(out, quality=90)
 
 
-async def run_one(name: str, client: OpenRouterClient, out_dir: Path) -> dict:
+async def run_one(
+    name: str, client: OpenRouterClient, out_dir: Path, *, rag: bool = True, with_inventory: bool = True
+) -> dict:
     settings = get_settings()
     stem = Path(name).stem
     image = validate_and_normalise(
@@ -80,7 +82,9 @@ async def run_one(name: str, client: OpenRouterClient, out_dir: Path) -> dict:
     try:
         result, telemetry = await run_analysis(
             client=client,
-            retriever=PerQueryRetriever(tenant_id=None),
+            # retriever=None is the pipeline's own "no knowledge base" path: the
+            # specialists see no excerpts and any rule ids they cite are dropped.
+            retriever=PerQueryRetriever(tenant_id=None) if rag else None,
             image_bytes=image.data,
             mime_type=image.mime_type,
             quality_flags=image.quality_flags,
@@ -137,7 +141,10 @@ async def run_one(name: str, client: OpenRouterClient, out_dir: Path) -> dict:
         return {"ok": True, "s": round(time.monotonic() - t, 1), "cost_usd": built.cost_usd,
                 "summary": built.summary, "path": overlay.name}
 
-    record["image_edit"], record["inventory"] = await asyncio.gather(make_image(), make_inventory())
+    if with_inventory:
+        record["image_edit"], record["inventory"] = await asyncio.gather(make_image(), make_inventory())
+    else:
+        record["image_edit"] = await make_image()
     (out_dir / f"{stem}_photo.jpg").write_bytes(image.data)
     return record
 
@@ -178,6 +185,14 @@ async def main() -> None:
         "--inventory-only", action="store_true",
         help="redo just the traffic-light inventory for photos already in runs.json",
     )
+    parser.add_argument(
+        "--no-rag", action="store_true",
+        help="run the specialists without the knowledge base, to measure what retrieval adds",
+    )
+    parser.add_argument(
+        "--skip-inventory", action="store_true",
+        help="leave out the traffic-light step (it does not use the knowledge base)",
+    )
     args = parser.parse_args()
 
     settings = get_settings()
@@ -190,6 +205,7 @@ async def main() -> None:
         "image_edit_model": settings.image_edit_model,
         "inventory_model": settings.inventory_model or settings.reasoning_model,
         "reasoning_effort": settings.reasoning_effort,
+        "rag": not args.no_rag,
     }
     print(f"[{args.label}] {config}")
 
@@ -205,7 +221,7 @@ async def main() -> None:
     try:
         async with OpenRouterClient() as client:
             for name in args.photos:
-                run = await run_one(name, client, out_dir)
+                run = await run_one(name, client, out_dir, rag=not args.no_rag, with_inventory=not args.skip_inventory)
                 runs.append(run)
                 inv = run.get("inventory", {})
                 img = run.get("image_edit", {})
@@ -213,7 +229,7 @@ async def main() -> None:
                 print(
                     f"  {name}: review {'ok ' + str(run.get('review_s')) + 's $' + format(run.get('review_cost_usd', 0), '.4f') if run['ok'] else 'FAILED ' + run['error']}"
                     + (f" | image {'ok ' + str(img.get('s')) + 's' if img.get('ok') else 'FAILED ' + str(img.get('error'))}" if run["ok"] else "")
-                    + (f" | inventory {inv['summary']['total'] if inv.get('ok') else 'FAILED ' + str(inv.get('error'))}" if run["ok"] else "")
+                    + (f" | inventory {inv['summary']['total'] if inv.get('ok') else 'FAILED ' + str(inv.get('error'))}" if run["ok"] and inv else "")
                 )
                 (out_dir / "runs.json").write_text(json.dumps({"config": config, "runs": runs}, indent=1))
     finally:
