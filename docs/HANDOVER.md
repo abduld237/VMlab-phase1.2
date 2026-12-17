@@ -747,8 +747,26 @@ What differs on the OpenAI path, each found on a live call:
 - gpt-6.2-sol outputs text only. The after-image uses `gpt-image-2.6-flare`
   through `/images/edits`: on the same prompt it kept the real fixtures where
   `-sunburst` swapped a table base, and took 11-16s against 38-44s.
-- As of 2026-12-16 only local `.env` uses OpenAI. Production needs
-  `OPENAI_API_KEY` and the four model variables set in Railway before a push.
+- **Production runs on OpenAI since 2026-12-17.** Railway has two services, and
+  the names do not say which is which: **`VMlab-phase1.2` is the API** (root
+  `/apps/api`, vmlab-phase12-production.up.railway.app) and **`ravishing-courage`
+  is the web app**. The model settings belong on the API service:
+  `OPENAI_API_KEY`, `VISION_MODEL`, `REASONING_MODEL`, `SENTIMENT_MODEL` and
+  `IMAGE_EDIT_MODEL`.
+  - The key was first added to the web service by mistake. The API's
+    `OPENAI_API_KEY` is now the reference `${{ravishing-courage.OPENAI_API_KEY}}`,
+    so the value lives on the web service: do not delete it there. The four
+    model variables on the web service are unused.
+  - To go back to Gemini, delete the four model variables on the API service
+    and deploy. Any one step can also be switched on its own.
+- **Railway variable changes need a deploy, not just "Apply".** A plain
+  "Redeploy" of an existing deployment failed with "No start command
+  detected": it ignored `apps/api/railway.json`. Railway is retiring config
+  files ("keep working until 2027-01-01"), so the API's start command is now
+  also set in the service settings: Deploy, then Custom Start Command,
+  `uvicorn vmlab.main:app --host 0.0.0.0 --port $PORT`. **The web service still
+  relies on `apps/web/railway.json`; set its start command and healthcheck in
+  its settings before 2027-01-01.**
 
 ### The traffic-light diagnostic (migration 0010, `graph/nodes/inventory.py`)
 
