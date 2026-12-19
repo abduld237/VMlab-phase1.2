@@ -35,5 +35,103 @@
    "fault": "The terracotta pots on the top ledge are out of size order: a very small pot stands between two large ones.",
    "change": "on the top ledge, the second terracotta pot from the left is replaced by a very small terracotta pot about a quarter of the size, standing alone in the same place with empty space around it."
   }
+ ],
+ "final": [
+  {
+   "id": "F01",
+   "photo": "18.png",
+   "standard": "VM-001",
+   "rule": "VM-001-02",
+   "fault": "In the row of three cream cushions with black checks on the upper shelf of the table, left half, the middle cushion is turned round and shows its plain back.",
+   "change": "on the shelf directly below the wooden drawers, in the left half, the middle one of the three cream cushions with black checks is turned round and shows its back: a completely plain cream cushion without any pattern, the same size and in the same place. The cushions on its left and on its right keep their black check pattern."
+  },
+  {
+   "id": "F02",
+   "photo": "17.png",
+   "standard": "VM-001",
+   "rule": "VM-001",
+   "fault": "The magazine on the small stand at the front centre of the table stands upside down.",
+   "change": "the MAGNOLIA magazine on the small stand at the front centre of the table now stands upside down: the same cover rotated by 180 degrees, so that its title is at the bottom and upside down and the woman on it is upside down."
+  },
+  {
+   "id": "F03",
+   "photo": "3.png",
+   "standard": "VM-001",
+   "rule": "VM-001-10",
+   "fault": "One of the wooden dining chairs at the table lies on its side on the platform.",
+   "change": "the wooden dining chair at the near side of the table, the one closest to the camera, has fallen over and lies on its side on the white platform in front of the table. The other chair stays upright where it is."
+  },
+  {
+   "id": "F04",
+   "photo": "9.png",
+   "standard": "VM-002",
+   "rule": "VM-002.07",
+   "fault": "One of the white shelves on the leaf-covered wall is empty; every other one holds a green lantern.",
+   "change": "the white wall shelf in the centre of the leaf-covered wall is empty: its green lantern and the small box beside the lantern are gone, and only the bare white shelf is left with leaves behind it. All the other shelves keep their lanterns."
+  },
+  {
+   "id": "F05",
+   "photo": "5.png",
+   "standard": "VM-002",
+   "rule": "VM-002.07",
+   "fault": "The long rail of jackets on the right has a wide empty stretch in its middle.",
+   "change": "on the long clothes rail at the right, the jackets in the middle third of the rail are gone, so that there is a wide empty stretch with only the bare rail and the white wall behind it. The jackets to the left and to the right of the empty stretch stay as they are."
+  },
+  {
+   "id": "F06",
+   "photo": "13.png",
+   "standard": "VM-002",
+   "rule": "VM-002.07",
+   "fault": "The low wooden crate on the floor at the front of the cart is empty.",
+   "change": "the low wooden crate on the floor at the front, the one that holds white flowers with long green stems, is empty: the flowers and stems are gone and the bare wooden inside of the crate can be seen. The taller crate beside it stays as it is."
+  },
+  {
+   "id": "F07",
+   "photo": "6.png",
+   "standard": "VM-003",
+   "rule": "VM-003.01",
+   "fault": "A blue plastic bottle of window cleaner stands among the candles on the small round table at the front left.",
+   "change": "a bright blue plastic spray bottle of window cleaner with a white trigger stands among the candle jars on the small round metal table at the front left, as if somebody had left it there after cleaning."
+  },
+  {
+   "id": "F08",
+   "photo": "14.png",
+   "standard": "VM-003",
+   "rule": "VM-003.01",
+   "fault": "A yellow cordless drill lies on the white table in front of the candles.",
+   "change": "a yellow and black cordless drill lies on the white table directly in front of the candle jars, as if somebody had left it there."
+  },
+  {
+   "id": "F09",
+   "photo": "10.png",
+   "standard": "VM-004",
+   "rule": "VM-004.02",
+   "fault": "In the row of yellow files on the front left cabinet, one file is bright red.",
+   "change": "in the row of yellow magazine files on the low white cabinet at the front left, the third file from the left is now bright red. Its shape, size and position stay the same, and the other files stay yellow."
+  },
+  {
+   "id": "F10",
+   "photo": "Ar23.jpeg",
+   "standard": "VM-004",
+   "rule": "VM-004.02",
+   "fault": "In the middle of the navy blue garments on the long rail at the left, one garment is bright red.",
+   "change": "in the group of plain navy blue garments in the middle of the long rail at the left, one garment is now bright red. Its shape, length and position stay the same, and the garments on both sides of it stay navy blue."
+  },
+  {
+   "id": "F11",
+   "photo": "1.png",
+   "standard": "VM-005",
+   "rule": "VM-005.11",
+   "fault": "A grey metal stepladder stands in front of the mannequin in the long green dress and hides most of the dress.",
+   "change": "a grey metal stepladder, about as tall as the mannequins' shoulders, stands unfolded on the white platform directly in front of the mannequin in the long green dress, so that it hides most of the dress, as if somebody had forgotten it after work."
+  },
+  {
+   "id": "F12",
+   "photo": "12.png",
+   "standard": "VM-005",
+   "rule": "VM-005.11",
+   "fault": "Brown delivery cartons are stacked on the floor directly in front of the cart and hide most of its drawers.",
+   "change": "three closed plain brown cardboard delivery cartons are stacked on the floor directly in front of the wooden cart, high enough to hide most of its green drawers and what is in them."
+  }
  ]
 }
