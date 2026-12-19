@@ -787,11 +787,18 @@ add missed objects before the shares mean accuracy. That expert step, and
 precision/recall against a frozen reference inventory, belong to the feasibility
 pilot.
 
-It runs after the review is saved, side by side with the after-image, and has the
-same status contract (`inventory_status` none/pending/complete/failed, swept to
-failed if left pending past the timeout). The web page shows it under the
-before/after view (`components/TrafficLight.tsx`). `INVENTORY_MODEL` is separate
-from `REASONING_MODEL` because box quality varies a great deal between models.
+**Off, and out of the app, since 2026-12-19.** The view was removed from the
+review page, so `INVENTORY_ENABLED` now defaults to false: the run would cost about
+$0.065 a photo for something nobody sees. Reviews made before that keep their
+stored results. Switch it on to score the boxes against an expert's reference
+list. The agents use a much shorter version of the same green/amber/red idea; see
+the multimodal knowledge section below.
+
+When it runs, it runs after the review is saved, side by side with the
+after-image, and has the same status contract (`inventory_status`
+none/pending/complete/failed, swept to failed if left pending past the timeout).
+`INVENTORY_MODEL` is separate from `REASONING_MODEL` because box quality varies a
+great deal between models.
 
 **Box format depends on the model family.** Gemini and Qwen are trained on
 `[ymin, xmin, ymax, xmax]` over 0-1000. Asked for that, gpt-6.2-sol drew frames

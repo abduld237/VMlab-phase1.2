@@ -374,10 +374,13 @@ class Settings(BaseSettings):
 
     # --- Traffic-light inventory (graph/nodes/inventory.py) -----------------
     # Every visible object boxed and rated green/amber/red, after the review is
-    # saved. Empty model means reasoning_model. Box quality varies a lot between
+    # saved. Off since 2026-12-19: the view was taken out of the app, so the run
+    # would cost about $0.065 a photo for something nobody sees. Switch it on to
+    # score the boxes against an expert's reference list. Empty model means
+    # reasoning_model. Box quality varies a lot between
     # models (feasibility test 2026-12-15: qwen/qwen3.8-flash boxed 147 objects
     # on a dense wall where gemini-3.8-flash boxed 37), so this is separate.
-    inventory_enabled: bool = True
+    inventory_enabled: bool = False
     inventory_model: str = ""
     inventory_max_tokens: int = 16000
     # A dense wall runs to 150+ objects; gpt-6.2-sol needed over 180s to write
