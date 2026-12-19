@@ -1,0 +1,201 @@
+# Multimodal RAG: test protocol
+
+Written and committed on 19 December 2026, before the new version was built and
+before any test was run. `scripts/test_multimodal_rag.py` reads the prompts below
+from this file, so what is written here is what was used. Anything that changes
+after the first run is listed under "Changes" at the end, with the reason.
+
+## The question
+
+Does a multimodal RAG improve VMlab's reviews? Abdul did not define "improve", so
+the pass marks come from his proposal of 9 December 2026 (chapters 01, 03 and 07)
+and from VM-001 pages 33 and 34.
+
+## The versions
+
+| Version | What it is |
+|---|---|
+| Today | The live review as of 19 December, unchanged (`KNOWLEDGE_MODE=text`) |
+| No knowledge | The new version without any documents |
+| Text only | The new version with the documents as text: no pictures, no picture descriptions |
+| Multimodal | The same, plus picture descriptions and the pictures themselves |
+
+All four use the same models. The three new versions share one evidence record and
+one object list per photo and have the same fixes, so only the knowledge differs
+between them.
+
+## The photos
+
+Twenty benchmark photos. Five have been used in earlier comparisons and are for
+tuning only: 2, 7, 8, 16 and Ar_24. The other fifteen are for the final test: 1, 3,
+4, 5, 6, 9, 10, 12, 13, 14, 15, 17, 18, Ar22 and Ar23. They are not opened until the
+code is frozen with a commit. Some of them may have helped tune today's version in
+earlier months, which can only favour Today.
+
+Tuning takes at most three rounds. The final test runs once, on the frozen code.
+
+## Test 1: finished reviews (decides)
+
+Each version reviews each of the fifteen photos once.
+
+**Blind comparison.** The judge sees the photo and two reviews called A and B, with
+no version names, rule numbers, confidence figures or severity. Multimodal is
+compared with Today and with No knowledge in both orders. A photo counts as won or
+lost only when both orders agree; otherwise it is "no clear winner". Multimodal
+against Text only is judged once per photo, with the position alternating.
+
+**Every finding checked.** For each finding the judge says whether the photo shows it,
+whether it is useful, and whether the source it cites supports it. A finding is
+"relevant and accurately grounded" when the photo shows it fully, it is useful, and
+its source supports it (or it cites none). A finding is "false" when the photo does
+not show it or contradicts it.
+
+Pass marks, all needed:
+- better than Today on at least 10 of 15 photos and worse on at most 3;
+- more wins than losses against No knowledge;
+- at least 80% of Multimodal's findings relevant and accurately grounded;
+- a share of false findings no higher than Today's.
+
+## Test 2: planted faults (decides)
+
+Twelve of the fifteen photos are edited with an image model to contain one known
+fault each: three from VM-001 (a product turned, side-on or face down), three from
+VM-002 (stock pushed back, or a gap left in a row), two from VM-003 (a product in the
+wrong group, or a crooked or unevenly spaced row), two from VM-004 (a colour out of
+place in a colour block or run) and two from VM-005 (the main product hidden, or a
+size order broken). Each fault is written down before the photo is reviewed. I look at
+every edited photo; an edit that does not clearly show its fault is made again or
+replaced by another fault from the same standard before any version sees it.
+
+Today, No knowledge and Multimodal review each edited photo once. A fault is caught
+when a finding or a top action names the faulty item or its place, says what is wrong,
+and the change it asks for would undo the fault. A catch does not count if the same
+version reported the same fault on the untouched photo in test 1.
+
+Pass marks, both needed: Multimodal catches at least 11 of 12 (his proposal asks for
+85% of visible faults), and more than Today.
+
+## Test 3: the right page found
+
+Sixty questions, written from pages drawn at random with a fixed seed: thirty that the
+page's text answers, and thirty that only its picture answers. The writer sees the page,
+not the index. Fifteen more questions, from other pages, are for tuning the search.
+
+Five searches answer the sixty questions: today's, then the new index with embeddings
+only, BM25 only, both merged, and both merged and reranked. A question is answered when
+the right page is in the top five. A page also counts when it carries the same rule
+number as the right page. For today's search, a passage counts when it holds most of
+the right page's text, and the top five of all three agents' searches are accepted.
+
+Pass mark: at least 85% (51 of 60) for the full search.
+
+## Test 4: reading his standards
+
+VM-001 page 34 asks for a comparison of the vision model alone with rule and image
+retrieval. VM-001 holds 53 labelled pictures: correct, partial, incorrect, alternative
+and uncertain. Each is shown without its label, with the pages of its own sector hidden
+from the index. No knowledge gets the definitions of the five labels only, Text only
+also gets the pages found as text, and Multimodal also gets their pictures.
+
+Pass mark: Multimodal at least 85% correct, and better than both others. The labels are
+the provisional ones printed in VM-001.
+
+## Test 5: speed and cost
+
+Measured on the fifteen full Multimodal reviews of test 1, which reuse nothing. Pass
+marks: the average under 60 seconds with at least 13 of 15 under 60 seconds, and no more
+per photo in total than today (review, after-image and, for today, the traffic light).
+
+## Verdict
+
+- **Yes** if tests 1 and 2 pass.
+- **Partly** if Multimodal beats Today (more wins than losses in test 1 and more faults
+  caught in test 2) but misses a pass mark.
+- **No** if there is no clear win over Today.
+
+Tests 3 to 5 explain the result and are reported whatever they show.
+
+## Rules
+
+- The judge is `gpt-6.3-astra`. It does not write any of the reviews.
+- A review that fails is run once more. If it fails again it counts as a loss.
+- A judge answer that cannot be read is asked for again, up to twice.
+- I read every planted-fault verdict and a fifth of the finding checks (drawn with a
+  fixed seed) next to the photo, and report where I disagree. The judge's figures are
+  not changed; both are shown.
+- Results are saved after every call. Nothing new starts once spending reaches $29. If
+  money runs short, the Text only reviews are dropped first.
+
+## Prompts
+
+### Blind comparison
+
+```text id=pairwise
+You are an experienced visual merchandising manager. You are shown one photograph of a real shop display and two reviews of it, A and B, written by two different consultants. Decide which review would help this shop more.
+
+Judge only what the reviews say about this photograph:
+1. Accuracy. What the review says about the display can really be seen. A wrong statement counts heavily against a review.
+2. Importance. It finds the problems that matter most in this display, including ones a less careful reviewer would miss.
+3. Usefulness. It tells the shop team what to change and where, in steps they could carry out.
+4. Specificity. It is about this display, not advice that would fit any shop.
+
+Length, tone, layout and the number of points do not matter in themselves. Read both reviews fully and compare them with the photograph before you decide.
+
+Answer with the winner (A, B, or tie; use tie only when you cannot separate them), how big the difference is (slight or clear), and one sentence saying why.
+```
+
+### Finding check
+
+```text id=findings
+You are checking a review of a shop display against the photograph of that display. Look closely at the photograph for each numbered finding and answer:
+
+- visible: "yes" if the photograph shows what the finding says: the object, its place and its state. "partly" if the main thing is there but a detail is wrong. "no" if the photograph contradicts it or does not show it.
+- useful: "yes" if acting on the recommendation would improve this display in a way a visual merchandising manager would want. "no" if it is trivial, generic, wrong, or only asks someone to check something.
+- source: if the finding lists a source, "yes" if that source supports the point being made and "no" if it does not. "none" if no source is listed.
+- why: at most 15 words.
+
+Be strict and even-handed. Answer for every finding, in order.
+```
+
+### Planted fault
+
+```text id=planted
+A photograph of a shop display was changed so that it contains one known fault. You are given a description of that fault and a review written by someone who saw only the photograph. Decide whether the review caught the fault.
+
+It is caught only if a finding or action (1) names the faulty item or its place in the display, (2) says what is wrong with it, and (3) asks for a change that would undo the fault. A general remark that could apply without seeing the fault ("keep the rows tidy") is not a catch. A finding about a different item or place is not a catch.
+
+Answer caught (true or false), the number of the finding or action that caught it (0 if none), and one sentence saying why.
+```
+
+### Question writer
+
+```text id=question
+You write search questions to test whether a search system can find the right page in a library of visual merchandising standards. You are given one page as an image, and its text.
+
+Write one question that a shop manager or merchandiser could ask while looking at a display, and that this page answers.
+
+- Kind "text": the page's written text answers it.
+- Kind "picture": only the page's picture or diagram answers it. Someone with just the written text could not answer it. Ask about what is shown: the arrangement, position, shape, colour or product in the picture.
+
+Describe the situation in your own words. Do not mention the document, the page, a rule number or the page's title, and do not copy any run of more than three words from the page. One sentence, at most 30 words.
+
+Also give the answer in one sentence, and say whether the written text alone would be enough to answer the question.
+```
+
+### Reading his standards
+
+```text id=classify
+You check how products face the shopper on a shop fixture. Sort the photograph into one of five groups:
+
+- correct: every assessable product shows its intended selling face to the shopper.
+- partial: most products do, but one or a few units are turned away or show the wrong face.
+- incorrect: the products as a group show the wrong face, such as the back, the side or a nutrition panel.
+- alternative: the products are shown another way on purpose and that way is valid for this kind of fixture or product, for example side-hung garments on a browsing rail.
+- uncertain: the photograph does not let you judge, because of glare, blur, reflection, obstruction or the viewing angle.
+
+Look at the photograph closely before you answer. Give the group and one sentence saying what you saw.
+```
+
+## Changes
+
+None.

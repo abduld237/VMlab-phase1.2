@@ -27,6 +27,9 @@ out/
 data/split/*.pdf
 data/fixtures/
 data/benchmark/
+# Page pictures, descriptions and the search index built from the same documents,
+# plus the spending log of the tests that used them.
+data/multimodal/
 
 # TypeScript incremental build cache
 *.tsbuildinfo
