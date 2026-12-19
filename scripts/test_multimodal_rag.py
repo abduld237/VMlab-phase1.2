@@ -7,6 +7,7 @@
     python scripts/test_multimodal_rag.py faults --set final --later
     python scripts/test_multimodal_rag.py find write|practice|run          # test 3
     python scripts/test_multimodal_rag.py standards                        # test 4
+    python scripts/test_multimodal_rag.py report                           # all of it, in one file
 
 Every result is one small file in data/multimodal/runs/, written as soon as it exists,
 so a stopped run carries on where it was and nothing paid for is lost. The judge's
@@ -821,6 +822,91 @@ async def read_standards() -> None:
     print(f"spent so far ${spent():.2f}")
 
 
+# ------------------------------------------------------------- everything together ----
+
+# How a recommendation opens that sends somebody to find something out.
+CHECK_FIRST = re.compile(
+    r"^(check|confirm|verify|ask|test|observe|find out|review|before changing|from the entrance, test|"
+    r"if the campaign|have [^,.]*?\b(test|check|confirm|verify|walk|run|trial)\b)", re.I
+)
+
+
+def _mean(values: list[float]) -> float:
+    return sum(values) / len(values) if values else 0.0
+
+
+def about_reviews(folder: Path, photos: list[str], version: str) -> dict:
+    """Time, cost, advice and sources of one version's reviews of a set of photos."""
+    reviews = [json.loads((folder / f"{Path(n).stem}__{version}.json").read_text()) for n in photos]
+    good = [r for r in reviews if r["ok"]]
+    items = [item for r in good for section in SECTIONS for item in r["findings"].get(section, [])]
+    cited = [label for item in items for label in item["supporting_rule_ids"]]
+    pages = [p for r in good for p in r["pages"]]
+    with_picture = {c.id for c in index().cards if c.kind == "page" and c.image_path}
+    shown = [len({i for ids in r["knowledge_ids"].values() for i in ids} & with_picture) for r in good]
+    return {
+        "reviews": len(reviews), "failed": len(reviews) - len(good),
+        "second_tries": [r["photo"] for r in reviews if r["attempt"] > 1],
+        "notes": {r["photo"]: r["errors"] for r in good if r["errors"]},
+        "seconds": {r["photo"]: r["seconds"] for r in good}, "mean_seconds": _mean([r["seconds"] for r in good]),
+        "cost": {r["photo"]: r["cost_usd"] for r in good}, "mean_cost": _mean([r["cost_usd"] for r in good]),
+        "steps": {k: round(_mean([r["timings_ms"].get(k, 0) for r in good]) / 1000, 1)
+                  for k in (good[0]["timings_ms"] if good else {})},
+        "findings": len(items), "with_source": sum(bool(i["supporting_rule_ids"]) for i in items),
+        "check_first": sum(bool(CHECK_FIRST.match(i["recommendation"].strip())) for i in items),
+        "cited": {k: sum(label.startswith(k) for label in cited)
+                  for k in ("VM-001", "VM-002", "VM-003", "VM-004", "VM-005")} | {"all": len(cited)},
+        "pages": len(pages), "pictures_shown": shown, "mean_pictures": _mean(shown),
+        "corrections": {v: sum(c["verdict"] == v for r in good for c in r["corrections"])
+                        for v in ("wrong", "trivial", "fix")},
+    }
+
+
+async def report() -> None:
+    """Gather every result there is. Judge answers are read back; a missing one is asked for."""
+    folder, out = RUNS / "final", {}
+    await open_pool()
+    try:
+        async with MeteredClient("judging: report") as client:
+            out["pairs"] = {}
+            for rival in ("today", "none"):
+                results = await pair_results(client, folder, FINAL, rival, JUDGE_MODEL)
+                out["pairs"][rival] = {"tally": tally(results), "photos": results}
+            out["findings"] = {}
+            for version in ("multimodal", "today", "none"):
+                judged = folder / "judge" / JUDGE_MODEL.split(":")[1]
+                if not all((judged / f"{Path(n).stem}__{version}__findings.json").exists() for n in FINAL):
+                    continue
+                marks = [m for n in FINAL for m in await check_findings(client, folder, n, version, JUDGE_MODEL)]
+                out["findings"][version] = {
+                    "all": len(marks), "grounded": sum(map(grounded, marks)),
+                    "false": sum(m["visible"] == "no" for m in marks),
+                    "partly": sum(m["visible"] == "partly" for m in marks),
+                    "not_useful": sum(m["useful"] == "no" for m in marks),
+                    "sources_given": sum(m["source"] != "none" for m in marks),
+                    "source_wrong": sum(m["source"] == "no" for m in marks), "marks": marks,
+                }
+            if faults_folder("final").joinpath("judge").exists():
+                out["faults"] = await fault_results(client, "final", ["today", "none", "multimodal"], JUDGE_MODEL)
+    finally:
+        await close_pool()
+    out["reviews"] = {v: about_reviews(folder, FINAL, v) for v in ("multimodal", "today", "none")}
+    ids = [f["id"] for f in faults_of("final")]
+    if (faults_folder("final") / f"{ids[-1]}__multimodal.json").exists():
+        out["fault_reviews"] = {v: about_reviews(faults_folder("final"), ids, v)
+                                for v in ("multimodal", "today", "none")}
+    for name, path in (("find", FIND / "results.json"), ("standards", STANDARDS / "results.json")):
+        if path.exists():
+            out[name] = json.loads(path.read_text())
+    out["spent"] = spent()
+    (RUNS / "report.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    print(json.dumps({k: {a: b for a, b in v.items() if a in ("tally",)} for k, v in out["pairs"].items()}))
+    for v, r in out["reviews"].items():
+        print(f"{v:11} {r['mean_seconds']:.1f}s ${r['mean_cost']:.4f} findings {r['findings']} with a source "
+              f"{r['with_source']} check first {r['check_first']} failed {r['failed']} cites {r['cited']}")
+    print(f"written to {RUNS / 'report.json'}")
+
+
 def show(folder: Path, name: str, version: str) -> None:
     """One review as plain text, to read beside the photo."""
     r = json.loads((folder / f"{Path(name).stem}__{version}.json").read_text())
@@ -873,6 +959,8 @@ def main() -> None:
         asyncio.run(find_pages(practice=args.action == ["practice"]))
     elif args.step == "standards":
         asyncio.run(read_standards())
+    elif args.step == "report":
+        asyncio.run(report())
     elif args.step == "show":
         for name in photos:
             for version in args.versions:
