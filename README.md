@@ -20,7 +20,7 @@ data/benchmark/  20 real display photographs, the acceptance set
 
 ## Running it
 
-Prerequisites: Python 3.11+ (built on 3.13) and Node 20+. Docker only for the
+Prerequisites: Python 3.12+ (built on 3.13) and Node 20+. Docker only for the
 database-backed tests.
 
 ### 1. Configuration, once
@@ -61,7 +61,7 @@ cd apps/web && npm run dev
 
 Open <http://localhost:3000/login>.
 
-A healthy API logs `row level security verified on 11 tables`. If that line is
+A healthy API logs `row level security verified on 12 tables`. If that line is
 missing the API refuses to serve at all — read the startup error before
 anything else, because it means a table is unprotected.
 
@@ -107,7 +107,7 @@ That 403 is the isolation model working, not a bug. See `docs/HANDOVER.md` §11.
 ## Tests
 
 ```bash
-cd apps/api && ../../.venv/bin/python -m pytest -q    # 99 tests
+cd apps/api && ../../.venv/bin/python -m pytest -q    # 313 tests
 cd apps/web && npm run typecheck && npx next build
 bash db/test/run.sh                                   # SQL-level isolation assertions
 ```

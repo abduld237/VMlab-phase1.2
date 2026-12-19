@@ -18,7 +18,7 @@ the developer as collaborator. Nothing runs on a personal account.
 | **Supabase** | Postgres, Auth, Storage, pgvector | Abdul | Project ref `iesutfwkzjqwizbmveav`, region `eu-west-2` (London) |
 | **OpenRouter** | Vision, reasoning and embedding models | Abdul | One key serves all three |
 | **GitHub** | Private repo | Abdul | `abduld237/VMlab-phase1.2`, branch `main` |
-| **Railway** | Hosting (not yet deployed) | Abdul | See §8 |
+| **Railway** | Hosting, Hobby plan (8 GB a service) | Abdul | See §8 |
 
 **Credentials live in `.env` at the repo root and are never committed.**
 `.gitignore` covers `.env` and `.env.*`. If you need a value you do not have,
@@ -75,7 +75,8 @@ nonsense.
 
 ## 3. Running it locally
 
-Python 3.11+ (built and verified on 3.13.13) and Node 20+.
+Python 3.12+ (numpy needs it; built and verified on 3.13.13, which Railway uses too)
+and Node 20+.
 
 ### One-time setup
 
@@ -93,6 +94,10 @@ system was verified against. `requirements-dev.txt` adds pytest and ruff on top.
 `pip install -e ".[dev]"` if you prefer that; the pinned files are what to use
 when you want the build that is known to work.
 
+**Railway installs `requirements.txt`, not `pyproject.toml`.** A new dependency goes in
+both, or the deploy builds and then fails at start-up. To check: install only
+`requirements.txt` into an empty venv and `import vmlab.main`.
+
 **Install into the venv, not into a global or conda base environment.** The
 `.venv/` directory is gitignored, so it is per-machine and must be recreated
 after cloning.
@@ -109,10 +114,10 @@ cd apps/web
 npm run dev
 ```
 
-Open http://localhost:3000/login. The API verifies RLS on all 11 tables at
+Open http://localhost:3000/login. The API verifies RLS on all 12 tables at
 startup and refuses to serve if any table is unprotected — if startup fails,
 read that message before anything else. A healthy boot logs
-`row level security verified on 11 tables`.
+`row level security verified on 12 tables`.
 
 Start the backend from `apps/api`: the `vmlab` package is imported from the
 working directory. Ingestion scripts, by contrast, run from the repo root
@@ -125,7 +130,7 @@ just change. Check with `ss -ltnp | grep 8000` before assuming a restart took.
 **Tests:**
 
 ```bash
-cd apps/api && ../../.venv/bin/python -m pytest tests/ -q   # 99 tests
+cd apps/api && ../../.venv/bin/python -m pytest tests/ -q   # 313 tests; the isolation ones need a local Postgres
 bash db/test/run.sh                                          # SQL isolation, needs Docker
 ```
 
@@ -154,7 +159,7 @@ two migration systems over one database is how a schema becomes unreadable.
 
 ### Tenant isolation
 
-Row level security is **enabled and forced** on all 11 tables, keyed off the
+Row level security is **enabled and forced** on all 12 tables, keyed off the
 JWT's subject via `public.current_tenant_id()`. The API connects as a role RLS
 applies to and sets identity per transaction; it does not connect as an owner and
 filter in application code. A forgotten `WHERE` clause therefore returns nothing
@@ -276,8 +281,8 @@ invalidate when a setting changes.
 
 Why it was built: agents read text passages only, so no agent had ever seen a picture
 from the client's illustrated standards; VM-001 to VM-005 were filed under one agent and
-made up 22 of the 480 passages used in the first half of December; search compared
-meaning only; and the planner chose the issues before anything had been looked up.
+made up 23 of the 510 passages used in December's 17 reviews before this build; search
+compared meaning only; and the planner chose the issues before anything had been looked up.
 
 **The index** is `kb_cards` plus the private bucket `kb-pages`:
 
@@ -291,7 +296,11 @@ meaning only; and the planner chose the issues before anything had been looked u
   through their descriptions.
 
 The API loads the whole table into memory at start-up (`retrieval/multimodal.py`,
-`GET /health/db` shows `index_loaded`) and searches there. Nothing but the server may
+`GET /health/db` shows `index_loaded`) and searches there. That takes 3 seconds on
+Railway and over a minute from a home connection; a review that comes in before it is
+done waits up to 20 seconds and then uses the old search. With the index and its
+pictures the API uses about 600 MB, against 180 MB before, which Railway bills at $10 per
+GB a month. Nothing but the server may
 read `kb_cards`, `kb_chunks`, `kb_documents` or the bucket: 0011 also closed the direct
 access every signed-in user had to the older two. `kb_chunks` is unchanged and is what a
 `text` review and the fallback search.
@@ -345,6 +354,24 @@ neither are the cut pictures (`data/multimodal/`, ignored by git).
 
 **Tests and results:** `docs/multimodal-rag-protocol.md` (written before the first run),
 `scripts/test_multimodal_rag.py`, and the Word report in `vmlab-roadmap/`.
+
+**What the final tests of 19 December 2026 said** (15 photos and 12 planted faults that
+tuning never saw; the judge was gpt-6.3-astra, blind and in both orders):
+
+| | old version | new, no documents | new version (live) |
+|---|---|---|---|
+| Blind comparison with the new version | lost 10, won 3, 2 undecided | won 6, lost 4, 5 undecided | |
+| Findings relevant and accurate | 85 of 175 (49%) | 94 of 114 (82%) | 80 of 109 (73%) |
+| Findings not in the photo | 0 | 1 | 3 |
+| Planted faults caught | 6 of 12 | 9 of 12 | 10 of 12 |
+| Review: time, cost | 40 s, $0.103 | 31 s, $0.061 | 47 s, $0.149 |
+
+So the gain comes from the new way of reviewing, not yet from the documents. What the
+documents add is a source for 70 of 109 findings, right in 64. Known weak spots: with
+documents a price is among the top actions less often (9 of 15 reviews, 13 without); one
+item that differs from its neighbours is taken for a deliberate accent (both missed
+faults); glare is judged instead of held back on. Do not tune on these 15 photos and then
+quote a result on them: the next test needs new ones.
 
 **The way back:** set `KNOWLEDGE_MODE=text` on the API service in Railway and deploy.
 
@@ -1123,10 +1150,8 @@ Against the environment you intend to demonstrate:
 
 ## 10. Known gaps
 
-- **Deployed, but not yet verified end to end.** Both services run on Railway
-  (URLs in §8) and the API reaches the live database, but the §9 checklist has
-  only been run locally. Nothing has completed an analysis through the deployed
-  frontend, because sign-in is still blocked on SMTP below.
+- **Nothing tests a push before it goes live.** Both services deploy on every push to
+  `main`. Run the tests first, and check `GET /health/db` and one review afterwards.
 - **Coverage is uneven by domain.** Commercial has a mature bespoke corpus;
   Creative VM and Retail Psychology are thinner, so Commercial output reads
   sharper. That is a property of the source material, not a pipeline fault —
