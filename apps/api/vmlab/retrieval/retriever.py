@@ -16,7 +16,7 @@ guarantees the client's own standards are represented in every result.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from psycopg import AsyncConnection
 from psycopg.rows import dict_row
@@ -38,6 +38,9 @@ MAX_ILLUSTRATIVE_FRACTION = 0.25
 RULE_BEARING_FRACTION = 0.375
 
 
+FAULT = "Possible fault: "
+
+
 @dataclass
 class RetrievedChunk:
     id: str
@@ -50,6 +53,13 @@ class RetrievedChunk:
     page: int | None
     rule_ids: list[str]
     distance: float
+    # Filled by the multimodal search only (retrieval/multimodal.py).
+    kind: str = "passage"  # "page" for a page of the standards, shared by every agent
+    cite_as: list[str] = field(default_factory=list)  # what a finding may cite for it
+    heading: str = ""
+    picture: str = ""  # what the page's picture shows, in words
+    image_url: str | None = None  # the picture itself, ready for a prompt
+    match: str = ""  # what in the photo the reranker picked it for; a fault starts with FAULT
 
     @property
     def citation(self) -> str:

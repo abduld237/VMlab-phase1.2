@@ -25,6 +25,9 @@ from vmlab.config import Settings, get_settings
 logger = logging.getLogger(__name__)
 
 
+MAX_RETRY_WAIT = 20.0
+
+
 class OpenRouterError(RuntimeError):
     """A request to OpenRouter failed in a way the caller cannot retry blindly."""
 
@@ -53,6 +56,31 @@ def _openai_effort(reasoning: dict[str, Any] | None) -> str | None:
     if reasoning.get("enabled") is False:
         return "low"
     return reasoning.get("effort")
+
+
+# USD per million tokens: input, cached input, storing a prompt for reuse, output.
+# Standard tier, short context, from developers.openai.com/api/docs/pricing on
+# 2026-12-19. The main model's prices stay in Settings; these are the smaller and
+# larger models that some steps use. "Storing" is the 30-minute cache write: from
+# GPT-5.6 on it is charged at 1.25 times the input rate, and left out it made a
+# review look up to $0.013 cheaper than it was.
+OPENAI_PRICES: dict[str, tuple[float, float, float, float]] = {
+    "gpt-6.3-astra": (8.00, 0.40, 10.00, 40.00),
+    "gpt-6.1-terra": (1.00, 0.05, 1.25, 5.00),
+    "gpt-6-luna": (0.10, 0.01, 0.125, 0.50),
+}
+OPENAI_EMBEDDING_PRICES = {"text-embedding-3-large": 0.13, "text-embedding-3-small": 0.02}
+
+
+def cache_breakpoint() -> dict[str, Any]:
+    """Mark the end of a prompt's shared part on an OpenAI content block.
+
+    Everything up to and including the marked block is stored once and read back
+    at a twentieth of the price by the next call that starts the same way. The
+    answer format counts as part of the start: two calls with different JSON
+    schemas share nothing (measured 2026-12-19).
+    """
+    return {"prompt_cache_breakpoint": {"mode": "explicit"}}
 
 
 # Strict structured-output schemas are a restricted subset of JSON Schema:
@@ -111,6 +139,9 @@ class Completion:
     provider: str = ""
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    # Of the prompt tokens: read back from a stored prompt, and stored by this call.
+    cached_tokens: int = 0
+    cache_write_tokens: int = 0
     cost_usd: float = 0.0
     raw: dict[str, Any] = field(default_factory=dict)
 
@@ -141,6 +172,11 @@ class OpenRouterClient:
         self._owns_client = client is None
         self._openai = openai_client
         self._owns_openai = openai_client is None
+        # `embed` returns vectors only, so what they cost is added up here.
+        self.embedding_cost_usd = 0.0
+        # OpenAI stores every long prompt for reuse unless told not to, at 1.25 times
+        # the input price. False stores only what `cache_breakpoint()` marks.
+        self.store_every_prompt = True
 
     async def __aenter__(self) -> OpenRouterClient:
         if self._client is None:
@@ -188,16 +224,32 @@ class OpenRouterClient:
             )
         return self._openai
 
-    def _openai_cost(self, usage: dict[str, Any]) -> float:
-        """Chat cost from token usage; OpenAI reports tokens, not dollars."""
+    def _openai_cost(self, usage: dict[str, Any], model: str = "") -> float:
+        """Chat cost from token usage; OpenAI reports tokens, not dollars.
+
+        Counts all four rates: ordinary input, input read back from a stored
+        prompt, input stored by this call, and output.
+        """
         s = self.settings
+        price_in, price_cached, price_write, price_out = OPENAI_PRICES.get(
+            _openai_id(model) if is_openai(model) else model,
+            (
+                s.openai_price_prompt,
+                s.openai_price_cached_prompt,
+                s.openai_price_cache_write,
+                s.openai_price_completion,
+            ),
+        )
+        details = usage.get("prompt_tokens_details") or {}
         prompt = usage.get("prompt_tokens", 0) or 0
-        cached = ((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+        cached = details.get("cached_tokens") or 0
+        written = details.get("cache_write_tokens") or 0
         completion = usage.get("completion_tokens", 0) or 0
         return (
-            (prompt - cached) * s.openai_price_prompt
-            + cached * s.openai_price_cached_prompt
-            + completion * s.openai_price_completion
+            (prompt - cached - written) * price_in
+            + cached * price_cached
+            + written * price_write
+            + completion * price_out
         ) / 1_000_000
 
     def _openai_image_cost(self, usage: dict[str, Any]) -> float:
@@ -255,10 +307,21 @@ class OpenRouterClient:
         schema_name: str = "response",
         reasoning: dict[str, Any] | None = None,
         timeout: float | None = None,
+        hedge_after: float | None = None,
     ) -> Completion:
         """One chat call. `timeout` overrides the client's read timeout for a
         call known to be long -- the traffic-light inventory on a dense shelf
-        writes 150+ objects and took over 120s on gpt-6.2-sol."""
+        writes 150+ objects and took over 120s on gpt-6.2-sol.
+
+        `hedge_after` is for a call somebody is waiting on: after that many seconds a
+        second copy is sent, and whichever answers first is used."""
+        if hedge_after:
+            return await self._first_answer(
+                hedge_after,
+                model=model, messages=messages, temperature=temperature, max_tokens=max_tokens,
+                json_object=json_object, json_schema=json_schema, schema_name=schema_name,
+                reasoning=reasoning, timeout=timeout,
+            )
         if is_openai(model):
             return await self._complete_openai(
                 model=model,
@@ -320,6 +383,28 @@ class OpenRouterClient:
             raw=body,
         )
 
+    async def _first_answer(self, after: float, **call: Any) -> Completion:
+        """Send the call again if it is slow; the first good answer wins.
+
+        The other copy is dropped, but the provider may well charge for it, so a doubled
+        call counts double in the cost.
+        """
+        tasks = {asyncio.create_task(OpenRouterClient.complete(self, **call))}
+        try:
+            done, waiting = await asyncio.wait(tasks, timeout=after)
+            if not done:
+                logger.info("%s has not answered in %.0fs; sending a second copy", call["model"], after)
+                tasks.add(asyncio.create_task(OpenRouterClient.complete(self, **call)))
+                done, waiting = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                if waiting and all(task.exception() for task in done):
+                    done, waiting = await asyncio.wait(waiting)
+            answer = next((task for task in done if not task.exception()), next(iter(done))).result()
+            answer.cost_usd *= len(tasks)
+            return answer
+        finally:
+            for task in tasks:
+                task.cancel()
+
     async def _complete_openai(
         self,
         *,
@@ -355,6 +440,8 @@ class OpenRouterClient:
         effort = _openai_effort(reasoning)
         if effort:
             payload["reasoning_effort"] = effort
+        if not self.store_every_prompt:
+            payload["prompt_cache_options"] = {"mode": "explicit"}
 
         response = await self._post_with_retry(self.openai, model, payload, timeout)
         if response.status_code >= 400:
@@ -363,13 +450,16 @@ class OpenRouterClient:
         if not body.get("choices"):
             raise OpenRouterError(f"{model} returned no choices: {str(body)[:400]}")
         usage = body.get("usage") or {}
+        details = usage.get("prompt_tokens_details") or {}
         return Completion(
             text=body["choices"][0]["message"].get("content") or "",
             model=body.get("model", model),
             provider="openai",
             prompt_tokens=usage.get("prompt_tokens", 0),
             completion_tokens=usage.get("completion_tokens", 0),
-            cost_usd=self._openai_cost(usage),
+            cached_tokens=details.get("cached_tokens") or 0,
+            cache_write_tokens=details.get("cache_write_tokens") or 0,
+            cost_usd=self._openai_cost(usage, model),
             raw=body,
         )
 
@@ -415,7 +505,9 @@ class OpenRouterClient:
                 break
             if attempt == 2:
                 break
-            wait = float(response.headers.get("retry-after") or delay)
+            # Capped: a provider may ask for five minutes, and a review gives up after
+            # three. Trying sooner is free, since a refused call costs nothing.
+            wait = min(float(response.headers.get("retry-after") or delay), MAX_RETRY_WAIT)
             logger.warning(
                 "%s returned %s, retrying in %.0fs (attempt %d/3)",
                 model, response.status_code, wait, attempt + 1,
@@ -559,6 +651,9 @@ class OpenRouterClient:
 
     # -- embeddings ---------------------------------------------------------
 
+    def _count_embedding(self, model: str, tokens: int, cost_usd: float) -> None:
+        self.embedding_cost_usd += cost_usd
+
     async def embed(self, texts: list[str], *, model: str | None = None) -> list[list[float]]:
         """Embed a batch of texts.
 
@@ -573,10 +668,27 @@ class OpenRouterClient:
         # trips provider rate limits partway through. Without backoff a whole
         # document is lost to one 429 -- which is exactly what happened on the
         # first full corpus run, costing 7 documents including the largest.
-        payload = {"model": model or self.settings.embedding_model, "input": texts}
+        model = model or self.settings.embedding_model
+        if is_openai(model):
+            http, expected = self.openai, self.settings.knowledge_embedding_dimensions
+            payload = {"model": _openai_id(model), "input": texts, "dimensions": expected}
+        else:
+            http, expected = self.client, self.settings.embedding_dimensions
+            payload = {"model": model, "input": texts}
         delay = 2.0
         for attempt in range(5):
-            response = await self.client.post("/embeddings", json=payload)
+            try:
+                response = await http.post("/embeddings", json=payload)
+            except httpx.TransportError as exc:
+                # One dropped connection here used to end a whole review that had
+                # already paid for its evidence step.
+                if attempt >= 2:
+                    raise OpenRouterError(
+                        f"embeddings unreachable after {attempt + 1} attempts: {type(exc).__name__}"
+                    ) from exc
+                logger.warning("embeddings connection dropped (%s), retrying", type(exc).__name__)
+                await asyncio.sleep(min(delay, 1.0))
+                continue
             if response.status_code not in (429, 502, 503, 529):
                 break
             if attempt == 4:
@@ -597,14 +709,18 @@ class OpenRouterClient:
         if response.status_code >= 400:
             raise OpenRouterError(f"embeddings returned {response.status_code}: {response.text[:400]}")
 
-        data = response.json().get("data") or []
+        body = response.json()
+        tokens = (body.get("usage") or {}).get("total_tokens") or 0
+        if is_openai(model):
+            price = OPENAI_EMBEDDING_PRICES.get(_openai_id(model), 0.13)
+            self._count_embedding(model, tokens, tokens * price / 1_000_000)
+        data = body.get("data") or []
         if len(data) != len(texts):
             raise OpenRouterError(f"expected {len(texts)} embeddings, got {len(data)}")
 
         ordered = sorted(data, key=lambda item: item.get("index", 0))
         vectors = [item["embedding"] for item in ordered]
 
-        expected = self.settings.embedding_dimensions
         if vectors and len(vectors[0]) != expected:
             raise OpenRouterError(
                 f"embedding model returned {len(vectors[0])} dimensions, "

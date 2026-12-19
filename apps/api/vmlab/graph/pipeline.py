@@ -17,6 +17,16 @@ display's issues between them before they start, alongside retrieval so it
 costs little wall-clock time. `reconcile` remains after the fan-in as the
 safety net, and is the only guard if the planner fails.
 
+A multimodal review (2026-12-19, the default) has the same stages in another order:
+
+    [extract_evidence | list objects | search and rerank] -> plan -> [3 specialists]
+             -> reconcile -> synthesise
+
+The search starts from the photo itself, so it runs beside the evidence step instead of
+after it, and it ends before the plan, so the planner can hold the photo against the
+standards' own pages and pictures before it chooses the issues. If the new search fails,
+that review carries on with the old search and the old prompts.
+
 Image validation happens before the graph, in the API layer, because a rejected
 image should never become an analysis row at all.
 """
@@ -31,8 +41,12 @@ from typing import Any
 from langgraph.graph import END, START, StateGraph
 
 from vmlab.config import get_settings
+from vmlab.graph.nodes import team
+from vmlab.graph.nodes.inventory import list_objects
 from vmlab.graph.nodes.reasoning import (
+    agent_image_url,
     extract_evidence,
+    full_photo_url,
     plan_issues,
     run_specialist,
     synthesise,
@@ -42,6 +56,7 @@ from vmlab.graph.priorities import balanced_weights
 from vmlab.graph.schemas import AnalysisResult, Perspective
 from vmlab.graph.state import AnalysisState
 from vmlab.models.openrouter import OpenRouterClient
+from vmlab.retrieval.multimodal import RERANK_PX, Knowledge
 from vmlab.retrieval.retriever import Retriever
 
 logger = logging.getLogger(__name__)
@@ -113,6 +128,68 @@ async def retrieve_knowledge(
     }
 
 
+async def find_objects(state: AnalysisState, client: OpenRouterClient) -> dict:
+    """What is on the display, green, amber or red. Never fails a review."""
+    settings = get_settings()
+    started = time.monotonic()
+    timing = lambda: {"objects": int((time.monotonic() - started) * 1000)}  # noqa: E731
+    if not settings.object_list_max:
+        return {"objects": []}
+    try:
+        objects, cost = await asyncio.wait_for(
+            list_objects(
+                client, photo=state["image_bytes"], mime_type=state.get("mime_type") or "image/jpeg"
+            ),
+            timeout=settings.object_list_timeout_seconds,
+        )
+    except Exception as exc:  # noqa: BLE001 - the photo and the record still stand
+        logger.warning("object list unavailable: %s", exc or type(exc).__name__)
+        return {"objects": [], "errors": ["object list unavailable"], "stage_timings_ms": timing()}
+    return {
+        "objects": objects,
+        "cost_usd": cost,
+        "stage_timings_ms": timing(),
+        "model_versions": {"objects": settings.object_list_model or settings.reasoning_model},
+    }
+
+
+async def search_knowledge(
+    state: AnalysisState, client: OpenRouterClient, knowledge: Knowledge
+) -> dict:
+    """Stage 2 of a multimodal review: hybrid search, then reranking against the photo.
+
+    If it fails, `multimodal` goes off: the plan step then runs the old search, and every
+    later stage uses the old prompts with it.
+    """
+    started = time.monotonic()
+    try:
+        found = await knowledge.find(
+            client,
+            photo_url=full_photo_url(state),
+            small_photo_url=agent_image_url(state["image_bytes"], RERANK_PX),
+            tenant_id=state.get("tenant_id"),
+            objective=state.get("campaign_objective"),
+            lookup=state.get("lookup"),
+        )
+    except Exception:  # noqa: BLE001 - the review must not fail because the search did
+        logger.exception("multimodal search failed; this review uses the old search")
+        return {
+            "multimodal": False,
+            "errors": ["multimodal search failed; the earlier search was used"],
+            "stage_timings_ms": {"retrieval": int((time.monotonic() - started) * 1000)},
+        }
+    return {
+        "lookup": found.lookup or state.get("lookup") or {},
+        # Pages first and the same for everyone; team.pages_of relies on both.
+        "retrieved": {p.value: [*found.pages, *found.passages.get(p.value, [])] for p in Perspective},
+        "cost_usd": found.cost_usd,
+        "errors": found.notes,
+        "stage_timings_ms": {
+            "retrieval": int((time.monotonic() - started) * 1000), **found.timings_ms
+        },
+    }
+
+
 StageCallback = Any  # Callable[[str], Awaitable[None]] | None
 
 
@@ -148,8 +225,14 @@ def build_graph(
     retriever: Retriever | None,
     on_stage: StageCallback = None,
     on_progress: ProgressCallback = None,
+    knowledge: Knowledge | None = None,
+    prepared: dict | None = None,
 ) -> Any:
     """Compile the analysis graph with its dependencies bound in.
+
+    `knowledge` makes it a multimodal review (see the module docstring). `prepared` is
+    ready-made `evidence`, `objects` and `lookup`, so tests can hold those equal between
+    versions.
 
     LangGraph nodes take only state, so the client and retriever are closed over
     here rather than smuggled through the state dict -- keeping state to plain
@@ -168,6 +251,8 @@ def build_graph(
     async def evidence_node(state: AnalysisState) -> dict:
         await _announce(on_stage, "extracting")
         _note(on_progress, "evidence", "working", "Reading the photo")
+        if prepared:
+            return {"evidence": prepared["evidence"], "objects": prepared["objects"]}
         out = await extract_evidence(state, client)
         evidence = out.get("evidence")
         if evidence is not None:
@@ -176,9 +261,26 @@ def build_graph(
             _note(on_progress, "evidence", "done", f"{seen}{focus}")
         return out
 
+    async def objects_node(state: AnalysisState) -> dict:
+        # No step of its own on screen: it runs beside "Reading the photo" and ends
+        # at about the same time.
+        return {} if prepared else await find_objects(state, client)
+
     async def retrieval_node(state: AnalysisState) -> dict:
         await _announce(on_stage, "retrieving")
         _note(on_progress, "retrieve", "working", "Searching the merchandising knowledge base")
+        if knowledge is not None:
+            out = await search_knowledge(state, client, knowledge)
+            found = {c.id: c for chunks in out.get("retrieved", {}).values() for c in chunks}.values()
+            pages = [chunk for chunk in found if chunk.kind == "page"]
+            pictured = sum(1 for chunk in pages if chunk.image_url)
+            if pages:
+                _note(
+                    on_progress, "retrieve", "done",
+                    f"{_plural(len(pages), 'matching page')} of the standards, {pictured} with "
+                    f"pictures, and {_plural(len(found) - len(pages), 'guidance excerpt')}",
+                )
+            return out
         out = await retrieve_knowledge(state, client, retriever)
         total = sum(len(chunks) for chunks in (out.get("retrieved") or {}).values())
         _note(on_progress, "retrieve", "done", f"{_plural(total, 'guidance excerpt')} found")
@@ -186,8 +288,22 @@ def build_graph(
 
     async def plan_node(state: AnalysisState) -> dict:
         # No announcement: it runs alongside retrieval, which already has one.
-        _note(on_progress, "plan", "working", "Dividing the display's issues between the specialists")
-        out = await plan_issues(state, client)
+        _note(
+            on_progress, "plan", "working",
+            "Comparing the photo with the standards"
+            if state.get("multimodal") and any((state.get("retrieved") or {}).values())
+            else "Dividing the display's issues between the specialists",
+        )
+        fallback: dict = {}
+        if knowledge is not None and not state.get("multimodal"):
+            # The new search failed. The old one needs the evidence, which is here now.
+            fallback = await retrieve_knowledge(state, client, retriever)
+            total = sum(len(chunks) for chunks in fallback["retrieved"].values())
+            _note(on_progress, "retrieve", "done", f"{_plural(total, 'guidance excerpt')} found")
+        out = await plan_issues({**state, **fallback}, client)
+        out = {**fallback, **out, "stage_timings_ms": {
+            **fallback.get("stage_timings_ms", {}), **out.get("stage_timings_ms", {}),
+        }}
         issues = sum(len(v) for v in (out.get("assignments") or {}).values())
         if issues:
             _note(on_progress, "plan", "done", f"{_plural(issues, 'issue')} divided between the three")
@@ -233,9 +349,13 @@ def build_graph(
                 # user is waiting on; reporting from each is harmless and avoids
                 # a separate co-ordination step.
                 await _announce(on_stage, "reasoning")
-                excerpts = len((state.get("retrieved") or {}).get(p.value, []))
+                chunks = (state.get("retrieved") or {}).get(p.value, [])
+                pages = sum(1 for chunk in chunks if chunk.kind == "page")
+                excerpts = len(chunks) - pages
                 assigned = len((state.get("assignments") or {}).get(p.value, []))
                 sources = ["the photo"] if get_settings().specialists_see_image else []
+                if pages:
+                    sources.append(_plural(pages, "page") + " of the standards")
                 sources.append(_plural(excerpts, "guidance excerpt"))
                 if assigned:
                     sources.append(_plural(assigned, "assigned issue"))
@@ -257,8 +377,14 @@ def build_graph(
         graph.add_node(perspective.value, make_node(perspective))
 
     graph.add_edge(START, "evidence")
-    graph.add_edge("evidence", "retrieve")
-    graph.add_edge("evidence", "plan")
+    if knowledge is not None:
+        graph.add_node("objects", objects_node)
+        graph.add_edge(START, "objects")
+        graph.add_edge(START, "retrieve")
+        graph.add_edge(["evidence", "objects", "retrieve"], "plan")
+    else:
+        graph.add_edge("evidence", "retrieve")
+        graph.add_edge("evidence", "plan")
     # Fan out: all three specialists start once retrieval completes, and fan
     # back in on reconcile rather than straight into synthesis -- LangGraph runs
     # reconcile once, after the last specialist finishes, which is exactly when
@@ -267,7 +393,7 @@ def build_graph(
     # Retrieval and the planner run in the same step, so each specialist waits
     # for both: a list of sources makes the edge a join rather than two triggers.
     for perspective in Perspective:
-        graph.add_edge(["retrieve", "plan"], perspective.value)
+        graph.add_edge("plan" if knowledge is not None else ["retrieve", "plan"], perspective.value)
         graph.add_edge(perspective.value, "reconcile")
     graph.add_edge("reconcile", "synthesise")
     graph.add_edge("synthesise", END)
@@ -292,6 +418,8 @@ async def run_analysis(
     timeout_seconds: int | None = None,
     on_stage: StageCallback = None,
     on_progress: ProgressCallback = None,
+    knowledge: Knowledge | None = None,
+    prepared: dict | None = None,
 ) -> tuple[AnalysisResult, dict]:
     """Run one analysis end to end.
 
@@ -306,9 +434,18 @@ async def run_analysis(
     `guidance` is the workspace's approved feedback, keyed by perspective value
     (see `vmlab.feedback.revise.load_guidance`). Omitting it leaves every prompt
     exactly as it was before feedback could shape them.
+
+    `knowledge` is the multimodal knowledge base. Given one, the review uses it and the
+    prompts written for it, and `retriever` is the fallback; without one, the review is
+    the same as before it existed.
     """
     settings = get_settings()
-    compiled = build_graph(client, retriever, on_stage, on_progress)
+    compiled = build_graph(
+        client, retriever, on_stage, on_progress, knowledge=knowledge, prepared=prepared
+    )
+    if knowledge is not None:
+        # Store only what the planner marks for the specialists, not every prompt.
+        client.store_every_prompt = False
 
     initial: AnalysisState = {
         "image_bytes": image_bytes,
@@ -321,6 +458,8 @@ async def run_analysis(
         "brand_context": brand_context,
         "priorities": priorities or balanced_weights(),
         "guidance": guidance or {},
+        "multimodal": knowledge is not None,
+        "lookup": (prepared or {}).get("lookup") or {},
         "retrieved": {},
         "findings": [],
         "stage_timings_ms": {},
@@ -355,11 +494,25 @@ async def run_analysis(
         "prompt_tokens": final.get("prompt_tokens", 0),
         "completion_tokens": final.get("completion_tokens", 0),
         "errors": final.get("errors", []),
-        "retrieved_chunk_ids": [
+        # A page shared by all three specialists is listed once.
+        "retrieved_chunk_ids": list(dict.fromkeys(
             chunk.id
             for chunks in (final.get("retrieved") or {}).values()
             for chunk in chunks
+        )),
+        "multimodal": bool(final.get("multimodal")),
+        "objects": final.get("objects") or [],
+        "lookup": final.get("lookup") or {},
+        "checks": final.get("checks") or [],
+        "pages": [
+            {"source": team.name_of(p), "heading": p.heading, "match": p.match}
+            for p in team.pages_of(final)
         ],
+        "assignments": final.get("assignments") or {},
+        "faults": final.get("faults") or [],
+        "first_look": final.get("first_look") or [],
+        "strength": final.get("strength") or "",
+        "corrections": final.get("corrections") or [],
         # Keyed by perspective as well as flattened, because each specialist's
         # section records the chunks that specialist actually saw. The persist
         # layer reads this key; without it the audit columns were written empty

@@ -49,6 +49,12 @@ insert into public.kb_chunks (kb_document_id, domain, scope, tenant_id, chunk_in
     ('c0000000-0000-0000-0000-000000000002', 'creative_vm', 'tenant',
      '11111111-1111-1111-1111-111111111111', 0, 'Alpha private merchandising rule');
 
+insert into public.kb_cards (id, document_id, title, kind, page, content, image_path, text_embedding) values
+    ('d0000000-0000-0000-0000-000000000001', 'VMLAB-VM-001', 'Triangle standard', 'page', 4,
+     'A page of a confidential standard', 'VM-001/p004.jpg',
+     (select array_agg(0.1)::vector(1024) from generate_series(1, 1024)));
+insert into storage.objects (bucket_id, name) values ('kb-pages', 'VM-001/p004.jpg');
+
 grant usage on schema public, auth, storage to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant select, insert on storage.objects to authenticated;
@@ -91,14 +97,17 @@ begin
     select count(*) into found from public.tenants;
     if found <> 1 then raise exception 'FAIL: unfiltered tenants returned % rows', found; end if;
 
-    select count(*) into found from public.kb_chunks where scope = 'universal';
-    if found <> 1 then raise exception 'FAIL: universal chunks returned % rows', found; end if;
-
-    select count(*) into found from public.kb_chunks
-        where content = 'Alpha private merchandising rule';
-    if found <> 0 then raise exception 'FAIL: read Alpha private KB chunk'; end if;
-
     raise notice 'PASS: cross-tenant reads all blocked';
+
+    -- The knowledge base is for the server only, shared passages included (0011).
+    -- The blanket grant above is still in force, so this is the policies alone.
+    select (select count(*) from public.kb_documents) + (select count(*) from public.kb_chunks)
+         + (select count(*) from public.kb_cards) into found;
+    if found <> 0 then raise exception 'FAIL: a signed-in user read % knowledge rows', found; end if;
+
+    select count(*) into found from storage.objects where bucket_id = 'kb-pages';
+    if found <> 0 then raise exception 'FAIL: a signed-in user listed % page pictures', found; end if;
+    raise notice 'PASS: signed-in users cannot read the knowledge base';
 end
 $$;
 

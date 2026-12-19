@@ -8,6 +8,7 @@ explicit promise in the technical approach document (§3).
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -76,6 +77,9 @@ class Settings(BaseSettings):
     # model or OpenAI's prices change, or reported costs will drift.
     openai_price_prompt: float = 2.00
     openai_price_cached_prompt: float = 0.10
+    # Storing a prompt for reuse costs 1.25 times the input rate. OpenAI does it by
+    # default on every call over 1,024 tokens, whether or not it is ever read back.
+    openai_price_cache_write: float = 2.50
     openai_price_completion: float = 10.00
     openai_image_price_text_in: float = 5.00
     openai_image_price_image_in: float = 8.00
@@ -203,6 +207,53 @@ class Settings(BaseSettings):
     reasoning_token_headroom: int = 6000
     agent_image_max_px: int = 1024
 
+    # --- Multimodal knowledge (retrieval/multimodal.py) ----------------------
+    # "multimodal": reviews use the picture-and-text index, with hybrid search,
+    # reranking and the standards' own pictures shown to the planner and the
+    # specialists. "text": the review exactly as it was before 2026-12-19 -- one
+    # embedding search over text passages. Setting it to "text" is the way back.
+    knowledge_mode: Literal["multimodal", "text"] = "multimodal"
+    # Vectors from two embedding models can never be compared, so the new index
+    # has its own model and its own table (kb_cards). Today's kb_chunks stay on
+    # EMBEDDING_MODEL. 1024 of the model's 3072 dimensions: a third of the memory.
+    knowledge_embedding_model: str = "openai:text-embedding-3-large"
+    knowledge_embedding_dimensions: int = 1024
+    # Private bucket of page pictures. No signed-in user can read it: the pages are
+    # the client's confidential standards.
+    knowledge_bucket: str = "kb-pages"
+    # Looks at the display photo for what is out of place, and writes the search questions.
+    knowledge_question_model: str = "openai:gpt-6.2-sol"
+    # Compares the display photo with the best candidates, pictures included. OpenAI has
+    # no reranking model, so a vision model does it.
+    knowledge_rerank_model: str = "openai:gpt-6.2-sol"
+    # Pages shown to the whole team, and text passages to each specialist.
+    knowledge_pages: int = 10
+    # Of those, pages the display does not break but that say how to do well what it does.
+    knowledge_choice_pages: int = 4
+    knowledge_passages: int = 2
+    # The short object list the agents read (graph/nodes/inventory.py). Empty model
+    # means reasoning_model; 0 objects switches the step off.
+    object_list_model: str = ""
+    object_list_max: int = 16
+    object_list_timeout_seconds: float = 25.0
+    # How hard the vision model thinks about the evidence record. The fallback review
+    # leaves it at the model's default, as before.
+    evidence_reasoning_effort: str = "low"
+    # How long a review waits for the index when it arrives before it is loaded. After
+    # that the review runs on the old search rather than fail.
+    knowledge_load_timeout_seconds: float = 20.0
+    # Past these the search goes on without embeddings, or without reranking. Without
+    # questions there is nothing to search for, and the review uses the earlier search.
+    knowledge_question_timeout_seconds: float = 18.0
+    knowledge_embed_timeout_seconds: float = 6.0
+    knowledge_rerank_timeout_seconds: float = 18.0
+    # Now and then a call takes several times as long as the rest: one of 48s was seen where
+    # 7s is usual. Past these a second copy is sent and the first answer used. Both are
+    # counted in the cost.
+    knowledge_question_hedge_seconds: float = 9.0
+    knowledge_rerank_hedge_seconds: float = 9.0
+    review_hedge_seconds: float = 18.0
+
     # --- Pipeline limits ---------------------------------------------------
     # The client's own Photo Standards sheet specifies a 1600px long edge, so
     # the pipeline resizes to match what its knowledge base was written around.
@@ -318,6 +369,9 @@ class Settings(BaseSettings):
     # Raised to 30 for gemini-3.8-flash, whose medium-effort thinking overran
     # 15 on the first live runs; it still runs alongside retrieval.
     planner_timeout_seconds: float = 30.0
+    # The multimodal planner reads the photo and a dozen illustrated pages first: 10-15s
+    # usually, with a tail.
+    page_planner_timeout_seconds: float = 45.0
 
     # --- Approved feedback --------------------------------------------------
     # Approved feedback on one agent makes that agent revise its review of the

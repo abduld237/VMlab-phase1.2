@@ -198,4 +198,33 @@ Look at the photograph closely before you answer. Give the group and one sentenc
 
 ## Changes
 
-None.
+Made on 19 December 2026, after tuning and before any of the fifteen photos was opened
+or any final test was run. The pass marks and the judge prompts are as first written.
+
+1. **Text only is left out of test 1.** Tuning cost more than planned, and the Rules say
+   these reviews go first when money runs short. Tests 3 and 4 still show what the
+   pictures add.
+2. **The new versions also share the look-up.** Before searching, the new version takes a
+   quick look at the photo for things out of place and for what to search for. No knowledge
+   gets the same list as Multimodal, so only the documents differ.
+3. **Tuning went beyond the three full rounds.** After each round I tried single parts again
+   on the five tuning photos and on five practice faults planted in them: the quick look, the
+   photo size, the object list, the plan and the closing check. Nine whole reviews were run
+   again after the third round, to check corrected wording. All of it used tuning photos only.
+4. **Findings are checked for Multimodal and Today**, which the pass marks need, and for No
+   knowledge last, if the money allows.
+5. **The judge answers through OpenAI's background queue**: the same model at a lower price,
+   with answers in minutes instead of seconds.
+6. **Test 2 also asks about the untouched photo** only when a fault was caught, since nothing
+   else can change the count.
+7. **Test 3 in detail.** The questions are written by `gpt-6.2-sol`; the index's picture
+   descriptions were written by another model, `gpt-6.1-terra`. A question that copies five
+   words in a row from its page, or that the wrong half of the page answers, is replaced by
+   one from the next page drawn. Reranking gets the first twelve merged pages with their
+   pictures in one call.
+8. **Test 4 in detail.** The pictures are taken from the PDF, where they are only about 230 by
+   110 pixels, and enlarged three times. The search asks one fixed line about product facing
+   and the live search's own questions about each picture, and the first four pages are shown.
+   There are 11 correct, 11 partial, 11 incorrect, 9 alternative and 11 uncertain pictures.
+9. **No test photo appears in the documents.** Compared by computer with 4,727 pictures from 63
+   of the client's documents; the closest match was 0.75, where a copy would be about 0.99.

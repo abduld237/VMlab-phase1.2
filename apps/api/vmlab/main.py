@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -11,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from vmlab.api.routes import analyses
 from vmlab.config import get_settings
 from vmlab.observability import configure_tracing
+from vmlab.retrieval.multimodal import knowledge_loaded, shared_knowledge
 from vmlab.tenancy.session import close_pool, open_pool, service_session
 
 logging.basicConfig(
@@ -26,8 +28,23 @@ async def lifespan(app: FastAPI):
     configure_tracing()
     await open_pool()
     await assert_rls_enabled()
-    yield
+    if settings.knowledge_mode == "multimodal":
+        # In the background: the service is up at once, and the first review finds the
+        # index loaded instead of waiting for it. A failure is logged here and tried
+        # again by the next review, which runs on today's search if it fails there too.
+        loading = asyncio.create_task(warm_knowledge())
+        yield
+        loading.cancel()
+    else:
+        yield
     await close_pool()
+
+
+async def warm_knowledge() -> None:
+    try:
+        await shared_knowledge()
+    except Exception:  # noqa: BLE001 - never a reason not to start
+        logger.warning("the knowledge index did not load at start-up", exc_info=True)
 
 
 async def assert_rls_enabled() -> None:
@@ -40,7 +57,7 @@ async def assert_rls_enabled() -> None:
     expected = {
         "tenants", "profiles", "brand_identity", "uploads", "analyses",
         "analysis_sections", "analysis_actions", "feedback", "audit_log",
-        "kb_documents", "kb_chunks",
+        "kb_documents", "kb_chunks", "kb_cards",
     }
 
     async with service_session() as connection:
@@ -114,8 +131,12 @@ async def health() -> dict[str, str]:
 async def health_db() -> dict[str, object]:
     async with service_session() as connection:
         async with connection.cursor() as cursor:
-            await cursor.execute("select count(*) from public.kb_chunks")
-            chunks = (await cursor.fetchone())[0]
-            await cursor.execute("select count(*) from public.tenants")
-            tenants = (await cursor.fetchone())[0]
-    return {"status": "ok", "tenants": tenants, "kb_chunks": chunks}
+            await cursor.execute(
+                "select (select count(*) from public.kb_chunks), (select count(*) from public.kb_cards),"
+                " (select count(*) from public.tenants)"
+            )
+            chunks, cards, tenants = await cursor.fetchone()
+    return {
+        "status": "ok", "tenants": tenants, "kb_chunks": chunks, "kb_cards": cards,
+        "knowledge_mode": settings.knowledge_mode, "index_loaded": knowledge_loaded(),
+    }

@@ -76,10 +76,10 @@ class SupabaseStorage(Storage):
     authenticated session's tenant.
     """
 
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, bucket: str | None = None):
         self.settings = settings
         self.base = f"{settings.supabase_url}/storage/v1"
-        self.bucket = settings.storage_bucket
+        self.bucket = bucket or settings.storage_bucket
         self.headers = {
             "Authorization": f"Bearer {settings.supabase_service_role_key}",
             "apikey": settings.supabase_service_role_key,
@@ -117,11 +117,12 @@ class SupabaseStorage(Storage):
         return f"{self.settings.supabase_url}/storage/v1{response.json()['signedURL']}"
 
 
-def for_settings(settings: Settings | None = None) -> Storage:
+def for_settings(settings: Settings | None = None, *, bucket: str | None = None) -> Storage:
+    """Storage for display uploads, or for another private bucket when one is named."""
     settings = settings or get_settings()
 
     if settings.supabase_url and settings.supabase_service_role_key:
-        return SupabaseStorage(settings)
+        return SupabaseStorage(settings, bucket)
 
     if settings.is_production:
         # Silently writing customer uploads to a container filesystem that
@@ -132,4 +133,4 @@ def for_settings(settings: Settings | None = None) -> Storage:
         )
 
     logger.warning("using local filesystem storage -- development only")
-    return LocalStorage(Path(".vmlab-storage"))
+    return LocalStorage(Path(".vmlab-storage") / bucket if bucket else Path(".vmlab-storage"))

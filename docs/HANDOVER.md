@@ -249,11 +249,20 @@ POST /api/analyses    creates the row, returns 202 immediately
 GET  /api/analyses/{id}   polled by the UI for progress and the result
 ```
 
-The pipeline is a LangGraph `StateGraph`: one vision call extracts evidence, one
-embedding drives three domain-filtered retrievals while a planner divides the
-display's issues between the specialists, three specialists run in parallel on
-their own issues, a reconcile pass removes anything two of them still both made,
-and synthesis merges what is left into a ranked top three.
+The pipeline is a LangGraph `StateGraph` with two shapes. `KNOWLEDGE_MODE` picks one:
+
+- **`multimodal`** (the default since 2026-12-19): the photo is read, its objects are
+  listed and the standards are searched at the same time; a planner then holds the photo
+  against the pages found, pictures included, and divides the issues between the three
+  specialists; a reconcile pass removes what two of them both said; the last step checks
+  every finding against the photo and writes the summary and top three. See "The
+  multimodal knowledge base" below.
+- **`text`**: the review as it was before. One vision call extracts evidence, one
+  embedding drives three domain-filtered retrievals while a planner divides the display's
+  issues, three specialists run in parallel on their own issues, reconcile, synthesis.
+  `tests/test_text_mode.py` holds it to exactly the prompts it had on 2026-12-18.
+
+A multimodal review whose search fails turns into a `text` review on the spot.
 
 A failing specialist **degrades rather than aborts** — two perspectives plus an
 honest disclosure beats an error page. The missing perspective is named in the
@@ -262,6 +271,82 @@ uncertainty note.
 `build_graph` is called inside `run_analysis`, so every analysis compiles its own
 graph. There is no cached or long-lived graph object anywhere, and nothing to
 invalidate when a setting changes.
+
+### The multimodal knowledge base (migration 0011, 2026-12-19)
+
+Why it was built: agents read text passages only, so no agent had ever seen a picture
+from the client's illustrated standards; VM-001 to VM-005 were filed under one agent and
+made up 22 of the 480 passages used in the first half of December; search compared
+meaning only; and the planner chose the issues before anything had been looked up.
+
+**The index** is `kb_cards` plus the private bucket `kb-pages`:
+
+- One card for each useful page of VM-001 to VM-005, the three guides and the figure and
+  table pages of the research papers: its cleaned text, a written description of its
+  pictures (by gpt-6.1-terra), its rule numbers, sector and the agents it concerns, and
+  the page's picture as a JPEG.
+- One card for every other active passage, copied from `kb_chunks`.
+- `openai:text-embedding-3-large` at 1,024 dimensions, one vector for the text and one for
+  the picture description. OpenAI has no image embedding model, so pictures are found
+  through their descriptions.
+
+The API loads the whole table into memory at start-up (`retrieval/multimodal.py`,
+`GET /health/db` shows `index_loaded`) and searches there. Nothing but the server may
+read `kb_cards`, `kb_chunks`, `kb_documents` or the bucket: 0011 also closed the direct
+access every signed-in user had to the older two. `kb_chunks` is unchanged and is what a
+`text` review and the fallback search.
+
+**One review's search** (`KnowledgeBase.find`):
+
+1. Quick looks at the photo, at the same time: what is out of place, in each enlarged half
+   of it, and ten questions to look up, written by principle ("one box on a shelf turned
+   side-on") rather than by product. Halves, because a gap in one of many rows was named
+   in 3 of 6 looks at a whole photo and in 6 of 6 at the half.
+2. Every question and every odd thing is searched twice: by meaning, and by exact words
+   (`retrieval/bm25.py`, which keeps rule numbers whole). The ranked lists are merged by
+   place (reciprocal rank fusion). BM25 runs here because Supabase offers no extension
+   for it.
+3. Twenty pages (always the best one of each standard) and up to six passages are
+   compared with the photo by gpt-6.2-sol, pictures included, in three groups at once. A
+   page stays only with a place in the photo it applies to: a possible fault, or a choice
+   the page says how to do well. At most ten go on.
+4. The planner and all three specialists get the photo, those pages and their pictures.
+
+**From faults to findings.** The planner first says which of the odd things are plainly
+wrong, at most three; the code makes sure each has a place in its plan (`_add_forgotten`).
+An amber object can be such a fault: a toolbox left on a shelf is amber, because what it
+is for is in doubt. Only issues about red objects alone are dropped. Each specialist gets
+one issue more than it needs and leaves out the weakest, and the closing step holds every
+finding against the photo: wrong and trivial ones go, and a change that could not be
+carried out is rewritten (`_after_check`; each section keeps at least two).
+
+**What the prompts rely on** (`graph/nodes/team.py`): those four calls share one stored
+opening, read back at a twentieth of the price. Different text before the mark, or a
+different answer format, breaks that silently and the review costs more.
+`tests/test_multimodal.py` checks both.
+
+**When something fails:** no embeddings, keyword search alone; no reranking, the merged
+order; no search at all, the old search and prompts for that review. Each is written to
+the review's errors. A call that is slow to answer gets a second copy, and the first
+answer wins (`hedge_after`); both are counted in the cost.
+
+**Changing the documents:**
+
+```bash
+.venv/bin/python scripts/build_multimodal_index.py pages      # describe pages (model calls)
+.venv/bin/python scripts/build_multimodal_index.py passages   # copy the other passages
+.venv/bin/python scripts/build_multimodal_index.py embed
+.venv/bin/python scripts/build_multimodal_index.py publish    # to Supabase
+```
+
+Then restart the API, which reads the table once. Which pages of which file are used is
+the `SOURCES` list in that script; the PDFs are in the client folder, not the repo, and
+neither are the cut pictures (`data/multimodal/`, ignored by git).
+
+**Tests and results:** `docs/multimodal-rag-protocol.md` (written before the first run),
+`scripts/test_multimodal_rag.py`, and the Word report in `vmlab-roadmap/`.
+
+**The way back:** set `KNOWLEDGE_MODE=text` on the API service in Railway and deploy.
 
 ### The priority mix
 
@@ -1013,7 +1098,7 @@ Against the environment you intend to demonstrate:
 1. Log in as a tenant-A user, land in tenant A's workspace.
 2. Upload a display photo; confirm the object is under `tenant/{A}/…`.
 3. Watch the analysis complete; record actual latency.
-4. Confirm citations resolve — pick a cited rule id and find it in `kb_chunks`.
+4. Confirm citations resolve — pick a cited rule id and find it in `kb_cards`.
 5. Confirm three visually distinct perspectives, 3–5 items each, with a reason
    and confidence on every item.
 6. Confirm three ranked actions with effort tags, and a trade-off statement

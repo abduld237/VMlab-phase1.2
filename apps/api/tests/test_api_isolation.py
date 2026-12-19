@@ -157,6 +157,26 @@ def api(tmp_path_factory):
             "on public.feedback to authenticated"
         )
         conn.execute("grant usage,select on all sequences in schema public to authenticated")
+        conn.execute(
+            """insert into public.kb_documents (id, document_id, title, domain) values
+               ('d0000000-0000-0000-0000-00000000000d', 'VMLAB-KB-12', 'A confidential standard', 'creative_vm')"""
+        )
+        conn.execute(
+            """insert into public.kb_chunks (kb_document_id, domain, chunk_index, content) values
+               ('d0000000-0000-0000-0000-00000000000d', 'creative_vm', 0, 'Confidential guidance')"""
+        )
+        conn.execute(
+            """insert into public.kb_cards
+                   (id, document_id, title, kind, page, agents, content, cite_as, image_path, text_embedding)
+               values ('d0000000-0000-0000-0000-0000000000c1', 'VMLAB-VM-001', 'Product facing', 'page', 4,
+                       '{creative_vm}', 'Boxes show their front', '{VM-001-04}', 'VM-001/p004.jpg',
+                       (select array_agg(0.5)::vector(1024) from generate_series(1, 1024)))"""
+        )
+        conn.execute(
+            "insert into storage.objects (bucket_id, name) values ('kb-pages', 'VM-001/p004.jpg')"
+        )
+        conn.execute("grant usage on schema storage to authenticated")
+        conn.execute("grant select on storage.objects to authenticated")
 
     os.environ.update(
         DATABASE_URL=url,
@@ -1396,3 +1416,72 @@ async def test_a_token_from_a_slightly_faster_clock_is_accepted(client):
     response = await client.get("/api/me", headers={"Authorization": f"Bearer {early}"})
     assert response.status_code == 200, response.text
 
+
+
+# -- the knowledge base is for the server only (migration 0011) ---------------
+
+KNOWLEDGE = ("kb_documents", "kb_chunks", "kb_cards")
+
+
+async def test_a_signed_in_user_cannot_read_the_clients_documents(client):
+    """Until 0011 anyone who signed up could read every passage with their own login."""
+    from vmlab.tenancy.session import service_session, tenant_session
+
+    # The test database hands out every table privilege, so this is the policies alone.
+    async with tenant_session(ALICE) as connection:
+        for table in KNOWLEDGE:
+            rows = await (await connection.execute(f"select count(*) from public.{table}")).fetchone()
+            assert rows[0] == 0, f"{table} is readable"
+        rows = await (await connection.execute(
+            "select count(*) from storage.objects where bucket_id = 'kb-pages'"
+        )).fetchone()
+        assert rows[0] == 0, "page pictures can be listed"
+
+    async with service_session() as connection:
+        for table in KNOWLEDGE:
+            rows = await (await connection.execute(f"select count(*) from public.{table}")).fetchone()
+            assert rows[0] == 1, f"the server must still read {table}"
+
+
+async def test_the_migration_takes_the_privilege_away_too(client):
+    """Applied again, as in production after the tables exist: now even asking is refused."""
+    from vmlab.tenancy.session import service_session, tenant_session
+
+    with open(os.path.join(ROOT, "db/migrations/0011_multimodal_knowledge.sql")) as handle:
+        migration = handle.read()
+    async with service_session() as connection:
+        await connection.execute(migration)
+    for table in KNOWLEDGE:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            async with tenant_session(ALICE) as connection:
+                await connection.execute(f"select 1 from public.{table}")
+
+
+async def test_the_server_loads_the_index_from_the_database(client):
+    from vmlab.retrieval.multimodal import load_index
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        index = await load_index(connection)
+    assert [card.cite_as for card in index.cards] == [["VM-001-04"]]
+    assert index.is_page.all() and index.rank(["boxes"], None, within=index.is_page) == [0]
+
+
+async def test_start_up_refuses_a_knowledge_table_without_row_level_security(client):
+    from vmlab.main import assert_rls_enabled
+    from vmlab.tenancy.session import service_session
+
+    await assert_rls_enabled()
+    async with service_session() as connection:
+        await connection.execute("alter table public.kb_cards no force row level security")
+    try:
+        with pytest.raises(RuntimeError, match="kb_cards"):
+            await assert_rls_enabled()
+    finally:
+        async with service_session() as connection:
+            await connection.execute("alter table public.kb_cards force row level security")
+
+
+async def test_the_health_check_reports_the_index(client):
+    body = (await client.get("/health/db")).json()
+    assert body["kb_cards"] == 1 and body["kb_chunks"] == 1 and body["knowledge_mode"] == "multimodal"

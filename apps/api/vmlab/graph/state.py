@@ -47,6 +47,21 @@ class AnalysisState(TypedDict, total=False):
 
     # --- stage outputs -----------------------------------------------------
     evidence: VisualEvidence
+    # True when this review uses the multimodal knowledge: new prompts, reference pages
+    # with their pictures, an object list. False is the review as it was before. Set at
+    # the start, and turned off by the retrieval stage if the new search fails.
+    multimodal: bool
+    # The short object list (inventory.list_objects), green/amber/red. Empty without it.
+    objects: list[dict]
+    # What to look up for this display (retrieval.multimodal.LookUp, as a dict).
+    lookup: dict
+    # From the planner: one sentence on what the display does well, for the summary; which
+    # lines of the look-up it confirmed as faults; what else it saw; and the reference
+    # pages the display breaks, as {source, seen}.
+    strength: str
+    faults: list[str]
+    first_look: list[str]
+    checks: list[dict]
     retrieved: Annotated[dict[str, list[RetrievedChunk]], merge_dicts]
     # The planner's division of the display's issues, keyed by perspective value.
     # Empty when the planner failed, which leaves the specialists unassigned and
@@ -58,6 +73,8 @@ class AnalysisState(TypedDict, total=False):
     # `operator.add`, so a node returning a shorter list would append it instead
     # of replacing it. Written by one node only, hence no reducer here either.
     reconciled: list[SpecialistFinding]
+    # What the synthesis took out or rewrote after holding the findings against the photo.
+    corrections: list[dict]
     synthesis: Synthesis
 
     # --- observability -----------------------------------------------------

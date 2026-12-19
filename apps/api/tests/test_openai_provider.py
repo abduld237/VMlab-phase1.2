@@ -7,6 +7,7 @@ any temperature but the default, takes `max_completion_tokens` and
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import os
@@ -143,3 +144,117 @@ async def test_an_image_reply_without_an_image_is_a_failure():
     async with OpenRouterClient(settings=SETTINGS, client=openrouter, openai_client=openai) as client:
         with pytest.raises(OpenRouterError, match="no image"):
             await client.generate_image(model="openai:gpt-image-2.6-flare", prompt="p", image_bytes=b"x")
+
+
+# ----------------------------------------------- added for the multimodal review ----
+
+
+async def test_storing_a_prompt_is_counted_and_reading_it_back_is_cheap():
+    def reply(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={
+            "choices": [{"message": {"content": "{}"}}],
+            "usage": {
+                "prompt_tokens": 1_000_000, "completion_tokens": 100_000,
+                "prompt_tokens_details": {"cached_tokens": 200_000, "cache_write_tokens": 300_000},
+            },
+        })
+
+    openrouter, openai, _ = _clients(reply)
+    async with OpenRouterClient(settings=SETTINGS, client=openrouter, openai_client=openai) as client:
+        sol = await client.complete(model="openai:gpt-6.2-sol", messages=[])
+        astra = await client.complete(model="openai:gpt-6.3-astra", messages=[])
+    # 500k new at $2, 200k read back at $0.10, 300k stored at $2.50, 100k out at $10
+    assert sol.cost_usd == pytest.approx(1.0 + 0.02 + 0.75 + 1.0)
+    assert (sol.cached_tokens, sol.cache_write_tokens) == (200_000, 300_000)
+    assert astra.cost_usd == pytest.approx(4.0 + 0.08 + 3.0 + 4.0), "each model at its own price"
+
+
+async def test_only_marked_prompts_are_stored_when_asked():
+    openrouter, openai, sent = _clients(_chat_reply)
+    async with OpenRouterClient(settings=SETTINGS, client=openrouter, openai_client=openai) as client:
+        await client.complete(model="openai:gpt-6.2-sol", messages=[])
+        client.store_every_prompt = False
+        await client.complete(model="openai:gpt-6.2-sol", messages=[])
+    assert "prompt_cache_options" not in json.loads(sent[0].content), "today's review is left as it was"
+    assert json.loads(sent[1].content)["prompt_cache_options"] == {"mode": "explicit"}
+
+
+async def test_openai_embeddings_come_back_in_order_and_are_costed():
+    def reply(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={
+            "data": [{"index": 1, "embedding": [2.0] * 1024}, {"index": 0, "embedding": [1.0] * 1024}],
+            "usage": {"total_tokens": 1_000_000},
+        })
+
+    openrouter, openai, sent = _clients(reply)
+    async with OpenRouterClient(settings=SETTINGS, client=openrouter, openai_client=openai) as client:
+        vectors = await client.embed(["a", "b"], model="openai:text-embedding-3-large")
+    assert json.loads(sent[0].content) == {
+        "model": "text-embedding-3-large", "input": ["a", "b"], "dimensions": 1024,
+    }
+    assert [vector[0] for vector in vectors] == [1.0, 2.0]
+    assert client.embedding_cost_usd == pytest.approx(0.13)
+
+
+async def test_a_dropped_connection_does_not_lose_the_embeddings():
+    tries = 0
+
+    def reply(request: httpx.Request) -> httpx.Response:
+        nonlocal tries
+        tries += 1
+        if tries == 1:
+            raise httpx.ConnectError("dropped")
+        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [1.0] * 1024}]})
+
+    openrouter, openai, _ = _clients(reply)
+    async with OpenRouterClient(settings=SETTINGS, client=openrouter, openai_client=openai) as client:
+        assert len(await client.embed(["a"], model="openai:text-embedding-3-large")) == 1
+    assert tries == 2
+
+
+def _slow_first(delays: list[float], statuses: list[int] | None = None):
+    """Answers that take the given number of seconds each, in order."""
+    calls: list[int] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        number = len(calls)
+        calls.append(number)
+        await asyncio.sleep(delays[number])
+        if statuses and statuses[number] != 200:
+            return httpx.Response(statuses[number], text="no")
+        return httpx.Response(200, json={
+            "choices": [{"message": {"content": json.dumps({"copy": number})}}],
+            "usage": {"prompt_tokens": 1_000_000},
+        })
+
+    return handler, calls
+
+
+async def test_a_slow_call_gets_a_second_copy_and_is_charged_twice():
+    handler, calls = _slow_first([5.0, 0.01])
+    openrouter, openai, _ = _clients(_chat_reply)
+    openai = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="https://openai.test")
+    async with OpenRouterClient(settings=SETTINGS, client=openrouter, openai_client=openai) as client:
+        answer = await asyncio.wait_for(
+            client.complete(model="openai:gpt-6.2-sol", messages=[], hedge_after=0.05), timeout=2
+        )
+    assert answer.as_json() == {"copy": 1} and len(calls) == 2
+    assert answer.cost_usd == pytest.approx(2 * 2.0)
+
+
+async def test_a_quick_call_is_sent_once():
+    handler, calls = _slow_first([0.01, 0.01])
+    openai = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="https://openai.test")
+    openrouter, _, _ = _clients(_chat_reply)
+    async with OpenRouterClient(settings=SETTINGS, client=openrouter, openai_client=openai) as client:
+        answer = await client.complete(model="openai:gpt-6.2-sol", messages=[], hedge_after=0.5)
+    assert len(calls) == 1 and answer.cost_usd == pytest.approx(2.0)
+
+
+async def test_when_one_copy_fails_the_other_still_answers():
+    handler, calls = _slow_first([0.1, 0.2], [400, 200])
+    openai = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="https://openai.test")
+    openrouter, _, _ = _clients(_chat_reply)
+    async with OpenRouterClient(settings=SETTINGS, client=openrouter, openai_client=openai) as client:
+        answer = await client.complete(model="openai:gpt-6.2-sol", messages=[], hedge_after=0.03)
+    assert answer.as_json() == {"copy": 1} and len(calls) == 2

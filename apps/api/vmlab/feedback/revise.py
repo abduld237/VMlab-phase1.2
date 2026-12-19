@@ -43,7 +43,7 @@ from vmlab.graph.nodes.reasoning import revise_section
 from vmlab.graph.priorities import balanced_weights
 from vmlab.graph.schemas import Perspective, SpecialistFinding, SpecialistItem, VisualEvidence
 from vmlab.models.openrouter import OpenRouterClient
-from vmlab.retrieval.retriever import Retriever
+from vmlab.retrieval.multimodal import fetch_saved
 from vmlab.tenancy.session import service_session
 
 logger = logging.getLogger(__name__)
@@ -290,7 +290,7 @@ async def _revise(
         refs = own["evidence_refs"]
         if isinstance(refs, str):
             refs = json.loads(refs)
-        chunks = await Retriever(connection).fetch([str(r) for r in refs or []], tenant_id)
+        chunks = await fetch_saved(connection, [str(r) for r in refs or []], tenant_id)
 
     feedback = [line for row in feedback_rows if (line := describe(row))]
     if not feedback:
@@ -318,6 +318,10 @@ async def _revise(
         "evidence": VisualEvidence.model_validate(evidence),
         "priorities": weights or balanced_weights(),
         "retrieved": {perspective.value: chunks},
+        # A review made from the standards' pages is revised with the same pages and
+        # prompts; an older one the way it was made.
+        "multimodal": any(chunk.kind == "page" for chunk in chunks),
+        "objects": evidence.get("objects") or [],
         "display_type": analysis["display_type"],
         "campaign_objective": analysis["campaign_objective"],
         "hero_product": analysis["hero_product"],

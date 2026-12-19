@@ -25,8 +25,11 @@ from pydantic import BaseModel, Field, ValidationError, create_model
 
 from vmlab.config import get_settings
 from vmlab.graph import prompts
+from vmlab.graph.nodes import team
 from vmlab.graph.priorities import Band, balanced_weights, band_for, lead_perspective
 from vmlab.graph.schemas import (
+    CheckedPoint,
+    CheckedSynthesis,
     Perspective,
     SpecialistFinding,
     SpecialistItem,
@@ -231,11 +234,16 @@ async def _call_json(
     retry_reminder: str = "",
     reasoning: dict[str, Any] | None = None,
     strict: bool = True,
+    wire: type | None = None,
+    hedge_after: float | None = None,
 ) -> tuple[Any, CallOutcome]:
     """Call the model and validate the response, retrying on bad shape.
 
     `coerce` gets a chance to repair a near-miss payload before validation, so
     a recoverable shape error does not consume an attempt.
+
+    `wire` is the schema to ask for when it is not the one to validate with: calls
+    that share a stored prompt must ask for the same answer format (graph/nodes/team).
 
     With strict schemas enabled the provider's decoder guarantees the shape and
     the retry loop should never run. It stays because the guarantee covers
@@ -245,7 +253,8 @@ async def _call_json(
     last_error: Exception | None = None
     base_messages = messages
     outcome = CallOutcome(completion=None)
-    json_schema = _schema_for(schema) if strict else None
+    asked = wire or schema
+    json_schema = _schema_for(asked) if strict else None
 
     for attempt in range(attempts):
         completion = await client.complete(
@@ -254,11 +263,12 @@ async def _call_json(
             max_tokens=answer_budget(model, max_tokens),
             json_object=True,
             json_schema=json_schema,
-            schema_name=schema.__name__.lower(),
+            schema_name=asked.__name__.lower(),
             reasoning=reasoning,
             # A retry at the same temperature tends to reproduce the same
             # malformed output, so nudge it up.
             temperature=0.2 if attempt == 0 else 0.5,
+            **({"hedge_after": hedge_after} if hedge_after else {}),
         )
         outcome.record(completion)
         try:
@@ -281,7 +291,7 @@ async def _call_json(
                         f"{str(exc)[:400]}. Respond with a single JSON object and "
                         f"nothing else -- no prose, no explanation, no reasoning. "
                         f"Its top-level keys must be exactly: "
-                        f"{_top_level_keys(schema)}." + retry_reminder
+                        f"{_top_level_keys(asked)}." + retry_reminder
                     ),
                 },
             ]
@@ -436,6 +446,13 @@ async def extract_evidence(state: AnalysisState, client: OpenRouterClient) -> di
             messages=messages,
             schema=VisualEvidence,
             max_tokens=2600,
+            # Default thinking took 12-17s of a 43-60s review on gpt-6.2-sol. The
+            # fallback review is left exactly as it was.
+            reasoning=(
+                _reasoning_for(settings.evidence_reasoning_effort)
+                if state.get("multimodal") else None
+            ),
+            hedge_after=settings.review_hedge_seconds if state.get("multimodal") else None,
         )
     except (ValidationError, OpenRouterError) as exc:
         raise OpenRouterError(f"evidence extraction failed: {exc}") from exc
@@ -482,7 +499,12 @@ async def plan_issues(state: AnalysisState, client: OpenRouterClient) -> dict:
     the specialists run exactly as they did before the planner existed, with
     reconcile catching what they repeat. A plan is never allowed to fail an
     analysis.
+
+    In a multimodal review it runs after the search instead, and holds the photo
+    against the reference pages before choosing (see `_plan_from_pages`).
     """
+    if state.get("multimodal"):
+        return await _plan_from_pages(state, client)
     settings = get_settings()
     started = time.monotonic()
     counts = _issue_counts(state)
@@ -540,6 +562,118 @@ async def plan_issues(state: AnalysisState, client: OpenRouterClient) -> dict:
         ", ".join(f"{k}={len(v)}" for k, v in assignments.items()),
     )
     return {"assignments": assignments, "stage_timings_ms": timing(), **outcome.telemetry("planner")}
+
+
+# How many oddities the plan must deal with. With no limit the planner confirmed 8 to 12
+# of them, which left no room for what matters more: the main product, prices, signs.
+MAX_FAULTS = 3
+
+
+def _add_forgotten(
+    planned: dict[str, list[tuple[str, set[int]]]], faults: set[int], stands_out: list[str]
+) -> list[str]:
+    """Give every fault the planner confirmed a place in its plan.
+
+    It can call a line a fault and then not write it up. Such a line takes the place of
+    the last issue that is about no confirmed fault, from the section with the most of
+    those. Returns the lines added.
+    """
+    covered = {n for points in planned.values() for _, lines in points for n in lines}
+    added = []
+    for number in sorted(faults - covered):
+        spare = {
+            name: [i for i, (_, lines) in enumerate(points) if not lines & faults]
+            for name, points in planned.items()
+        }
+        section = max(spare, key=lambda name: len(spare[name]))
+        if spare[section]:
+            planned[section].pop(spare[section][-1])
+        planned[section].insert(0, (stands_out[number - 1], {number}))
+        added.append(stands_out[number - 1])
+    return added
+
+
+async def _plan_from_pages(state: AnalysisState, client: OpenRouterClient) -> dict:
+    """The multimodal planner: check the display against each page, then choose.
+
+    Also writes the prompt's shared part to OpenAI's store, which the specialists
+    read back. Like the plan above, it may fail without failing the review.
+    """
+    settings = get_settings()
+    started = time.monotonic()
+    weights = state.get("priorities") or balanced_weights()
+    messages = team.planner_messages(
+        state, full_photo_url(state), _context(state),
+        # One to spare for each: see run_specialist.
+        counts={p: n + 1 for p, n in _issue_counts(state).items()}, lead=lead_perspective(weights),
+    )
+    timing = lambda: {"planner": int((time.monotonic() - started) * 1000)}  # noqa: E731
+    try:
+        plan, outcome = await asyncio.wait_for(
+            _call_json(
+                client,
+                model=settings.planner_model or settings.reasoning_model,
+                messages=messages,
+                schema=team.TeamAnswer,
+                max_tokens=3500,
+                attempts=2,
+                hedge_after=settings.review_hedge_seconds,
+                reasoning=_reasoning_for(settings.planner_reasoning_effort),
+            ),
+            timeout=settings.page_planner_timeout_seconds,
+        )
+    except Exception as exc:  # noqa: BLE001 - the unassigned path is the fallback
+        reason = "timed out" if isinstance(exc, TimeoutError) else str(exc)[:200]
+        logger.warning("issue planner unavailable (%s); specialists run unassigned", reason)
+        spent = getattr(exc, "outcome", None)
+        return {
+            "assignments": {},
+            "errors": ["issue planner unavailable; specialists ran unassigned"],
+            "stage_timings_ms": timing(),
+            **(spent.telemetry("planner") if spent else {}),
+        }
+
+    objects = state.get("objects") or []
+    pages = team.pages_of(state)
+    stands_out = (state.get("lookup") or {}).get("stands_out") or []
+    planned: dict[str, list[tuple[str, set[int]]]] = {p.value: [] for p in Perspective}
+    seen: set[str] = set()
+    for point in plan.issues:
+        text = point.issue.strip()
+        if not text or text.lower() in seen:
+            continue
+        seen.add(text.lower())
+        rated = [objects[n - 1]["status"] for n in point.objects if 1 <= n <= len(objects)]
+        if rated and set(rated) == {"red"}:
+            # Nothing it is about could be made out: that belongs in the note on what the
+            # photo could not show, not in a finding.
+            logger.info("dropped an issue about unrecognised objects only: %s", text)
+            continue
+        about = [f"PAGE {n}, {team.name_of(pages[n - 1])}" for n in point.pages if 1 <= n <= len(pages)]
+        planned[point.owner.value].append(
+            (f"{text} ({'; '.join(about)})" if about else text, set(point.lines))
+        )
+    faults = {n for n in plan.faults[:MAX_FAULTS] if 1 <= n <= len(stands_out)}
+    if forgotten := _add_forgotten(planned, faults, stands_out):
+        logger.info("the plan had left out a fault it confirmed: %s", "; ".join(forgotten))
+    assignments = {name: [text for text, _ in points] for name, points in planned.items()}
+    checks = [
+        {"source": team.name_of(pages[c.page - 1]), "seen": c.seen}
+        for c in plan.checks if 1 <= c.page <= len(pages)
+    ]
+    logger.info(
+        "planned issues: %s; pages broken: %d of %d",
+        ", ".join(f"{k}={len(v)}" for k, v in assignments.items()), len(checks), len(pages),
+    )
+    return {
+        "assignments": assignments,
+        "faults": [stands_out[n - 1] for n in sorted(faults)],
+        "first_look": plan.first_look,
+        "strength": plan.strength,
+        "checks": checks,
+        "stage_timings_ms": timing(),
+        **outcome.telemetry("planner"),
+    }
 
 
 def _assignment_directive(
@@ -627,6 +761,49 @@ def _agent_image_url(image_bytes: bytes, max_px: int) -> str | None:
     return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
+def full_photo_url(state: AnalysisState) -> str | None:
+    """The photo as uploaded (at most 1,600 px), for the multimodal review.
+
+    It is sent once and read back from OpenAI's store after that, so the smaller copy
+    the old specialists get would save little, and small price tickets are lost in it.
+    """
+    if not state.get("image_bytes") or not get_settings().specialists_see_image:
+        return None
+    encoded = base64.b64encode(state["image_bytes"]).decode("ascii")
+    return f"data:{state.get('mime_type') or 'image/jpeg'};base64,{encoded}"
+
+
+def _context(state: AnalysisState) -> str:
+    return prompts.format_context(
+        state.get("display_type"),
+        state.get("campaign_objective"),
+        state.get("hero_product"),
+        state.get("brand_context"),
+    )
+
+
+def _guidance(state: AnalysisState, perspective: Perspective) -> str:
+    lines = (state.get("guidance") or {}).get(perspective.value) or []
+    return prompts.GUIDANCE.format(lines="\n".join(f"- {line}" for line in lines)) if lines else ""
+
+
+def _wire(state: AnalysisState) -> type | None:
+    """The one answer format a multimodal review asks for, or None for the old way."""
+    return team.TeamAnswer if state.get("multimodal") else None
+
+
+def _at_most(limit: int) -> Callable[[Any], Any]:
+    """Unwrap a specialist's items and drop any beyond its issues, rather than retry."""
+
+    def coerce(payload: Any) -> Any:
+        payload = _coerce_items(payload)
+        if isinstance(payload, dict) and isinstance(payload.get("items"), list):
+            return {"items": payload["items"][:limit]}
+        return payload
+
+    return coerce
+
+
 def _specialist_prompt(
     state: AnalysisState,
     perspective: Perspective,
@@ -643,6 +820,13 @@ def _specialist_prompt(
     pass saw and differs only in what it is told not to repeat.
     """
     band, ownership = _band_and_ownership(state, perspective)
+    if state.get("multimodal"):
+        messages, permitted, rule = team.specialist_messages(
+            state, full_photo_url(state), _context(state), perspective,
+            band=band.name, count=depth or f"Write {band.min_items} items.",
+            issues=extra, guidance=_guidance(state, perspective),
+        )
+        return messages, permitted, rule, band
     chunks = (state.get("retrieved") or {}).get(perspective.value, [])
     context = prompts.format_context(
         state.get("display_type"),
@@ -728,8 +912,34 @@ async def run_specialist(
     settings = get_settings()
     started = time.monotonic()
     band, _ = _band_and_ownership(state, perspective)
-    assigned = _assignment_directive(state, perspective, band)
-    if assigned is None:
+    multimodal = bool(state.get("multimodal"))
+    assigned = None if multimodal else _assignment_directive(state, perspective, band)
+    if multimodal:
+        # The planner gives one issue more than the section needs, so that a second look
+        # at the photo can leave out the weakest. A point it did not list is weaker still.
+        given, extra = team.issue_lists(state, perspective, band.max_items + 1)
+        wanted = band.min_items
+        min_items, max_items = 1, max(given, wanted)
+        if given > wanted:
+            max_items = min(given, band.max_items)
+            depth = (
+                f"Your list holds {given} issues. Write {wanted} items, for the {wanted} whose "
+                "change would do most for this display, and leave out the one that matters "
+                "least or that the photograph does not clearly show. Never leave out something "
+                "missing, damaged, unsafe or plainly out of place, however small the item. Only "
+                "when all of them matter, write them all."
+            )
+        elif given:
+            depth = (
+                f"Write exactly {given} {'item' if given == 1 else 'items'}, one for each of "
+                "your issues below, in the same order."
+            )
+        else:
+            depth = f"Write {wanted} items, each on a different problem that your section owns."
+        messages, permitted, citation_rule, band = _specialist_prompt(
+            state, perspective, depth=depth, extra=extra
+        )
+    elif assigned is None:
         messages, permitted, citation_rule, band = _specialist_prompt(state, perspective)
         min_items, max_items = band.min_items, band.max_items
     else:
@@ -744,7 +954,9 @@ async def run_specialist(
             model=settings.reasoning_model,
             messages=messages,
             schema=items_envelope(min_items, max_items),
-            coerce=_coerce_items,
+            coerce=_at_most(max_items) if multimodal else _coerce_items,
+            wire=_wire(state),
+            hedge_after=settings.review_hedge_seconds if multimodal else None,
             reasoning=_reasoning_for(settings.reasoning_effort),
             # The retry message becomes the last thing the model reads, so the
             # citation rule has to travel with it or a retried specialist
@@ -847,6 +1059,7 @@ async def generate_replacements(
         messages=messages,
         schema=items_envelope(1, count),
         coerce=_coerce_items,
+        wire=_wire(state),
         reasoning=_reasoning_for(settings.reasoning_effort),
         retry_reminder=" " + citation_rule,
     )
@@ -900,6 +1113,7 @@ async def revise_section(
         messages=messages,
         schema=items_envelope(low, high),
         coerce=_coerce_items,
+        wire=_wire(state),
         reasoning=_reasoning_for(settings.reasoning_effort),
         retry_reminder=" " + citation_rule,
     )
@@ -908,8 +1122,59 @@ async def revise_section(
     return items, outcome
 
 
+def _finding_lines(findings: list[SpecialistFinding]) -> str:
+    """The findings as short text: what their JSON says, in fewer tokens.
+
+    Numbered straight through, so the synthesis can point at one (see `_after_check`).
+    """
+    out, number = [], 0
+    for finding in findings:
+        out.append(f"## {finding.perspective.value}")
+        for item in finding.items:
+            number += 1
+            sources = ", ".join(item.supporting_rule_ids) or "none"
+            also = ", ".join(p.value for p in item.also_raised_by)
+            out.append(
+                f"{number}. {item.observation}\n   Change: {item.recommendation}\n"
+                f"   Why: {item.reason}\n   severity {item.severity.value}, confidence "
+                f"{item.confidence:.2f}, supporting_rule_ids: {sources}"
+                + (f", also raised by {also}" if also else "")
+            )
+    return "\n".join(out)
+
+
+def _after_check(
+    findings: list[SpecialistFinding], checked: list[CheckedPoint]
+) -> list[SpecialistFinding]:
+    """The findings after the closing check, by their number in `_finding_lines`.
+
+    A section keeps its last two whatever the check says: the check can be wrong too,
+    and a section with one point reads as a failure.
+    """
+    order = {"wrong": 0, "trivial": 1}
+    goes = sorted((c for c in checked if c.verdict in order), key=lambda c: order[c.verdict])
+    gone = [c.point for c in goes]  # wrong ones first, as a section may keep some of these
+    better = {c.point: c.change.strip() for c in checked if c.verdict == "fix" and c.change.strip()}
+    kept, number = [], 0
+    for finding in findings:
+        numbered = list(enumerate(finding.items, number + 1))
+        number += len(finding.items)
+        own = {n for n, _ in numbered}
+        out = [n for n in gone if n in own][: max(0, len(finding.items) - 2)]
+        kept.append(finding.model_copy(update={"items": [
+            item.model_copy(update={"recommendation": better[n]}) if n in better else item
+            for n, item in numbered if n not in out
+        ]}))
+    return kept
+
+
 async def synthesise(state: AnalysisState, client: OpenRouterClient) -> dict:
-    """Stage 4: merge the perspectives into the ranked top three (FR-10)."""
+    """Stage 4: merge the perspectives into the ranked top three (FR-10).
+
+    In a multimodal review it sees the photo and first checks the findings against it: a
+    wrong one goes, and a change that could not be carried out there is replaced. No
+    earlier step sees all the findings beside the photo.
+    """
     settings = get_settings()
     started = time.monotonic()
 
@@ -935,15 +1200,46 @@ async def synthesise(state: AnalysisState, client: OpenRouterClient) -> dict:
             ),
         },
     ]
+    if multimodal := bool(state.get("multimodal")):
+        photo = full_photo_url(state)
+        content = [{"type": "image_url", "image_url": {"url": photo}}] if photo else []
+        content.append({
+            "type": "text",
+            "text": prompts.TEAM_SYNTHESIS_USER.format(
+                findings=_finding_lines(findings),
+                strength=state.get("strength") or "(none given)",
+                unclear=team.unclear_lines(state.get("objects") or []),
+                quality="; ".join(quality),
+            ),
+        })
+        messages = [
+            {"role": "system", "content": prompts.TEAM_SYNTHESIS_SYSTEM},
+            {"role": "user", "content": content},
+        ]
 
     parsed, outcome = await _call_json(
         client,
         model=settings.reasoning_model,
         messages=messages,
-        schema=Synthesis,
+        schema=CheckedSynthesis if multimodal else Synthesis,
+        hedge_after=settings.review_hedge_seconds if multimodal else None,
         max_tokens=3000,
         reasoning=_reasoning_for(settings.reasoning_effort),
     )
+    checked: dict[str, Any] = {}
+    if multimodal:
+        corrections = parsed.checked
+        parsed = Synthesis(
+            overall_summary=parsed.overall_summary, actions=parsed.actions,
+            uncertainty_note=parsed.uncertainty_note or None,
+        )
+        findings = _after_check(findings, corrections)
+        checked = {"reconciled": findings, "corrections": [c.model_dump() for c in corrections]}
+        if corrections:
+            logger.info(
+                "checked against the photo: %s",
+                "; ".join(f"{c.point} {c.verdict}: {c.why}" for c in corrections),
+            )
 
     # Synthesis may only carry citations forward, never introduce new ones: the
     # specialists' ids are already filtered against retrieved evidence, so
@@ -969,6 +1265,7 @@ async def synthesise(state: AnalysisState, client: OpenRouterClient) -> dict:
 
     return {
         "synthesis": parsed,
+        **checked,
         "stage_timings_ms": {"synthesis": int((time.monotonic() - started) * 1000)},
         **outcome.telemetry("synthesis"),
     }

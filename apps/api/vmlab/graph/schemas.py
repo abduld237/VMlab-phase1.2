@@ -25,6 +25,7 @@ it does not judge.
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -280,6 +281,22 @@ class Synthesis(BaseModel):
         default=None,
         description="Set when image quality or missing context limits confidence",
     )
+
+
+class CheckedPoint(BaseModel):
+    point: int = Field(description="The finding's number")
+    verdict: Literal["wrong", "trivial", "fix"]
+    why: str = Field(description="A few words")
+    change: str = Field(description="For fix: the change that works here. Otherwise empty")
+
+
+class CheckedSynthesis(BaseModel):
+    """A multimodal review's synthesis: the findings are held against the photo first."""
+
+    checked: list[CheckedPoint]
+    overall_summary: str
+    actions: list[PrioritisedAction] = Field(min_length=1, max_length=3)
+    uncertainty_note: str | None = None
 
 
 class AnalysisResult(BaseModel):

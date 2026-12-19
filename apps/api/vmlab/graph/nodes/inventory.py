@@ -17,7 +17,13 @@ showed models seldom use amber or red unprompted, and gemini-3.8-flash rated all
 the AI missed; only then do the shares mean recognition accuracy (the pilot).
 
 It runs after the review is saved, beside the after-image, so it never delays
-the review and a failure costs the diagnostic and nothing else.
+the review and a failure costs the diagnostic and nothing else. Since 2026-12-19 it is
+off by default: the view was taken out of the app.
+
+The same green, amber and red now do a second job. `list_objects` gives the agents a
+short list of what is on the display before they review it, without frames, because
+framing 56 to 202 objects took 45 to 131 seconds. The agents make points about green
+objects only; amber and red ones go into the note on what the photo could not show.
 """
 
 from __future__ import annotations
@@ -179,6 +185,66 @@ def clean(
     for number, item in enumerate(kept, start=1):
         item["id"] = number
     return kept
+
+
+# ------------------------------------------- the short list for the agents ----
+
+LIST_PROMPT = """You are looking at a photograph of a shop display before anyone reviews it. List what is on the display, so that the reviewers do not miss or misname anything. Observe only: do not judge and do not recommend.
+
+Give at most {limit} lines, top to bottom and left to right. Put identical items that stand together on one line with their count. Give a line of its own to:
+- the main product or focal item, each group of products, each sign, poster or price ticket, each prop and each main fixture;
+- any SINGLE item that differs from the ones around it: turned, lying down, pushed back, leaning, hidden, in another colour or size, standing among different products, or with an empty space beside it. Look along every row, shelf and rail for these.
+
+For each line, in as few words as will do:
+- name: what it is, specifically (e.g. "white ribbed ceramic vase")
+- where: its exact place (e.g. "second shelf, third from the left")
+- count: how many
+- irregular: as a plain fact, how it or its place differs from its neighbours. Empty when nothing does.
+- status: green = you are sure what it is and what it is there for; amber = you can see it, but what it is or what it is there for is in doubt; red = you can see something but cannot make out what it is. A sign or ticket whose words cannot be read is amber.
+- doubt: for amber and red, what is unclear. Empty for green.
+Be honest: a wrong green is worse than an amber."""
+
+
+class ListedObject(BaseModel):
+    name: str
+    where: str
+    count: int
+    irregular: str
+    status: Literal["green", "amber", "red"]
+    doubt: str
+
+
+class ObjectList(BaseModel):
+    objects: list[ListedObject]
+
+
+async def list_objects(
+    client: OpenRouterClient, *, photo: bytes, mime_type: str = "image/jpeg"
+) -> tuple[list[dict[str, Any]], float]:
+    """What is on the display, in one quick vision call. Raises on failure."""
+    settings = get_settings()
+    encoded = base64.b64encode(photo).decode("ascii")
+    completion = await client.complete(
+        model=settings.object_list_model or settings.reasoning_model,
+        messages=[{
+            "role": "user",
+            "content": [
+                {"type": "text", "text": LIST_PROMPT.replace("{limit}", str(settings.object_list_max))},
+                {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{encoded}"}},
+            ],
+        }],
+        max_tokens=2500 + settings.reasoning_token_headroom,
+        json_object=True,
+        json_schema=strict_schema(ObjectList.model_json_schema()),
+        schema_name="objectlist",
+        hedge_after=settings.review_hedge_seconds,
+        reasoning={"effort": settings.reasoning_effort} if settings.reasoning_effort else None,
+    )
+    listed = ObjectList.model_validate(completion.as_json())
+    return [item.model_dump() for item in listed.objects[: settings.object_list_max]], completion.cost_usd
+
+
+# ------------------------------------------------------ the framed inventory ----
 
 
 def _prepare(photo: bytes) -> tuple[str, str, tuple[int, int]]:

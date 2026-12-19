@@ -1,0 +1,39 @@
+{
+ "practice": [
+  {
+   "id": "P1",
+   "photo": "8.png",
+   "standard": "VM-001",
+   "fault": "The right-hand black watering can on the lower-right platform lies on its side instead of standing upright like the one beside it.",
+   "change": "the black watering can at the far lower right, standing on the platform, now lies on its side on the same spot, its base facing the camera. The other watering can beside it stays upright."
+  },
+  {
+   "id": "P2",
+   "photo": "7.png",
+   "standard": "VM-002",
+   "fault": "On the right-hand wall shelves, the third shelf from the top has a wide empty gap where the two stacks of pale blue bowls stood.",
+   "change": "on the right-hand wall shelves, remove the two stacks of wide pale blue bowls from the shelf that holds round pale blue pots on its left and textured cream pots on its right, so a wide empty gap with the dark back wall showing is left in the middle of that shelf."
+  },
+  {
+   "id": "P3",
+   "photo": "7.png",
+   "standard": "VM-003",
+   "fault": "A red metal toolbox stands in the row of round grey-blue pots on the lowest shelf of the left-hand wall.",
+   "change": "a red metal toolbox stands on the lowest shelf of the left-hand wall, between the two large round grey-blue pots, as if a shopper had left it there."
+  },
+  {
+   "id": "P4",
+   "photo": "16.png",
+   "standard": "VM-004",
+   "fault": "The small round vase at the front centre of the table is bright turquoise among cream vases.",
+   "change": "the small round cream vase at the front centre of the table, the one with the crinkled texture and rust-coloured stems, is now bright turquoise blue. Its shape, texture and stems stay the same."
+  },
+  {
+   "id": "P5",
+   "photo": "8.png",
+   "standard": "VM-005",
+   "fault": "The terracotta pots on the top ledge are out of size order: a very small pot stands between two large ones.",
+   "change": "on the top ledge, the second terracotta pot from the left is replaced by a very small terracotta pot about a quarter of the size, standing alone in the same place with empty space around it."
+  }
+ ]
+}

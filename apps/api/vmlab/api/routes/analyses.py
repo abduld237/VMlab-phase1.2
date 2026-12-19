@@ -29,6 +29,7 @@ from vmlab.graph.pipeline import run_analysis
 from vmlab.graph.priorities import Priorities, default_priorities
 from vmlab.graph.schemas import AnalysisResult, Perspective
 from vmlab.models.openrouter import OpenRouterClient
+from vmlab.retrieval import multimodal
 from vmlab.retrieval.retriever import Retriever
 from vmlab.tenancy.session import service_session
 
@@ -328,6 +329,22 @@ async def _enforce_daily_limit(cursor) -> None:
         )
 
 
+async def _multimodal_knowledge() -> multimodal.KnowledgeBase | None:
+    """The picture-and-text knowledge base, or None to review with the earlier search.
+
+    None when KNOWLEDGE_MODE is "text", and when the index cannot be loaded: a review on
+    the earlier search is worth more than a failed one.
+    """
+    settings = get_settings()
+    if settings.knowledge_mode != "multimodal":
+        return None
+    try:
+        return await multimodal.shared_knowledge(settings.knowledge_load_timeout_seconds)
+    except Exception:  # noqa: BLE001
+        logger.exception("multimodal knowledge unavailable; this review uses the earlier search")
+        return None
+
+
 async def _execute_analysis(
     *,
     analysis_id: str,
@@ -362,11 +379,13 @@ async def _execute_analysis(
     try:
         store = storage_module.for_settings(settings)
         image_bytes = await store.get(storage_path)
+        knowledge = await _multimodal_knowledge()
 
         async with OpenRouterClient() as client:
             result, telemetry = await run_analysis(
                 client=client,
                 retriever=PerQueryRetriever(tenant_id),
+                knowledge=knowledge,
                 image_bytes=image_bytes,
                 mime_type=mime_type,
                 tenant_id=tenant_id,
@@ -616,7 +635,13 @@ async def _persist_result(
             where id = %s
             """,
             (
-                result.evidence.model_dump_json(),
+                # The object list and the planner's page checks travel with the record:
+                # a revision reads them back, and they show what a review was based on.
+                json.dumps({
+                    **result.evidence.model_dump(mode="json"),
+                    **({"objects": telemetry["objects"]} if telemetry.get("objects") else {}),
+                    **({"page_checks": telemetry["checks"]} if telemetry.get("checks") else {}),
+                }),
                 result.synthesis.overall_summary,
                 result.synthesis.uncertainty_note,
                 chunk_ids,
