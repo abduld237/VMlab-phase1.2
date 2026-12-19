@@ -115,7 +115,7 @@
    "standard": "VM-004",
    "rule": "VM-004.02",
    "fault": "In the middle of the navy blue garments on the long rail at the left, one garment is bright red.",
-   "change": "in the group of plain navy blue garments in the middle of the long rail at the left, one garment is now bright red. Its shape, length and position stay the same, and the garments on both sides of it stay navy blue."
+   "change": "in the group of plain navy blue garments on the long rail at the left, the garment in the middle of that group is now bright red, with navy blue garments directly on its left side and also directly on its right side, between it and the mustard trousers. Its shape, length and position stay the same."
   },
   {
    "id": "F11",
