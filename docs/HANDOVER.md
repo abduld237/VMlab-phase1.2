@@ -282,7 +282,7 @@ invalidate when a setting changes.
 Why it was built: agents read text passages only, so no agent had ever seen a picture
 from the client's illustrated standards; VM-001 to VM-005 were filed under one agent and
 made up 23 of the 510 passages used in December's 17 reviews before this build; search
-compared meaning only; and the planner chose the issues before anything had been looked up.
+compared meaning only; and the planner chose the issues without seeing any document.
 
 **The index** is `kb_cards` plus the private bucket `kb-pages`:
 
