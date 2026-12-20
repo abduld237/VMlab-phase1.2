@@ -6,6 +6,7 @@
     python scripts/build_multimodal_index.py finders    # a second look: more ways to find a page
     python scripts/build_multimodal_index.py embed      # OpenAI embeddings for all of it
     python scripts/build_multimodal_index.py publish    # write it to Supabase
+    python scripts/build_multimodal_index.py publish-notes  # only what `finders` made
     python scripts/build_multimodal_index.py status
 
 Everything is kept in data/multimodal/ (never in git: it is made from the client's
@@ -17,8 +18,8 @@ cards. Every other active passage is copied from kb_chunks and embedded again,
 because vectors from two models cannot be compared.
 
 `publish` needs db/migrations/0011_multimodal_knowledge.sql and 0012_card_vectors.sql
-applied first. It only writes to kb_cards, kb_card_vectors and the kb-pages bucket; kb_chunks and kb_documents are read,
-never changed.
+applied first. It only writes to kb_cards, kb_card_vectors and the kb-pages bucket;
+kb_chunks and kb_documents are read, never changed.
 """
 
 from __future__ import annotations
@@ -522,22 +523,47 @@ async def publish_pictures() -> None:
     print(f"{len(paths)} page pictures in the private bucket {s.knowledge_bucket}")
 
 
+def _as_vector(row: np.ndarray) -> str:
+    return "[" + ",".join(f"{value:.7g}" for value in row) + "]"
+
+
+def _copy_notes(cursor, cards: list[dict]) -> int:
+    """The finder notes of `cards`, whose rows are in the database already."""
+    with np.load(VECTORS) as saved:
+        notes, notes_rows = saved["notes"], saved["notes_rows"].tolist()
+    finders = finder_texts(cards)
+    if notes_rows != [row for row, *_ in finders]:
+        raise SystemExit("the vectors were made from other finder notes: run `embed` first")
+    with cursor.copy("copy public.kb_card_vectors (card_id, kind, n, content, embedding) from stdin") as copy:
+        for (row, kind, n, content, _), values in zip(finders, notes, strict=True):
+            copy.write_row((cards[row]["id"], kind, n, content, _as_vector(values)))
+    return len(finders)
+
+
+def publish_notes(database_url: str) -> None:
+    """Only the finder notes. Cards and pictures stay as they are; all or nothing."""
+    import psycopg
+
+    cards = load_cards()
+    with psycopg.connect(database_url, connect_timeout=15, prepare_threshold=None) as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("select id::text, content from public.kb_cards where tenant_id is null")
+            there = dict(cursor.fetchall())
+            if there != {card["id"]: card["content"] for card in cards}:
+                raise SystemExit("the database holds other cards than the ones these notes are about: run `publish`")
+            cursor.execute("delete from public.kb_card_vectors")
+            print(f"kb_card_vectors: {_copy_notes(cursor, cards)} rows; {len(there)} cards left as they were")
+
+
 def publish_cards(database_url: str) -> None:
     import psycopg
 
     cards = load_cards()
     with np.load(VECTORS) as saved:
         ids, text, picture = saved["ids"].tolist(), saved["text"], saved["picture"]
-        notes, notes_rows = saved["notes"], saved["notes_rows"].tolist()
         picture_of = {int(row): n for n, row in enumerate(saved["picture_rows"])}
     if ids != [card["id"] for card in cards]:
         raise SystemExit("the vectors were made from other cards: run `embed` first")
-    finders = finder_texts(cards)
-    if notes_rows != [row for row, *_ in finders]:
-        raise SystemExit("the vectors were made from other finder notes: run `embed` first")
-
-    def vector(row: np.ndarray) -> str:
-        return "[" + ",".join(f"{value:.7g}" for value in row) + "]"
 
     with psycopg.connect(database_url, connect_timeout=15, prepare_threshold=None) as connection:
         with connection.cursor() as cursor:
@@ -553,14 +579,10 @@ def publish_cards(database_url: str) -> None:
                         card["id"], card["document_id"], card["title"], card["heading"], card["kind"],
                         card["page"], card["agents"], card["sector"], card["authority"],
                         card["rule_ids"], card["cite_as"], card["content"], card["picture"],
-                        card["situations"], card["image_path"], vector(text[row]),
-                        vector(picture[picture_of[row]]) if row in picture_of else None,
+                        card["situations"], card["image_path"], _as_vector(text[row]),
+                        _as_vector(picture[picture_of[row]]) if row in picture_of else None,
                     ))
-            with cursor.copy(
-                "copy public.kb_card_vectors (card_id, kind, n, content, embedding) from stdin"
-            ) as copy:
-                for (row, kind, n, content, _), values in zip(finders, notes, strict=True):
-                    copy.write_row((cards[row]["id"], kind, n, content, vector(values)))
+            _copy_notes(cursor, cards)
             cursor.execute("select count(*), count(picture_embedding), count(image_path) from public.kb_cards")
             print("kb_cards: %d cards, %d with a picture description, %d with a picture" % cursor.fetchone())
 
@@ -592,4 +614,6 @@ if __name__ == "__main__":
         asyncio.run(embed_all())
     elif step == "publish":
         asyncio.run(publish())
+    elif step == "publish-notes":
+        publish_notes(get_settings().database_url)
     status()

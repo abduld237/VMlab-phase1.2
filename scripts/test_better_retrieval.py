@@ -7,6 +7,7 @@
     python scripts/test_better_retrieval.py faults             # test 7
     python scripts/test_better_retrieval.py review [photos]    # test 8
     python scripts/test_better_retrieval.py pairs              # test 8, the judge
+    python scripts/test_better_retrieval.py findings           # an extra, not in the protocol
     python scripts/test_better_retrieval.py whole              # test 9
     python scripts/test_better_retrieval.py report
 
@@ -294,6 +295,31 @@ async def pairs() -> None:
         print(f"  {name:10} {r['result']:8} {r['votes']} {r['difference']} {' || '.join(r['why'])}")
 
 
+async def findings() -> None:
+    """Not in the protocol: every finding of test 8 held against its photo and its source.
+
+    The same check as in test 1. Live's marks are those of round one; only Improved's are new.
+    """
+    photos = [p for p in PHOTOS if (BETTER / "reviews" / f"{Path(p).stem}__improved.json").exists()]
+    sides = {"live": (RUNS / "final", "multimodal"), "improved": (BETTER / "reviews", "improved")}
+    out = {}
+    async with MeteredClient("round 2: check of the findings") as client:
+        for side, (folder, version) in sides.items():
+            marks = [m for own in await asyncio.gather(*(
+                rag.check_findings(client, folder, p, version, rag.JUDGE_MODEL) for p in photos)) for m in own]
+            standard = [m for m in marks if any(c.startswith("VM-00") for c in m["cites"])]
+            out[side] = {
+                "all": len(marks), "grounded": sum(map(rag.grounded, marks)),
+                "false": sum(m["visible"] == "no" for m in marks), "partly": sum(m["visible"] == "partly" for m in marks),
+                "not_useful": sum(m["useful"] == "no" for m in marks),
+                "sources_given": sum(m["source"] != "none" for m in marks),
+                "source_wrong": sum(m["source"] == "no" for m in marks),
+                "standard": len(standard), "standard_fits": sum(m["source"] == "yes" for m in standard), "marks": marks,
+            }
+            print(side, {k: v for k, v in out[side].items() if k != "marks"})
+    (BETTER / "reviews" / "findings.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+
+
 async def whole() -> None:
     """Test 9: three reviews from the start, three at once as in round one."""
     folder = BETTER / "whole"
@@ -320,11 +346,13 @@ async def report() -> None:
     """All of round two in one file."""
     live = [json.loads((RUNS / "final" / f"{Path(n).stem}__multimodal.json").read_text()) for n in rag.FINAL]
     new = [json.loads((BETTER / "whole" / f"{Path(n).stem}__improved.json").read_text()) for n in WHOLE]
+    extra = BETTER / "reviews" / "findings.json"
     out = {
         "tune": json.loads((BETTER / "tune" / "results.json").read_text()),
         "find": json.loads((BETTER / "find" / "results.json").read_text()),
         "faults": json.loads((BETTER / "faults" / "results.json").read_text()),
         "pairs": json.loads((BETTER / "reviews" / "pairs.json").read_text()),
+        "findings": json.loads(extra.read_text()) if extra.exists() else None,
         "live": {"seconds": float(np.mean([r["seconds"] for r in live])), "cost": float(np.mean([r["cost_usd"] for r in live]))},
         "whole": {"seconds": [r["seconds"] for r in new], "cost": [r["cost_usd"] for r in new],
                   "timings_ms": [r["timings_ms"] for r in new], "errors": [r["errors"] for r in new]},
@@ -335,7 +363,7 @@ async def report() -> None:
 
 
 STEPS = {"tune": tune, "write": write, "find": find, "second": second, "faults": faults, "review": review,
-         "pairs": pairs, "whole": whole, "report": report}
+         "pairs": pairs, "findings": findings, "whole": whole, "report": report}
 
 
 if __name__ == "__main__":

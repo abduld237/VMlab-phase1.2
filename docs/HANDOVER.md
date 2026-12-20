@@ -344,8 +344,10 @@ answer wins (`hedge_after`); both are counted in the cost.
 ```bash
 .venv/bin/python scripts/build_multimodal_index.py pages      # describe pages (model calls)
 .venv/bin/python scripts/build_multimodal_index.py passages   # copy the other passages
+.venv/bin/python scripts/build_multimodal_index.py finders    # second look at each page (model calls)
 .venv/bin/python scripts/build_multimodal_index.py embed
-.venv/bin/python scripts/build_multimodal_index.py publish    # to Supabase
+.venv/bin/python scripts/build_multimodal_index.py publish    # to Supabase (needs 0011 and 0012)
+.venv/bin/python scripts/build_multimodal_index.py publish-notes   # only what `finders` made
 ```
 
 Then restart the API, which reads the table once. Which pages of which file are used is
@@ -374,6 +376,57 @@ faults); glare is judged instead of held back on. Do not tune on these 15 photos
 quote a result on them: the next test needs new ones.
 
 **The way back:** set `KNOWLEDGE_MODE=text` on the API service in Railway and deploy.
+
+### The improved search (migration 0012, 2026-12-20): built and tested, not live
+
+The search of 19 December missed 12 of its 60 test questions. Three things were added, all
+on OpenAI; everything else in `KnowledgeBase.find` works as described above.
+
+1. **Finder notes.** `gpt-6.1-terra` looked at each of the 398 pages a second time, with the
+   descriptions of the pages most like it at hand, and wrote what sets this page apart, what
+   is where in its picture, and eight questions it answers. The notes have one vector in
+   `kb_card_vectors` and each question has its own; a page scores by its best match, and BM25
+   reads all of it.
+2. **The list of contents** (`read_contents`). `gpt-6.2-sol` reads the numbered titles of
+   the 301 pages of VM-001 to VM-005 and picks up to three for every odd thing and every
+   question. The first pick of each is always a candidate. It is there because the look at
+   the photo names an incident ("a cordless drill in front of the candles") and the standards
+   are written as principles ("reunite comparable functions"): neither search joins the two.
+   `KNOWLEDGE_CONTENTS_SEARCH=false` leaves it out.
+3. **24 pages instead of 20** go to the reranker, each with the start of its notes.
+
+Without the table, with an empty table or with `KNOWLEDGE_FINDER_NOTES=false`, the search is
+exactly that of 19 December, so the code can be deployed before the migration. `GET
+/health/db` shows `finder_notes`. If reading the contents fails, the other two searches carry
+on and the review notes it. `kb_card_vectors` is closed to signed-in users like `kb_cards`,
+and the API refuses to start if it is there without protection.
+
+**What was tried and left out**, so nobody tries it twice: a vector for each stored
+situation, 3,072 numbers per vector, reserved places for each search, other merging weights,
+the section heading in front of each text passage, rewriting an observation as a rule, and a
+second search when little fits. Figures: `docs/multimodal-rag-protocol.md`, "Changes in round
+two"; scripts and vectors: `data/multimodal/runs/better/tuning/` (not in git).
+
+**Results** (`scripts/test_better_retrieval.py`; targets and prompts were committed first, the
+60 questions were written after the code was frozen):
+
+| | Target | Search of 19 December | Improved |
+|---|---|---|---|
+| Right page in the top five, 60 new questions | at least 51, and 4 more than before | 48 | 53 |
+| The same, counting any page that answers the question | none | 53 | 58 |
+| Planted faults whose rule reaches the reviewers | no fewer | 6 of 12 | 9 of 12 |
+| Ten whole reviews, judged blind in both orders | not more lost than won | 4 won | 5 won, 1 undecided |
+| Findings in those ten that name one of VM-001 to VM-005 | none | 18 of 70 | 41 of 74 |
+| … where that standard fits the finding | none | 16 of 18 | 41 of 41 |
+| Findings in those ten that are relevant and accurate | none | 49 of 70 (70%) | 56 of 74 (76%) |
+| Findings in those ten that are not in the photo | none | 2 | 0 |
+| A review from the start, same three photos | under 60 s, at most $0.02 more | 45 s, $0.150 | 56 s, $0.158 |
+
+All targets were met (the rows without one are for information, and the four about findings were
+added after the tests). The advice is level: better retrieval raises how often a finding can
+point to a standard, not how good the advice is. All seven questions still missed can only be
+answered from a picture; for five of them another page with nearly the same drawing answered as
+well. In VM-004 exactly the right page comes up no more often than before (10 of 13).
 
 ### The priority mix
 

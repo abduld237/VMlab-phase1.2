@@ -342,3 +342,7 @@ any of tests 6 to 9 was run. The pass marks and the prompts are as first written
    count, and the five pages of the searches that missed it. A question found on the strict
    count is answered already, so the rest could not change the result.
 5. **Test 9** runs its three photos at the same time, as test 1 did.
+
+Added after tests 6 to 9 were run and read: the findings of test 8 were also held against their
+photo and source, with the prompt and the judge of test 1 (`findings`). No mark was set for this
+beforehand, so it is reported as an extra and decides nothing.
