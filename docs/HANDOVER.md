@@ -130,7 +130,7 @@ just change. Check with `ss -ltnp | grep 8000` before assuming a restart took.
 **Tests:**
 
 ```bash
-cd apps/api && ../../.venv/bin/python -m pytest tests/ -q   # 313 tests; the isolation ones need a local Postgres
+cd apps/api && ../../.venv/bin/python -m pytest tests/ -q   # 324 tests; the isolation ones need a local Postgres
 bash db/test/run.sh                                          # SQL isolation, needs Docker
 ```
 
@@ -279,6 +279,20 @@ invalidate when a setting changes.
 
 ### The multimodal knowledge base (migration 0011, 2026-12-19)
 
+**Two things went live together here. Keep them apart in anything written for the client:**
+
+| | Asked for by the client | Rakibul's own additions |
+|---|---|---|
+| What | Multimodal RAG with OpenAI embeddings (on a call, 19 December): pages and pictures in the index, found by meaning, shown to the planner and the specialists | Search: BM25 and merging, reranking, ten questions from the photo, finder notes, list of contents, 24 candidates. Reviews: first look for faults, planner sees the photo, closing check, advice that says what to change, object list. Running it: traffic light out, knowledge tables closed, fallbacks, second request when slow, storing charge counted |
+| Right page in the top five | 13 to 36 of 60 | 36 to 48 of 60, then 53 of 60 new questions |
+| Whole reviews | with documents against without: 4 won, 6 lost, 5 undecided | old version against no documents: 49% to 82% relevant and accurate, 6 to 9 of 12 planted faults |
+| Client document | `VMlab_Multimodal_RAG_Feasibility.docx` | `VMlab_Additional_Improvements.docx` |
+
+The client's proposal of 9 December does name two of the additions: chapter 03 says "Test hybrid
+search, reranking", and chapter 01 wants every agent to look at the original photo. Never write that
+those were only our idea. Multimodal RAG on its own, without BM25 and reranking, was measured in the
+question test only, never in whole reviews.
+
 Why it was built: agents read text passages only, so no agent had ever seen a picture
 from the client's illustrated standards; VM-001 to VM-005 were filed under one agent and
 made up 23 of the 510 passages used in December's 17 reviews before this build; search
@@ -366,7 +380,11 @@ tuning never saw; the judge was gpt-6.3-astra, blind and in both orders):
 | Findings relevant and accurate | 85 of 175 (49%) | 94 of 114 (82%) | 80 of 109 (73%) |
 | Findings not in the photo | 0 | 1 | 3 |
 | Planted faults caught | 6 of 12 | 9 of 12 | 10 of 12 |
-| Review: time, cost | 40 s, $0.103 | 31 s, $0.061 | 47 s, $0.149 |
+| Review: time, cost | 40 s, $0.103 | 43 s, $0.100 | 47 s, $0.149 |
+
+The reviews without documents reused the first steps of the new version (reading the photo, object
+list, quick looks) and took 31 s and $0.061 as run. The 43 s and $0.100 include those steps. Until 20
+December the documents gave the lower figures by mistake.
 
 So the gain comes from the new way of reviewing, not yet from the documents. What the
 documents add is a source for 70 of 109 findings, right in 64. Known weak spots: with
@@ -377,7 +395,7 @@ quote a result on them: the next test needs new ones.
 
 **The way back:** set `KNOWLEDGE_MODE=text` on the API service in Railway and deploy.
 
-### The improved search (migration 0012, 2026-12-20): built and tested, not live
+### The improved search (migration 0012): live since 20 December 2026
 
 The search of 19 December missed 12 of its 60 test questions. Three things were added, all
 on OpenAI; everything else in `KnowledgeBase.find` works as described above.
@@ -439,8 +457,11 @@ Two things to know before quoting these figures:
   its pages (17 rules and pages 75 and 76) show exactly the same drawing, pixel for pixel. No
   search can tell those apart by their picture. Only new drawings from the client can.
 
-For the client all of this is in `VMlab_Retrieval_Improvements.docx` (in `vmlab-roadmap/new/`,
-outside this repository).
+**The way back:** `KNOWLEDGE_FINDER_NOTES=false` on the API service in Railway brings back the search
+of 19 December. The table can stay.
+
+For the client all of this is in `VMlab_Additional_Improvements.docx` (in `vmlab-roadmap/new/`,
+outside this repository), together with the other additions.
 
 ### The priority mix
 

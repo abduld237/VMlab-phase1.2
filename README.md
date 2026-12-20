@@ -107,7 +107,7 @@ That 403 is the isolation model working, not a bug. See `docs/HANDOVER.md` §11.
 ## Tests
 
 ```bash
-cd apps/api && ../../.venv/bin/python -m pytest -q    # 313 tests
+cd apps/api && ../../.venv/bin/python -m pytest -q    # 324 tests
 cd apps/web && npm run typecheck && npx next build
 bash db/test/run.sh                                   # SQL-level isolation assertions
 ```
