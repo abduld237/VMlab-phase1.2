@@ -228,3 +228,82 @@ or any final test was run. The pass marks and the judge prompts are as first wri
    There are 11 correct, 11 partial, 11 incorrect, 9 alternative and 11 uncertain pictures.
 9. **No test photo appears in the documents.** Compared by computer with 4,727 pictures from 63
    of the client's documents; the closest match was 0.75, where a copy would be about 0.99.
+
+# Round two: better retrieval
+
+Written and committed on 20 December 2026, before anything of round two was built or
+run. Everything above stays as it was, and so do its results.
+
+## The question
+
+Can the search find the right page more often, without making the reviews worse, slower
+or dearer? This round says nothing about whether the documents improve the advice: test 1
+above answered that.
+
+"Live" is the search as it runs on the site since 19 December 2026 (commit `147d4c5`).
+"Improved" is the same with the round-two changes that helped on the tuning questions.
+
+## Tuning
+
+The 75 questions of test 3 (60 final, 15 practice) are for tuning only from now on: I have
+read which ones the live search missed. The five tuning photos stay the tuning photos.
+
+## Test 6: the right page found, again
+
+Sixty new questions, written with the same prompt and rules as test 3, from pages no
+earlier question was drawn from, with seed 20261220. They are written after the code is
+frozen with a commit, and both searches answer them once.
+
+Strict count: as in test 3, the right page (or one with the same rule number) is in the
+top five. Second count: several pages of the standards are nearly the same, so a judge
+looks at every page either search put in its top five, without knowing which search it came
+from, and says whether it answers the question. A question is then answered when any of a
+search's five pages does.
+
+Pass marks, on the strict count: Improved answers at least 51 of 60, and at least 4 more
+than Live.
+
+## Test 7: the fitting rule in a real review
+
+For the twelve planted faults of test 2, `docs/fitting-rules.json` lists the pages that deal
+with that fault. I wrote it from the pages' headings, before either search was looked at for
+this purpose. Live's pages are those its review in test 2 really used. Improved searches with
+the same look at the photo (the same questions and the same list of what stands out). Counted:
+in how many of the twelve at least one fitting page reaches the reviewers.
+
+Pass mark: no fewer than Live.
+
+## Test 8: whole reviews
+
+Ten of the fifteen photos of test 1: 1, 4, 6, 9, 12, 14, 17, 18, Ar22 and Ar23. Improved
+reviews each one once with the same evidence, object list and look-up as the Live review of
+test 1, so that only the search differs. The judge compares the two blind in both orders, as in
+test 1. These photos are not new to me, so this test can only show that nothing got worse.
+
+Pass mark: not more lost than won.
+
+## Test 9: speed and cost
+
+Three of the photos are also reviewed from the start, with nothing reused. Pass marks: under
+60 seconds on average, and at most $0.02 a review more than the Live average in test 1
+($0.149).
+
+## Rules of this round
+
+- The improved search is offered for the live site only if tests 6 to 9 all pass, and goes
+  live only when Rakibul says so. Whatever the result, it is reported.
+- Nothing new starts once total spending reaches $34.90. If money runs short, test 8 uses
+  fewer photos, taken from the end of its list.
+- The judge is `gpt-6.3-astra`, as before.
+
+```text id=answers
+You are given a question a shop manager asked while looking at a display, the answer it was written for, and numbered pages from a library of merchandising standards, most with their picture.
+
+For each page say whether that page by itself gives the shop manager a correct answer to the question. "yes" only if the page's text or picture deals with the same situation and leads to the same advice or fact as the given answer. "no" if it is only on a related subject, or if the answer needs something the page does not say or show.
+
+Answer for every page, in order.
+```
+
+## Changes in round two
+
+None yet.

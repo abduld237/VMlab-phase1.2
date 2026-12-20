@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "apps" / "api"))
 from vmlab.models.openrouter import Completion, OpenRouterClient  # noqa: E402
 
 LEDGER = ROOT / "data" / "multimodal" / "ledger.jsonl"
-LIMIT_USD = 29.0
+LIMIT_USD = 34.9  # $29 for the first round, then $8 more from where that ended
 
 
 # Models with OpenAI's half-price "flex" tier: slower, for work nobody waits on.
@@ -73,7 +73,7 @@ def record(purpose: str, model: str, cost: float, **details) -> None:
 def guard() -> None:
     total = spent()
     if total >= LIMIT_USD:
-        raise SpendingLimitReached(f"spent ${total:.2f} of the ${LIMIT_USD:.0f} limit")
+        raise SpendingLimitReached(f"spent ${total:.2f} of the ${LIMIT_USD:.2f} limit")
 
 
 class MeteredClient(OpenRouterClient):
@@ -188,4 +188,4 @@ class MeteredClient(OpenRouterClient):
 if __name__ == "__main__":
     for purpose, cost in by_purpose().items():
         print(f"{purpose:28} ${cost:8.4f}")
-    print(f"{'total':28} ${spent():8.4f} of ${LIMIT_USD:.0f}")
+    print(f"{'total':28} ${spent():8.4f} of ${LIMIT_USD:.2f}")
