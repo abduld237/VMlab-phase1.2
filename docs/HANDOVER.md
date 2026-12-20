@@ -390,8 +390,9 @@ on OpenAI; everything else in `KnowledgeBase.find` works as described above.
 2. **The list of contents** (`read_contents`). `gpt-6.2-sol` reads the numbered titles of
    the 301 pages of VM-001 to VM-005 and picks up to three for every odd thing and every
    question. The first pick of each is always a candidate. It is there because the look at
-   the photo names an incident ("a cordless drill in front of the candles") and the standards
-   are written as principles ("reunite comparable functions"): neither search joins the two.
+   the photo names an incident ("two wire shelves are empty") and the standards are written as
+   principles ("a visible gap is an observation, not proof of an out-of-stock SKU"): neither
+   search joins the two.
    `KNOWLEDGE_CONTENTS_SEARCH=false` leaves it out.
 3. **24 pages instead of 20** go to the reranker, each with the start of its notes.
 
@@ -425,8 +426,21 @@ two"; scripts and vectors: `data/multimodal/runs/better/tuning/` (not in git).
 All targets were met (the rows without one are for information, and the four about findings were
 added after the tests). The advice is level: better retrieval raises how often a finding can
 point to a standard, not how good the advice is. All seven questions still missed can only be
-answered from a picture; for five of them another page with nearly the same drawing answered as
-well. In VM-004 exactly the right page comes up no more often than before (10 of 13).
+answered from a picture; for five of them another page answered as well. In VM-004 exactly the
+right page comes up no more often than before (10 of 13).
+
+Two things to know before quoting these figures:
+
+- **The planted faults are closer than 9 against 6.** For two of the nine (F07, the spray
+  bottle, and F08, the drill) the rule was passed on because of another object in the photo, a
+  glass dome and a watering can. Counting only rules meant for the fault itself it is 7 against
+  6, which says nothing either way.
+- **VM-004 repeats its drawings.** Its 81 pictures in the index are 35 different ones, and 19 of
+  its pages (17 rules and pages 75 and 76) show exactly the same drawing, pixel for pixel. No
+  search can tell those apart by their picture. Only new drawings from the client can.
+
+For the client all of this is in `VMlab_Retrieval_Improvements.docx` (in `vmlab-roadmap/new/`,
+outside this repository).
 
 ### The priority mix
 

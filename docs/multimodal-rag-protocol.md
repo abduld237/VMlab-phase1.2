@@ -333,8 +333,9 @@ any of tests 6 to 9 was run. The pass marks and the prompts are as first written
    - the section heading in front of each text passage: 26 of 60 in the top five, not 28;
    - rewriting each observation as a rule and searching for that: worse than the contents list;
    - a second search when fewer than three pages fit: never needed, every live review had six or more.
-   One place per family of near-twins was not built: with the contents list the candidates
-   held 13 pairs of near-twins in 24 pages, against 18 in Live's 20.
+   One place per family of near-twins was not built: with the contents list the candidates of
+   the nine practice looks held 13 pairs of near-twins in all, at 24 pages a look, against 18
+   in Live's, at 20 pages a look.
 3. **Tuning material.** Besides the 75 questions: the nine saved looks at the five practice
    faults of round one, the 48 observations above, and 60 questions on text passages.
    Practice photo P3 was also reviewed once through a local copy of the whole app.
@@ -346,3 +347,8 @@ any of tests 6 to 9 was run. The pass marks and the prompts are as first written
 Added after tests 6 to 9 were run and read: the findings of test 8 were also held against their
 photo and source, with the prompt and the judge of test 1 (`findings`). No mark was set for this
 beforehand, so it is reported as an extra and decides nothing.
+
+A stricter reading of test 7, also afterwards: in two of Improved's nine faults (F07 and F08) the
+fitting rule was passed on because of another object in the photo, as the note beside it says.
+Without those two it is 7 against Live's 6. The pass mark (no fewer than Live) is met either way,
+but the test does not show that Improved is better at this.
