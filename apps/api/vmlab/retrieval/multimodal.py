@@ -3,9 +3,10 @@
     the photo
       -> quick looks by the model: what is out of place, half by half, and ten questions
          to look up
-      -> each searched twice: by meaning (embeddings) and by exact words (BM25)
+      -> each searched twice, by meaning (embeddings) and by exact words (BM25), while a
+         model reads the standards' list of contents and picks the rules for each
       -> the lists merged by rank
-      -> 26 candidates: 20 pages, with the best page for every question and one from
+      -> up to 30 candidates: 24 pages, with the best page for every question and one from
          each of the five standards, and 6 passages
       -> reranked by a vision model that holds the display photo against the candidates'
          own pictures: what fits, where in the photo, and how much it matters
@@ -16,10 +17,11 @@ What this replaces: one query per review, matched by meaning only, against text
 passages. The client's illustrated standards supplied 22 of the 480 passages used
 in the 16 reviews before this was built, and no picture had ever reached an agent.
 
-The index is loaded into memory once (about 26 MB of vectors), so a search makes no
+The index is loaded into memory once (about 41 MB of vectors), so a search makes no
 trip to the database. Everything here degrades rather than fails: no embeddings
-leaves the keyword search, no reranker leaves the merged order, a missing picture
-leaves the page's text. If the whole search fails, the pipeline uses the old one.
+leaves the keyword search, no answer from the list of contents leaves those two, no
+reranker leaves the merged order, a missing picture leaves the page's text. If the
+whole search fails, the pipeline uses the old one.
 """
 
 from __future__ import annotations
@@ -44,7 +46,12 @@ from pydantic import BaseModel, Field, ValidationError
 
 from vmlab.config import get_settings
 from vmlab.graph.schemas import Perspective
-from vmlab.models.openrouter import OpenRouterClient, OpenRouterError, strict_schema
+from vmlab.models.openrouter import (
+    OpenRouterClient,
+    OpenRouterError,
+    cache_breakpoint,
+    strict_schema,
+)
 from vmlab.retrieval.bm25 import BM25, tokenise
 from vmlab.retrieval.retriever import FAULT, RetrievedChunk
 
@@ -63,6 +70,11 @@ RRF_DEPTH = 60
 AUTHORITY_WEIGHT = {"canonical": 1.0, "guidance": 0.85, "illustrative": 0.7, "historical": 0.4}
 
 PAGE_CANDIDATES = 20
+# With finder notes loaded (see Card). The right page was among the first 24 for 74 of 75
+# tuning questions, against 68 among the first 12 without them.
+PAGE_CANDIDATES_WITH_NOTES = 24
+# Pages picked from the list of contents for each thing noticed and each question.
+CONTENTS_PICKS = 3
 OWN_PLACE = 10  # how many of the questions get their own best page among the candidates
 PASSAGE_CANDIDATES_PER_AGENT = 2
 MAX_PAGES_PER_DOCUMENT = 6
@@ -72,8 +84,10 @@ MAX_PAGES_PER_GUIDE = 3  # general guides match every photo a little
 # page's picture when the agents read it.
 RERANK_PX = 1024
 SWEEP_PX = 1024
-RERANK_GROUPS = 3
+RERANK_GROUPS = 3  # at least; more when there are more than 21 pages to compare
+PAGES_PER_GROUP = 8  # in one reranking call: fewer pages means a closer look at each
 CANDIDATE_CHARS = 380
+NOTES_CHARS = 220  # what sets the page apart; the facts in its picture come after that
 THUMB_PX = 512
 PAGE_PX = 900
 
@@ -96,6 +110,11 @@ class Card:
     situations: list[str] = field(default_factory=list)
     image_path: str | None = None
     tenant_id: str | None = None
+    # Finder notes (kb_card_vectors): what sets a page apart from its near-twins with the
+    # facts in its picture, and the questions it answers. Many pages of the standards share
+    # almost the same drawing and heading, and these are what tell them apart.
+    notes: str = ""
+    asks: list[str] = field(default_factory=list)
 
 
 def _words(card: Card, *, pictures: bool) -> list[str]:
@@ -104,7 +123,7 @@ def _words(card: Card, *, pictures: bool) -> list[str]:
     if card.sector != "any":
         parts.append(card.sector)
     if pictures:
-        parts += [card.picture, " ".join(card.situations)]
+        parts += [card.picture, " ".join(card.situations), card.notes, " ".join(card.asks)]
     return tokenise("\n".join(parts))
 
 
@@ -132,18 +151,30 @@ class KnowledgeIndex:
     """Every card, its vectors and its words, in memory."""
 
     def __init__(
-        self, cards: list[Card], text: np.ndarray, picture: np.ndarray, picture_rows: np.ndarray
+        self, cards: list[Card], text: np.ndarray, picture: np.ndarray, picture_rows: np.ndarray,
+        notes: np.ndarray | None = None, notes_rows: np.ndarray | None = None,
     ):
-        if len(cards) != len(text) or len(picture) != len(picture_rows):
+        """`notes` holds any number of further vectors per card: its finder notes."""
+        if notes is None or notes_rows is None:
+            notes, notes_rows = np.zeros((0, text.shape[1]), dtype=np.float32), np.zeros(0, dtype=np.int64)
+        if len(cards) != len(text) or len(picture) != len(picture_rows) or len(notes) != len(notes_rows):
             raise ValueError("cards and vectors do not line up")
         self.cards = cards
         self.row = {card.id: row for row, card in enumerate(cards)}
         self._text = _unit(text)
         self._picture = _unit(picture)
         self._picture_rows = np.asarray(picture_rows, dtype=np.int64)
+        self._notes = _unit(notes)
+        self._notes_rows = np.asarray(notes_rows, dtype=np.int64)
+        self.has_notes = len(notes) > 0
         self._keywords = BM25([_words(card, pictures=True) for card in cards])
         self._keywords_text_only: BM25 | None = None
         self.is_page = np.array([card.kind == "page" for card in cards], dtype=bool)
+        # What `read_contents` chooses from: the client's own standards, shared by everyone.
+        self.contents = [
+            row for row, card in enumerate(cards)
+            if card.kind == "page" and card.document_id in STANDARDS and card.tenant_id is None
+        ]
         self.weight = np.array([AUTHORITY_WEIGHT.get(card.authority, 0.5) for card in cards])
         self._for_agent = {
             p.value: np.array([p.value in card.agents for card in cards], dtype=bool)
@@ -158,13 +189,16 @@ class KnowledgeIndex:
         return np.array([c.tenant_id is None or c.tenant_id == tenant_id for c in self.cards], dtype=bool)
 
     def by_meaning(self, vector: np.ndarray, *, pictures: bool = True) -> np.ndarray:
-        """Cosine similarity; a page scores the better of its text and its picture."""
+        """Cosine similarity; a page scores by the best match among its text, its picture,
+        its notes and the questions it answers."""
         vector = np.asarray(vector, dtype=np.float32)
         vector = vector / max(float(np.linalg.norm(vector)), 1e-9)
         scores = self._text @ vector
         if pictures and len(self._picture_rows):
             found = self._picture @ vector
             scores[self._picture_rows] = np.maximum(scores[self._picture_rows], found)
+        if pictures and self.has_notes:
+            np.maximum.at(scores, self._notes_rows, self._notes @ vector)
         return scores
 
     def by_words(self, query: str, *, pictures: bool = True) -> np.ndarray:
@@ -184,9 +218,15 @@ class KnowledgeIndex:
         words: bool = True,
         pictures: bool = True,
         weights: list[float] | None = None,
+        picks: list[list[int]] | None = None,
     ) -> list[int]:
-        """Rows matching any of the queries, best first, limited to the mask `within`."""
-        rankings: list[tuple[np.ndarray, float]] = []
+        """Rows matching any of the queries, best first, limited to the mask `within`.
+
+        `picks` are further ranked lists to merge in: what was chosen from the contents.
+        """
+        rankings: list[tuple[np.ndarray, float]] = [
+            (np.array([row for row in own if within[row]], dtype=np.int64), 1.0) for own in picks or []
+        ]
         for number, query in enumerate(queries):
             weight = weights[number] if weights else 1.0
             if meaning and vectors is not None:
@@ -354,6 +394,65 @@ def build_queries(wanted: LookUp, *, objective: str | None = None) -> tuple[list
     return list(kept), list(kept.values())
 
 
+# ------------------------------------------------- reading the list of contents ----
+
+
+class _LinePages(BaseModel):
+    line: int
+    pages: list[int]
+
+
+class _ContentsAnswer(BaseModel):
+    lines: list[_LinePages]
+
+
+# The standards are written as rules and a photo shows incidents. "A red toolbox stands
+# between two grey pots" shares no word and little meaning with "Group products by
+# category", so neither search finds it. A model that sees all the titles at once does: for
+# 48 such lines the right page was among three picks 25 times, and among the first three
+# of the two searches 9 times.
+CONTENTS_SYSTEM = """\
+You find pages in a library of visual merchandising standards by reading its list of contents. Every page is one rule or one kind of display.
+
+You get lines about one shop display, each something a person noticed in a photograph or a question about it. For each line give the numbers of the pages whose rule that thing breaks or is about, the closest first, at most {most}. Judge by the principle, not by the product: a page on facing boxes fits a jar turned sideways. Prefer the page for the same sector when there is one, and give pages with different principles when a line can be read in two ways. Give no page for a line that breaks nothing."""
+
+
+def contents_list(index: KnowledgeIndex) -> str:
+    """Every page of the standards as one numbered line: what it teaches, and for whom."""
+    return "\n".join(
+        f"{number}. {card.heading}" + ("" if card.sector == "any" else f" ({card.sector})")
+        for number, card in enumerate((index.cards[row] for row in index.contents), 1)
+    )
+
+
+async def read_contents(
+    client: OpenRouterClient, index: KnowledgeIndex, lines: list[str], *, model: str
+) -> tuple[list[list[int]], float]:
+    """For each line, the rows of the standards' pages that deal with it, closest first."""
+    answer = await client.complete(
+        model=model,
+        messages=[
+            {"role": "system", "content": CONTENTS_SYSTEM.format(most=CONTENTS_PICKS)},
+            {"role": "user", "content": [
+                # The same for every photo, so it is stored and the next review reads it back.
+                {"type": "text", "text": f"THE CONTENTS\n{contents_list(index)}", **cache_breakpoint()},
+                {"type": "text", "text": "THE DISPLAY\n" + "\n".join(
+                    f"{number}. {' '.join(line.split())[:300]}" for number, line in enumerate(lines, 1)
+                )},
+            ]},
+        ],
+        max_tokens=3000, json_object=True, json_schema=strict_schema(_ContentsAnswer.model_json_schema()),
+        schema_name="contents", reasoning={"effort": "low"},
+        hedge_after=get_settings().knowledge_contents_hedge_seconds,
+    )
+    picked: list[list[int]] = [[] for _ in lines]
+    for own in _ContentsAnswer.model_validate(answer.as_json()).lines:
+        if 1 <= own.line <= len(lines):
+            rows = [index.contents[n - 1] for n in own.pages if 1 <= n <= len(index.contents)]
+            picked[own.line - 1] = list(dict.fromkeys([*picked[own.line - 1], *rows]))[:CONTENTS_PICKS]
+    return picked, answer.cost_usd
+
+
 # ------------------------------------------------------------- pictures ----
 
 
@@ -443,7 +542,7 @@ passages: for each reviewer, at most {passages} passages that would change what 
 
 
 def candidate_blocks(
-    cards: list[tuple[int, Card]], images: PageImages, *, pictures: bool
+    cards: list[tuple[int, Card]], images: PageImages, *, pictures: bool, notes_chars: int = NOTES_CHARS
 ) -> list[dict[str, Any]]:
     """Numbered candidates as prompt blocks, each page with its picture."""
     blocks: list[dict[str, Any]] = []
@@ -453,6 +552,8 @@ def candidate_blocks(
         )
         heading = f"{card.heading}. " if card.heading else ""
         text = " ".join(card.content.split())[:CANDIDATE_CHARS]
+        if pictures and card.notes:
+            text = f"{' '.join(card.notes.split())[:notes_chars]} || {text}"
         blocks.append({"type": "text", "text": f"[{number}] ({kind}) {heading}{text}"})
         url = images.url(card.image_path, THUMB_PX) if pictures else None
         if url:
@@ -500,7 +601,8 @@ async def rerank(
     pages = [(n, card) for n, card in enumerate(cards, 1) if card.kind == "page"]
     passages = [(n, card) for n, card in enumerate(cards, 1) if card.kind != "page"]
     # Dealt out in turn, so every group gets strong and weak candidates.
-    groups = [pages[start::RERANK_GROUPS] for start in range(RERANK_GROUPS)]
+    count = max(RERANK_GROUPS, -(-len(pages) // PAGES_PER_GROUP))
+    groups = [pages[start::count] for start in range(count)]
     calls = [
         _judge(
             client, system=COMPARE_SYSTEM, notes=notes, photo_url=photo_url, model=model,
@@ -579,31 +681,44 @@ class KnowledgeBase:
     def candidates(
         self, queries: list[str], vectors: list[np.ndarray] | None,
         *, weights: list[float] | None = None, tenant_id: str | None = None,
+        picks: list[list[int]] | None = None,
     ) -> list[int]:
-        """The rows worth a closer look: pages first, then passages for each agent."""
+        """The rows worth a closer look: pages first, then passages for each agent.
+
+        `picks` are the pages chosen from the list of contents, per line. The first of each
+        is always a candidate: nothing else finds the rule behind a single odd item as well.
+        """
         index = self.index
+        most_pages = PAGE_CANDIDATES_WITH_NOTES if index.has_notes and self.pictures else PAGE_CANDIDATES
         allowed = index.visible_to(tenant_id)
         ranked = index.rank(
-            queries, vectors, within=allowed & index.is_page, pictures=self.pictures, weights=weights
+            queries, vectors, within=allowed & index.is_page, pictures=self.pictures, weights=weights,
+            picks=picks,
         )
 
         chosen: list[int] = []
+        for own in picks or []:
+            if own and own[0] not in chosen and allowed[own[0]] and len(chosen) < most_pages:
+                chosen.append(own[0])
         for standard in STANDARDS:
+            if any(index.cards[row].document_id == standard for row in chosen):
+                continue
             best = next((r for r in ranked if index.cards[r].document_id == standard), None)
             if best is not None:
                 chosen.append(best)
         # The best page for each question on its own. Merging favours pages that match
-        # many questions a little; a fault usually matches one question well.
-        for number in range(min(len(queries), OWN_PLACE)):
+        # many questions a little; a fault usually matches one question well. With picks
+        # from the contents this found no more fitting pages, only more near-twins.
+        for number in range(0 if any(picks or []) else min(len(queries), OWN_PLACE)):
             own = index.rank(
                 queries[number : number + 1], vectors[number : number + 1] if vectors else None,
                 within=allowed & index.is_page, pictures=self.pictures,
             )
-            if own and own[0] not in chosen and len(chosen) < PAGE_CANDIDATES:
+            if own and own[0] not in chosen and len(chosen) < most_pages:
                 chosen.append(own[0])
         per_document = Counter(index.cards[row].document_id for row in chosen)
         for row in ranked:
-            if len(chosen) >= PAGE_CANDIDATES:
+            if len(chosen) >= most_pages:
                 break
             document = index.cards[row].document_id
             most = MAX_PAGES_PER_DOCUMENT if document in STANDARDS else MAX_PAGES_PER_GUIDE
@@ -660,6 +775,13 @@ class KnowledgeBase:
 
         started = time.monotonic()
         queries, weights = build_queries(wanted, objective=objective)
+        lines = [line for line in (*wanted.stands_out[:10], *wanted.questions[:10]) if line.strip()]
+        reading = None
+        if settings.knowledge_contents_search and self.pictures and self.index.has_notes and self.index.contents:
+            reading = asyncio.create_task(asyncio.wait_for(
+                read_contents(client, self.index, lines, model=settings.knowledge_question_model),
+                timeout=settings.knowledge_contents_timeout_seconds,
+            ))
         vectors: list[np.ndarray] | None = None
         before = getattr(client, "embedding_cost_usd", 0.0)
         try:
@@ -673,8 +795,18 @@ class KnowledgeBase:
             found.notes.append("embeddings were unavailable; the keyword search was used alone")
         found.cost_usd += getattr(client, "embedding_cost_usd", 0.0) - before
 
+        picks: list[list[int]] | None = None
+        if reading is not None:
+            try:
+                picks, cost = await reading
+                found.cost_usd += cost
+            except Exception as exc:  # noqa: BLE001 - the other two searches still answer
+                logger.warning("the list of contents could not be read: %s", exc or type(exc).__name__)
+                found.notes.append("the list of contents could not be read; the other searches were used")
+            found.timings_ms["contents"] = int((time.monotonic() - started) * 1000)
+
         rows = await asyncio.to_thread(
-            self.candidates, queries, vectors, weights=weights, tenant_id=tenant_id
+            self.candidates, queries, vectors, weights=weights, tenant_id=tenant_id, picks=picks
         )
         cards = [self.index.cards[row] for row in rows]
         if self.pictures:
@@ -753,13 +885,24 @@ async def load_index(connection: AsyncConnection) -> KnowledgeIndex:
             " from public.kb_cards order by document_id, page nulls last, id"
         )
         rows = await cursor.fetchall()
+        # Optional: without the table, or with an empty one, the search works as it did
+        # before finder notes existed.
+        notes: list[dict[str, Any]] = []
+        if get_settings().knowledge_finder_notes:
+            await cursor.execute("select to_regclass('public.kb_card_vectors') is not null as there")
+            if (await cursor.fetchone())["there"]:
+                await cursor.execute(
+                    "select card_id, kind, content, vector_send(embedding) as vector"
+                    " from public.kb_card_vectors order by card_id, kind, n"
+                )
+                notes = await cursor.fetchall()
     if not rows:
         raise LookupError("kb_cards is empty: run scripts/build_multimodal_index.py publish")
     # A few seconds of arithmetic, in a thread so that requests are still answered.
-    return await asyncio.to_thread(_index_of, rows)
+    return await asyncio.to_thread(_index_of, rows, notes)
 
 
-def _index_of(rows: list[dict[str, Any]]) -> KnowledgeIndex:
+def _index_of(rows: list[dict[str, Any]], notes: list[dict[str, Any]] | None = None) -> KnowledgeIndex:
     def vector(raw: bytes) -> np.ndarray:
         # Two 2-byte integers (dimensions, unused), then big-endian 4-byte floats.
         return np.frombuffer(raw, dtype=">f4", offset=4).astype(np.float32)
@@ -773,10 +916,24 @@ def _index_of(rows: list[dict[str, Any]]) -> KnowledgeIndex:
         row["id"] = str(row["id"])
         row["tenant_id"] = str(row["tenant_id"]) if row["tenant_id"] else None
         cards.append(Card(**row))
+    note_vectors, note_rows = [], []
+    row_of = {card.id: number for number, card in enumerate(cards)}
+    for note in notes or []:
+        number = row_of.get(str(note["card_id"]))
+        if number is None:
+            continue
+        if note["kind"] == "notes":
+            cards[number].notes = note["content"]
+        else:
+            cards[number].asks.append(note["content"])
+        note_vectors.append(vector(note["vector"]))
+        note_rows.append(number)
     return KnowledgeIndex(
         cards, np.stack(text),
         np.stack(picture) if picture else np.zeros((0, text[0].size), dtype=np.float32),
         np.array(picture_rows, dtype=np.int64),
+        np.stack(note_vectors) if note_vectors else None,
+        np.array(note_rows, dtype=np.int64) if note_rows else None,
     )
 
 
@@ -813,6 +970,11 @@ async def shared_knowledge(timeout: float | None = None) -> KnowledgeBase:
 
 def knowledge_loaded() -> bool:
     return bool(_loading and _loading.done() and not _loading.cancelled() and not _loading.exception())
+
+
+def finder_notes_loaded() -> bool:
+    """Whether the improved search is the one in use (reported by /health/db)."""
+    return knowledge_loaded() and _loading.result().index.has_notes
 
 
 def forget_shared_knowledge() -> None:

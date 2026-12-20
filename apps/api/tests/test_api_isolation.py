@@ -173,6 +173,11 @@ def api(tmp_path_factory):
                        (select array_agg(0.5)::vector(1024) from generate_series(1, 1024)))"""
         )
         conn.execute(
+            """insert into public.kb_card_vectors (card_id, kind, content, embedding)
+               values ('d0000000-0000-0000-0000-0000000000c1', 'question', 'Which way should a carton face?',
+                       (select array_agg(0.25)::vector(1024) from generate_series(1, 1024)))"""
+        )
+        conn.execute(
             "insert into storage.objects (bucket_id, name) values ('kb-pages', 'VM-001/p004.jpg')"
         )
         conn.execute("grant usage on schema storage to authenticated")
@@ -1420,7 +1425,7 @@ async def test_a_token_from_a_slightly_faster_clock_is_accepted(client):
 
 # -- the knowledge base is for the server only (migration 0011) ---------------
 
-KNOWLEDGE = ("kb_documents", "kb_chunks", "kb_cards")
+KNOWLEDGE = ("kb_documents", "kb_chunks", "kb_cards", "kb_card_vectors")
 
 
 async def test_a_signed_in_user_cannot_read_the_clients_documents(client):
@@ -1447,10 +1452,10 @@ async def test_the_migration_takes_the_privilege_away_too(client):
     """Applied again, as in production after the tables exist: now even asking is refused."""
     from vmlab.tenancy.session import service_session, tenant_session
 
-    with open(os.path.join(ROOT, "db/migrations/0011_multimodal_knowledge.sql")) as handle:
-        migration = handle.read()
     async with service_session() as connection:
-        await connection.execute(migration)
+        for name in ("0011_multimodal_knowledge.sql", "0012_card_vectors.sql"):
+            with open(os.path.join(ROOT, "db/migrations", name)) as handle:
+                await connection.execute(handle.read())
     for table in KNOWLEDGE:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             async with tenant_session(ALICE) as connection:
@@ -1465,21 +1470,43 @@ async def test_the_server_loads_the_index_from_the_database(client):
         index = await load_index(connection)
     assert [card.cite_as for card in index.cards] == [["VM-001-04"]]
     assert index.is_page.all() and index.rank(["boxes"], None, within=index.is_page) == [0]
+    assert index.has_notes and index.cards[0].asks == ["Which way should a carton face?"]
 
 
-async def test_start_up_refuses_a_knowledge_table_without_row_level_security(client):
+async def test_the_index_loads_without_the_finder_notes_table(client, monkeypatch):
+    """The code goes live before the migration can be applied, and must not need it."""
+    from vmlab.config import get_settings
+    from vmlab.retrieval.multimodal import load_index
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        await connection.execute("alter table public.kb_card_vectors rename to kb_card_vectors_away")
+    try:
+        async with service_session() as connection:
+            assert not (await load_index(connection)).has_notes
+    finally:
+        async with service_session() as connection:
+            await connection.execute("alter table public.kb_card_vectors_away rename to kb_card_vectors")
+    monkeypatch.setattr(get_settings(), "knowledge_finder_notes", False)
+    async with service_session() as connection:
+        index = await load_index(connection)
+    assert not index.has_notes and index.cards[0].asks == [], "switched off, the notes are not even read"
+
+
+@pytest.mark.parametrize("table", ["kb_cards", "kb_card_vectors"])
+async def test_start_up_refuses_a_knowledge_table_without_row_level_security(client, table):
     from vmlab.main import assert_rls_enabled
     from vmlab.tenancy.session import service_session
 
     await assert_rls_enabled()
     async with service_session() as connection:
-        await connection.execute("alter table public.kb_cards no force row level security")
+        await connection.execute(f"alter table public.{table} no force row level security")
     try:
-        with pytest.raises(RuntimeError, match="kb_cards"):
+        with pytest.raises(RuntimeError, match=f"'{table}'"):
             await assert_rls_enabled()
     finally:
         async with service_session() as connection:
-            await connection.execute("alter table public.kb_cards force row level security")
+            await connection.execute(f"alter table public.{table} force row level security")
 
 
 async def test_the_health_check_reports_the_index(client):

@@ -221,6 +221,12 @@ class Settings(BaseSettings):
     # Private bucket of page pictures. No signed-in user can read it: the pages are
     # the client's confidential standards.
     knowledge_bucket: str = "kb-pages"
+    # Use the finder notes (kb_card_vectors) when they are published: more ways to find a
+    # page, and more candidates for the reranker. False is the search of 2026-12-19.
+    knowledge_finder_notes: bool = True
+    # Also let a model read the standards' list of contents and pick the rules for what it
+    # saw. Needs the finder notes; without them the search is the earlier one throughout.
+    knowledge_contents_search: bool = True
     # Looks at the display photo for what is out of place, and writes the search questions.
     knowledge_question_model: str = "openai:gpt-6.2-sol"
     # Compares the display photo with the best candidates, pictures included. OpenAI has
@@ -246,6 +252,8 @@ class Settings(BaseSettings):
     # questions there is nothing to search for, and the review uses the earlier search.
     knowledge_question_timeout_seconds: float = 18.0
     knowledge_embed_timeout_seconds: float = 6.0
+    knowledge_contents_timeout_seconds: float = 12.0
+    knowledge_contents_hedge_seconds: float = 8.0
     knowledge_rerank_timeout_seconds: float = 18.0
     # Now and then a call takes several times as long as the rest: one of 48s was seen where
     # 7s is usual. Past these a second copy is sent and the first answer used. Both are

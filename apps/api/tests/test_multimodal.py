@@ -14,6 +14,7 @@ import io
 import json
 import os
 import sys
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -80,12 +81,30 @@ LIBRARY = [
 ]
 
 
-def library(*, pictures: bool = True, fetch=None) -> mm.KnowledgeBase:
-    cards = [entry[0] for entry in LIBRARY]
+# Finder notes: card, notes or question, text, direction.
+NOTES = [
+    ("facing", "notes", "A lone box shows its side panel.", [0.6, 0, 0, 0.8]),
+    ("facing", "question", "Why is one carton sideways?", [0.8, 0, 0.6, 0]),
+    ("gaps", "question", "What fills an empty slot?", [0, 0.8, 0.6, 0]),
+    ("private", "question", "How does Acme fill an empty slot?", [0, 0.6, 0.8, 0]),
+]
+
+
+def library(*, pictures: bool = True, fetch=None, notes: bool = False) -> mm.KnowledgeBase:
+    cards = [replace(entry[0], asks=[]) for entry in LIBRARY]
     rows = [row for row, entry in enumerate(LIBRARY) if entry[2] is not None]
+    further = []
+    if notes:
+        place = {card.id: row for row, card in enumerate(cards)}
+        for id, kind, text, _ in NOTES:
+            if kind == "notes":
+                cards[place[id]].notes = text
+            else:
+                cards[place[id]].asks.append(text)
+        further = [np.array([n[3] for n in NOTES], dtype=np.float32), np.array([place[n[0]] for n in NOTES])]
     index = mm.KnowledgeIndex(
         cards, np.array([entry[1] for entry in LIBRARY], dtype=np.float32),
-        np.array([LIBRARY[row][2] for row in rows], dtype=np.float32), np.array(rows),
+        np.array([LIBRARY[row][2] for row in rows], dtype=np.float32), np.array(rows), *further,
     )
 
     async def default(path: str) -> bytes:
@@ -107,6 +126,7 @@ class ModelStub(StubClient):
         # What the planner confirms, and the objects its first issue is about.
         self.faults, self.about = faults or [], about or []
         self.asked: list[tuple[str, list[dict]]] = []
+        self.picks = 1  # the page it chooses from the list of contents
         self.store_every_prompt = True
 
     async def embed(self, texts, **kwargs):
@@ -146,6 +166,10 @@ class ModelStub(StubClient):
             answer = {"passages": [
                 {"n": int(part[1:part.index("]")]), "reviewer": "commercial"} for part in candidates(messages)
             ]}
+        elif name == "contents":
+            # Every line breaks the rule on the first page of the contents, and one that is not there.
+            lines = text.split("THE DISPLAY\n")[1].splitlines()
+            answer = {"lines": [{"line": n, "pages": [self.picks, 99]} for n in range(1, len(lines) + 1)]}
         elif name == "objectlist":
             answer = {"objects": []}
         elif step == "planner":
@@ -263,6 +287,62 @@ def test_another_workspaces_pages_are_never_candidates():
     assert "private" in ids(TENANT)
 
 
+# ------------------------------------------ finder notes and the list of contents ----
+
+
+def test_a_page_is_found_by_its_best_note_and_scores_by_it():
+    plain, noted = library().index, library(notes=True).index
+    question = np.array([0.8, 0, 0.6, 0], dtype=np.float32)  # exactly the carton question
+    assert noted.by_meaning(question)[0] == pytest.approx(1.0)
+    assert noted.by_meaning(question)[0] > plain.by_meaning(question)[0]
+    assert (noted.by_meaning(question) >= plain.by_meaning(question) - 1e-6).all(), "a note never costs a page"
+    # "sideways" is in no page's own words or description, only in a question about one.
+    assert plain.rank(["sideways"], None, within=plain.is_page) == []
+    assert noted.rank(["sideways"], None, within=noted.is_page) == [0]
+    assert noted.rank(["sideways"], None, within=noted.is_page, pictures=False) == [], "text only never reads them"
+
+
+def test_without_notes_the_search_is_the_earlier_one():
+    base = library()
+    assert not base.index.has_notes
+    block = mm.candidate_blocks([(1, base.index.cards[0])], base.images, pictures=True)[0]["text"]
+    assert block == "[1] (page, the retailer's standard) Turn every box to the front. Boxes show their front."
+    noted = library(notes=True)
+    block = mm.candidate_blocks([(1, noted.index.cards[0])], noted.images, pictures=True)[0]["text"]
+    assert "A lone box shows its side panel. || Boxes show their front." in block
+
+
+def test_another_workspaces_pages_stay_out_through_their_notes_too():
+    base = library(notes=True)
+    queries, vectors = ["How does Acme fill an empty slot?"], [np.array([0, 0.6, 0.8, 0], dtype=np.float32)]
+    private = base.index.row["private"]
+    ids = lambda tenant, **kw: {base.index.cards[r].id for r in base.candidates(queries, vectors, tenant_id=tenant, **kw)}  # noqa: E731
+    assert "private" in ids(TENANT)
+    assert "private" not in ids(None)
+    assert "private" not in ids(None, picks=[[private]]), "not even when it is picked"
+    assert private not in base.index.contents
+    assert "Acme" not in mm.contents_list(base.index)
+
+
+async def test_the_contents_are_read_and_only_real_pages_come_back():
+    base, client = library(notes=True), ModelStub()
+    assert mm.contents_list(base.index).splitlines() == [
+        "1. Turn every box to the front", "2. Close the gaps in a row", "3. Keep a colour block whole",
+    ]
+    picks, _ = await mm.read_contents(client, base.index, ["One box is turned", "A gap"], model="stub")
+    assert picks == [[base.index.row["facing"]]] * 2, "page 99 does not exist"
+
+
+def test_the_first_pick_of_every_line_is_a_candidate(monkeypatch):
+    base = library(notes=True)
+    monkeypatch.setattr(mm, "PAGE_CANDIDATES_WITH_NOTES", 2)
+    # A question about gaps alone, and a line whose rule only the contents gave: colour.
+    queries, vectors = ["close the gaps"], [np.array([0, 1, 0, 0], dtype=np.float32)]
+    colour = base.index.row["colour"]
+    pages = lambda **kw: [r for r in base.candidates(queries, vectors, **kw) if base.index.is_page[r]]  # noqa: E731
+    assert colour in pages(picks=[[colour], []])
+
+
 # ------------------------------------------------------------ reranking ----
 
 
@@ -357,6 +437,24 @@ async def test_a_review_finishes_in_search_order_when_the_reranker_fails():
     _, telemetry = await review(client, library())
     assert telemetry["pages"] and telemetry["multimodal"]
     assert any("merged search order" in error for error in telemetry["errors"])
+
+
+@pytest.mark.parametrize("broken", ["contents", "embed", "matches"])
+async def test_a_review_on_the_improved_search_finishes_when_a_part_fails(broken):
+    client = ModelStub(broken=(broken,))
+    result, telemetry = await review(client, library(notes=True))
+    assert result.synthesis.actions and telemetry["pages"], "the review has its pages all the same"
+    said = " ".join(telemetry["errors"])
+    assert {"contents": "list of contents", "embed": "embeddings", "matches": "reranking"}[broken] in said
+
+
+async def test_the_contents_are_read_once_and_only_by_the_improved_search():
+    improved, earlier, text_only = ModelStub(), ModelStub(), ModelStub()
+    await review(improved, library(notes=True))
+    await review(earlier, library())
+    await review(text_only, library(notes=True, pictures=False))
+    count = lambda client: [step for step, _ in client.asked].count("contents")  # noqa: E731
+    assert (count(improved), count(earlier), count(text_only)) == (1, 0, 0)
 
 
 async def test_a_missing_picture_leaves_the_pages_text():

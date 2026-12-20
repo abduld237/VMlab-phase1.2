@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from vmlab.api.routes import analyses
 from vmlab.config import get_settings
 from vmlab.observability import configure_tracing
-from vmlab.retrieval.multimodal import knowledge_loaded, shared_knowledge
+from vmlab.retrieval.multimodal import finder_notes_loaded, knowledge_loaded, shared_knowledge
 from vmlab.tenancy.session import close_pool, open_pool, service_session
 
 logging.basicConfig(
@@ -59,6 +59,8 @@ async def assert_rls_enabled() -> None:
         "analysis_sections", "analysis_actions", "feedback", "audit_log",
         "kb_documents", "kb_chunks", "kb_cards",
     }
+    # The search works without it, so it may be absent, but never unprotected.
+    optional = {"kb_card_vectors"}
 
     async with service_session() as connection:
         async with connection.cursor() as cursor:
@@ -70,7 +72,7 @@ async def assert_rls_enabled() -> None:
                   and relkind = 'r'
                   and relname = any(%s)
                 """,
-                (list(expected),),
+                (list(expected | optional),),
             )
             rows = await cursor.fetchall()
 
@@ -139,4 +141,5 @@ async def health_db() -> dict[str, object]:
     return {
         "status": "ok", "tenants": tenants, "kb_chunks": chunks, "kb_cards": cards,
         "knowledge_mode": settings.knowledge_mode, "index_loaded": knowledge_loaded(),
+        "finder_notes": finder_notes_loaded(),
     }

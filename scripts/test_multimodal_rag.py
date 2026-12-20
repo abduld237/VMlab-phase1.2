@@ -102,11 +102,14 @@ def knowledge(pictures: bool) -> KnowledgeBase:
     return KnowledgeBase(index(), PageImages(_page_file), pictures=pictures)
 
 
+KNOWLEDGE = {
+    "today": lambda: None, "none": NoKnowledge,
+    "text": lambda: knowledge(False), "multimodal": lambda: knowledge(True),
+}  # round two adds its own
+
+
 def version_of(name: str):
-    return {
-        "today": lambda: None, "none": NoKnowledge,
-        "text": lambda: knowledge(False), "multimodal": lambda: knowledge(True),
-    }[name]()
+    return KNOWLEDGE[name]()
 
 
 # --------------------------------------------------------------- reviews ----
@@ -488,7 +491,7 @@ async def judge_findings(folder: Path, photos: list[str], versions: list[str], m
 
 
 async def pair_results(
-    client: MeteredClient, folder: Path, photos: list[str], rival: str, model: str
+    client: MeteredClient, folder: Path, photos: list[str], rival: str, model: str, ours: str = "multimodal"
 ) -> dict[str, dict]:
     """Multimodal against one rival on every photo: in both orders, or once each, with the
     place alternating, against Text only (protocol, test 1)."""
@@ -499,13 +502,13 @@ async def pair_results(
             return {"first": first, **await compare(client, folder, name, first, second, model)}
 
     async def photo(number: int, name: str) -> dict:
-        orders = [("multimodal", rival), (rival, "multimodal")]
+        orders = [(ours, rival), (rival, ours)]
         if rival == "text":
             orders = [orders[number % 2]]
         answers = await asyncio.gather(*(one(name, *order) for order in orders))
         votes = [
             "unclear" if a["winner"] == "tie"
-            else "won" if (a["winner"] == "A") == (a["first"] == "multimodal") else "lost"
+            else "won" if (a["winner"] == "A") == (a["first"] == ours) else "lost"
             for a in answers
         ]
         return {"result": votes[0] if len(set(votes)) == 1 else "unclear", "votes": votes,
@@ -596,14 +599,17 @@ def _runs(text: str, length: int) -> set[tuple[str, ...]]:
     return {tuple(words[n : n + length]) for n in range(len(words) - length + 1)}
 
 
-async def write_questions() -> None:
+async def write_questions(
+    folder: Path = FIND, seed: int = SEED, skip: frozenset[str] = frozenset(), purpose: str = "test 3: questions",
+    kinds: tuple[str, ...] = (*["picture", "text"] * 30, *["practice picture", "practice text"] * 7, "practice text"),
+) -> None:
     """60 questions and 15 for practice, each from a page drawn at random (protocol, test 3)."""
     import random
 
     cards = index()
     pages = [card for card in cards.cards if card.kind == "page"]
-    random.Random(SEED).shuffle(pages)
-    kinds = ["picture", "text"] * 30 + ["practice picture", "practice text"] * 7 + ["practice text"]
+    random.Random(seed).shuffle(pages)
+    pages = [page for page in pages if page.id not in skip]
 
     async def one(slot: int, kind: str) -> dict | None:
         wants_picture = "picture" in kind
@@ -612,7 +618,7 @@ async def write_questions() -> None:
             if wants_picture and not page.image_path:
                 continue
             answer = await ask(
-                client, FIND / "questions" / f"{slot:02d}_{page.id}.json", model=WRITER_MODEL,
+                client, folder / "questions" / f"{slot:02d}_{page.id}.json", model=WRITER_MODEL,
                 system=prompt("question"), schema=QUESTION_SCHEMA, name="question",
                 content=[
                     {"type": "text", "text": f"Kind: {'picture' if wants_picture else 'text'}\n\n"
@@ -628,12 +634,33 @@ async def write_questions() -> None:
                         "document": page.document_id, "question": question, "answer": answer["answer"]}
         return None
 
-    async with MeteredClient("test 3: questions") as client:
+    async with MeteredClient(purpose) as client:
         questions = await asyncio.gather(*(one(n, kind) for n, kind in enumerate(kinds)))
     missing = [n for n, q in enumerate(questions) if q is None]
-    (FIND / "questions.json").write_text(json.dumps([q for q in questions if q], indent=1, ensure_ascii=False))
+    (folder / "questions.json").write_text(json.dumps([q for q in questions if q], indent=1, ensure_ascii=False))
     print(f"{len(kinds) - len(missing)} questions written, slots without one: {missing or 'none'}; "
           f"spent so far ${spent():.2f}")
+
+
+def is_right(card: Card, right: Card) -> bool:
+    """The page the question was written from, or one with the same rule number."""
+    return card.id == right.id or bool(set(card.rule_ids) & set(right.rule_ids))
+
+
+async def rerank_pages(
+    client: MeteredClient, path: Path, question: str, cards: KnowledgeIndex, rows: list[int], images: PageImages
+) -> list[int]:
+    """The candidate pages `rows`, best first, as the reranking model puts them."""
+    candidates = [cards.cards[row] for row in rows]
+    await images.load(card.image_path for card in candidates)
+    order = await ask(
+        client, path, system=FIND_SYSTEM, model=get_settings().knowledge_rerank_model,
+        schema=RANK_SCHEMA, name="pages",
+        content=[{"type": "text", "text": f"THE QUESTION\n{question}\n\nTHE PAGES"},
+                 *candidate_blocks(list(enumerate(candidates, 1)), images, pictures=True, notes_chars=700)],
+    )
+    best = list(dict.fromkeys(n for n in order["pages"] if 1 <= n <= len(rows)))
+    return [rows[n - 1] for n in [*best, *(n for n in range(1, len(rows) + 1) if n not in best)]]
 
 
 async def find_results(practice: bool) -> list[dict]:
@@ -656,28 +683,16 @@ async def find_results(practice: bool) -> list[dict]:
                 q, question = questions[number], texts[number]
                 right = cards.cards[cards.row[q["page"]]]
 
-                def is_right(row: int) -> bool:
-                    card = cards.cards[row]
-                    return card.id == right.id or bool(set(card.rule_ids) & set(right.rule_ids))
-
                 def rank(**which) -> list[int]:
                     return cards.rank([question], [new[number]], within=cards.is_page, **which)
 
                 ranked = {"embeddings": rank(words=False), "bm25": rank(meaning=False), "merged": rank()}
-                candidates = [cards.cards[row] for row in ranked["merged"][:12]]
-                await images.load(card.image_path for card in candidates)
                 async with asking:
-                    order = await ask(
-                        client, FIND / "reranked" / f"{q['slot']:02d}.json", system=FIND_SYSTEM,
-                        model=settings.knowledge_rerank_model, schema=RANK_SCHEMA, name="pages",
-                        content=[{"type": "text", "text": f"THE QUESTION\n{question}\n\nTHE PAGES"},
-                                 *candidate_blocks(list(enumerate(candidates, 1)), images, pictures=True)],
-                    )
-                best = [n for n in order["pages"] if 1 <= n <= len(candidates)]
-                best += [n for n in range(1, len(candidates) + 1) if n not in best]
-                ranked["reranked"] = [ranked["merged"][n - 1] for n in best]
+                    ranked["reranked"] = await rerank_pages(
+                        client, FIND / "reranked" / f"{q['slot']:02d}.json", question, cards,
+                        ranked["merged"][:12], images)
                 places = {
-                    name: next((n for n, row in enumerate(rows[:5], 1) if is_right(row)), 0)
+                    name: next((n for n, row in enumerate(rows[:5], 1) if is_right(cards.cards[row], right)), 0)
                     for name, rows in ranked.items()
                 }
 

@@ -3,6 +3,7 @@
     python scripts/build_multimodal_index.py pages      # pictures and descriptions
     python scripts/build_multimodal_index.py cut        # cut the pictures again (free)
     python scripts/build_multimodal_index.py passages   # copy the other text passages
+    python scripts/build_multimodal_index.py finders    # a second look: more ways to find a page
     python scripts/build_multimodal_index.py embed      # OpenAI embeddings for all of it
     python scripts/build_multimodal_index.py publish    # write it to Supabase
     python scripts/build_multimodal_index.py status
@@ -15,8 +16,8 @@ small-retailer guides and the figure pages of the research papers become picture
 cards. Every other active passage is copied from kb_chunks and embedded again,
 because vectors from two models cannot be compared.
 
-`publish` needs db/migrations/0011_multimodal_knowledge.sql applied first. It only
-writes to kb_cards and the kb-pages bucket; kb_chunks and kb_documents are read,
+`publish` needs db/migrations/0011_multimodal_knowledge.sql and 0012_card_vectors.sql
+applied first. It only writes to kb_cards, kb_card_vectors and the kb-pages bucket; kb_chunks and kb_documents are read,
 never changed.
 """
 
@@ -46,6 +47,7 @@ PAGES = OUT / "pages"
 PAGE_CARDS = OUT / "page_cards.jsonl"
 PASSAGES = OUT / "passages.jsonl"
 VECTORS = OUT / "vectors.npz"
+FINDERS = OUT / "finder_notes.jsonl"
 DESCRIBE_MODEL = "openai:gpt-6.1-terra"
 
 # A card keeps its id when the index is rebuilt, so a saved review still points at
@@ -264,6 +266,60 @@ def cut_again() -> None:
     print(f"{len(areas)} pictures cut, average {sum(areas) / len(areas) / 1e6:.2f} megapixels")
 
 
+# -------------------------------------------------- more ways to find a page ----
+
+
+def similar_pages(pages: list[dict], vectors: np.ndarray, most: int = 5, least: float = 0.8) -> dict[str, list[dict]]:
+    """For each page, the pages whose picture descriptions are close to its own."""
+    unit = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
+    close = unit @ unit.T
+    np.fill_diagonal(close, -1)
+    out = {}
+    for row, page in enumerate(pages):
+        best = [int(n) for n in np.argsort(-close[row])[:most] if close[row, n] >= least]
+        out[page["id"]] = [pages[n] for n in best]
+    return out
+
+
+async def build_finders() -> None:
+    """Details, what sets a page apart and the questions it answers, for every useful page."""
+    pages = [card for card in load_cards() if card["kind"] == "page"]
+    with np.load(VECTORS) as saved:
+        picture_rows = [int(r) for r in saved["picture_rows"]]
+        similar = similar_pages([pages[r] for r in picture_rows], saved["picture"])
+    sources = {s.document_id: s for s in SOURCES}
+    done = {row["id"] for row in read_jsonl(FINDERS)}
+    todo = [card for card in pages if card["id"] not in done]
+    print(f"{len(done)} done, {len(todo)} to go; {sum(bool(v) for v in similar.values())} pages have a close "
+          f"neighbour; spent so far ${spent():.2f}")
+    gate, failed = asyncio.Semaphore(32), []
+
+    async with MeteredClient("round 2: finder notes", flex=True) as client:
+        client.store_every_prompt = False
+
+        async def one(card: dict) -> None:
+            async with gate:
+                image = await asyncio.to_thread(
+                    visual.render_page, str(CLIENT / sources[card["document_id"]].path), card["page"])
+                for attempt in range(2):
+                    try:
+                        notes, _ = await visual.finder_notes(
+                            client, page=image, text=card["content"], document=card["title"], model=DESCRIBE_MODEL,
+                            similar=[f"{o['heading']}. {' '.join(o['content'].split())[:260]}"
+                                     for o in similar.get(card["id"], [])],
+                        )
+                        break
+                    except Exception as exc:  # noqa: BLE001 - reported at the end, run again to fill in
+                        if attempt:
+                            failed.append(f"{card['cite_as'][0]}: {type(exc).__name__} {str(exc)[:120]}")
+                            return
+                with FINDERS.open("a") as handle:
+                    handle.write(json.dumps({"id": card["id"], **notes.model_dump()}) + "\n")
+
+        await asyncio.gather(*(one(card) for card in todo))
+    print(f"{len(read_jsonl(FINDERS))} pages with finder notes; failed: {failed or 'none'}")
+
+
 # ------------------------------------------------------------- passages ----
 
 
@@ -364,10 +420,25 @@ def picture_to_embed(card: dict) -> str:
     return f"{card['heading']}\n{card['picture']}\n" + "\n".join(card["situations"])
 
 
+def finder_texts(cards: list[dict]) -> list[tuple[int, str, int, str, str]]:
+    """(row of the card, kind, number, what is stored, what is embedded) per finder note."""
+    notes = {row["id"]: row for row in read_jsonl(FINDERS)}
+    out = []
+    for row, card in enumerate(cards):
+        if own := notes.get(card["id"]):
+            text = f"{own['apart']}\n{own['details']}".strip()
+            out.append((row, "notes", 0, text, f"{card['heading']}\n{text}"))
+            out += [(row, "question", n, q, q) for n, q in enumerate(own["questions"][:8])]
+    return out
+
+
 async def embed_all() -> None:
     cards = load_cards()
     picture_rows = [row for row, card in enumerate(cards) if card["picture"]]
     texts = [text_to_embed(c) for c in cards] + [picture_to_embed(cards[r]) for r in picture_rows]
+    cut = len(texts)
+    finders = finder_texts(cards)
+    texts += [embedded for *_, embedded in finders]
 
     # Vectors are kept by the text they came from, so a rebuild embeds only what changed.
     store = OUT / "embedded.npz"
@@ -407,9 +478,10 @@ async def embed_all() -> None:
     matrix = np.stack([known[key] for key in keys])
     np.savez(
         VECTORS, ids=np.array([c["id"] for c in cards]), text=matrix[: len(cards)],
-        picture=matrix[len(cards) :], picture_rows=np.array(picture_rows, dtype=np.int32),
+        picture=matrix[len(cards) : cut], picture_rows=np.array(picture_rows, dtype=np.int32),
+        notes=matrix[cut:], notes_rows=np.array([row for row, *_ in finders], dtype=np.int32),
     )
-    print(f"index: {len(cards)} cards, {len(picture_rows)} with a picture description; spent ${spent():.2f}")
+    print(f"index: {len(cards)} cards, {len(picture_rows)} with a picture description, {len(finders)} finder notes; spent ${spent():.2f}")
 
 
 # -------------------------------------------------------------- publish ----
@@ -456,9 +528,13 @@ def publish_cards(database_url: str) -> None:
     cards = load_cards()
     with np.load(VECTORS) as saved:
         ids, text, picture = saved["ids"].tolist(), saved["text"], saved["picture"]
+        notes, notes_rows = saved["notes"], saved["notes_rows"].tolist()
         picture_of = {int(row): n for n, row in enumerate(saved["picture_rows"])}
     if ids != [card["id"] for card in cards]:
         raise SystemExit("the vectors were made from other cards: run `embed` first")
+    finders = finder_texts(cards)
+    if notes_rows != [row for row, *_ in finders]:
+        raise SystemExit("the vectors were made from other finder notes: run `embed` first")
 
     def vector(row: np.ndarray) -> str:
         return "[" + ",".join(f"{value:.7g}" for value in row) + "]"
@@ -480,6 +556,11 @@ def publish_cards(database_url: str) -> None:
                         card["situations"], card["image_path"], vector(text[row]),
                         vector(picture[picture_of[row]]) if row in picture_of else None,
                     ))
+            with cursor.copy(
+                "copy public.kb_card_vectors (card_id, kind, n, content, embedding) from stdin"
+            ) as copy:
+                for (row, kind, n, content, _), values in zip(finders, notes, strict=True):
+                    copy.write_row((cards[row]["id"], kind, n, content, vector(values)))
             cursor.execute("select count(*), count(picture_embedding), count(image_path) from public.kb_cards")
             print("kb_cards: %d cards, %d with a picture description, %d with a picture" % cursor.fetchone())
 
@@ -501,6 +582,8 @@ if __name__ == "__main__":
     step = sys.argv[1] if len(sys.argv) > 1 else "status"
     if step == "pages":
         asyncio.run(build_pages())
+    elif step == "finders":
+        asyncio.run(build_finders())
     elif step == "cut":
         cut_again()
     elif step == "passages":

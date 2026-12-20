@@ -282,3 +282,45 @@ async def describe_page(
         except (ValidationError, OpenRouterError) as exc:
             last = exc
     raise OpenRouterError(f"page description unusable: {last}")
+
+
+# --------------------------------------------- more ways to find the same page ----
+
+
+class FinderNotes(BaseModel):
+    """A second look at a page, written only so that a search can find it."""
+
+    details: str = Field(description="what is where in the picture; empty if there is none")
+    apart: str = Field(description="what this page has that the similar pages do not")
+    questions: list[str]
+
+
+FINDER_SYSTEM = """\
+You help a search system find the right page in a library of visual merchandising standards. Several pages look almost the same. You get one page as an image, with its text, and short notes on the pages most like it.
+
+Return JSON:
+- details: the facts in the picture that a person could ask about and a general description leaves out: what stands where (left, right, top, bottom, front, behind), the order of colours or sizes from left to right, how many there are, shapes, labels, what covers or touches what, and how example A differs from example B. At most 130 words, plain facts. An empty string if the page has no picture.
+- apart: one or two sentences saying what this page teaches or shows that the similar pages do not: its rule, its purpose, its product or its exception. Name the thing itself, never "unlike the other pages".
+- questions: 8 different questions that a shop manager or merchandiser could ask and this page answers, each at most 25 words. Four about the rule, its exceptions, its limits and what to do; four about what the picture shows (or about the text if there is no picture). Use everyday words rather than the page's own terms."""
+
+
+async def finder_notes(
+    client: OpenRouterClient, *, page: Image.Image, text: str, document: str, similar: list[str], model: str
+) -> tuple[FinderNotes, float]:
+    """One vision call over the whole page, told which pages it is easily confused with."""
+    encoded = base64.b64encode(jpeg(page)).decode("ascii")
+    others = "\n".join(f"- {note}" for note in similar) or "none"
+    answer = await client.complete(
+        model=model,
+        messages=[
+            {"role": "system", "content": FINDER_SYSTEM},
+            {"role": "user", "content": [
+                {"type": "text", "text": f"From: {document}\n\nText on the page:\n{text[:3500]}\n\n"
+                                         f"Similar pages:\n{others}"},
+                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{encoded}"}},
+            ]},
+        ],
+        max_tokens=2500, json_object=True, json_schema=strict_schema(FinderNotes.model_json_schema()),
+        schema_name="findernotes", reasoning={"effort": "low"},
+    )
+    return FinderNotes.model_validate(answer.as_json()), answer.cost_usd

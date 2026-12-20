@@ -306,4 +306,39 @@ Answer for every page, in order.
 
 ## Changes in round two
 
-None yet.
+Made on 20 December 2026, after tuning and before the sixty new questions were written or
+any of tests 6 to 9 was run. The pass marks and the prompts are as first written.
+
+1. **What Improved is.** Kept, because it helped on the tuning material:
+   - *Finder notes.* For every page, a second description that says what sets it apart from
+     the pages most like it and what is where in its picture, and eight questions it answers.
+     Each has its own vector; a page scores by its best match. The keyword search reads them
+     too. Right page among the first 24: 74 of 75 tuning questions; Live, among its first 12: 68.
+   - *More pages for the reranker*: 24 instead of 12 for a question, 24 instead of 20 in a
+     review, each with its note. Right page in the top five: 54 of the 60 earlier questions,
+     before the contents list was added; Live 48.
+   - *Reading the list of contents.* This was not in the plan. In a review, finder notes alone
+     brought no more fitting pages among the candidates (4 of 9 practice reviews, as Live): the
+     first look at the photo notices an incident, and the standards are written as rules. So
+     the model also reads the titles of all 301 pages of the standards and picks up to three
+     for each thing noticed and each question. The first pick is always a candidate. With it, 7
+     of 9. For 48 observations written from random pages, the right page was the first pick 16
+     and 23 times in two tries; the other searches put it first 2 to 6 times. (In those tries
+     the list also held the titles of 92 guide pages, left out since to keep it short.)
+2. **Tried and left out**, because it did not help on the tuning material:
+   - a vector for each situation stored with a page: 69 of 75 among the first 24 on its own,
+     and no change from 74 on top of the notes;
+   - 3,072 numbers per vector instead of 1,024: 73 of 75, not 74;
+   - guaranteed places for each search's own best pages: 73 or 74 of 75, no better than 74;
+   - the section heading in front of each text passage: 26 of 60 in the top five, not 28;
+   - rewriting each observation as a rule and searching for that: worse than the contents list;
+   - a second search when fewer than three pages fit: never needed, every live review had six or more.
+   One place per family of near-twins was not built: with the contents list the candidates
+   held 13 pairs of near-twins in 24 pages, against 18 in Live's 20.
+3. **Tuning material.** Besides the 75 questions: the nine saved looks at the five practice
+   faults of round one, the 48 observations above, and 60 questions on text passages.
+   Practice photo P3 was also reviewed once through a local copy of the whole app.
+4. **Test 6, second count.** The judge only sees the questions a search missed on the strict
+   count, and the five pages of the searches that missed it. A question found on the strict
+   count is answered already, so the rest could not change the result.
+5. **Test 9** runs its three photos at the same time, as test 1 did.
