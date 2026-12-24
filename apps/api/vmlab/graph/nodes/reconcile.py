@@ -398,6 +398,9 @@ async def reconcile_findings(state: AnalysisState, client: OpenRouterClient) -> 
                 continue  # a specialist repeating itself is not this stage's to fix
             removed.add(coord)
             _credit(findings[winner[0]].items[winner[1]], loser_perspective)
+            # The copy that stays now stands for the confirmed mistake.
+            if findings[coord[0]].items[coord[1]].mistake and not findings[winner[0]].items[winner[1]].mistake:
+                findings[winner[0]].items[winner[1]].mistake = findings[coord[0]].items[coord[1]].mistake
             logger.info(
                 "dropped duplicate from %s (kept in %s): %s",
                 loser_perspective.value, winner_perspective.value,

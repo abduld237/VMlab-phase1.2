@@ -232,6 +232,9 @@ class SpecialistItem(SpecialistItemDraft):
     # duplicate was removed from their section. Written by the reconcile node,
     # never by the model. Empty is the normal case.
     also_raised_by: list[Perspective] = Field(default_factory=list)
+    # The issue number of the confirmed mistake this finding covers. For the pipeline only:
+    # it says which findings the closing check may not call trivial, and is never saved.
+    mistake: int | None = Field(default=None, exclude=True)
 
 
 class SpecialistFinding(BaseModel):
@@ -290,6 +293,10 @@ class CheckedPoint(BaseModel):
     change: str = Field(description="For fix: the change that works here. Otherwise empty")
 
 
+class StrictCheckedPoint(CheckedPoint):
+    solves: bool = Field(description="For fix: whether your change ends the problem. Otherwise true")
+
+
 class CheckedSynthesis(BaseModel):
     """A multimodal review's synthesis: the findings are held against the photo first."""
 
@@ -297,6 +304,10 @@ class CheckedSynthesis(BaseModel):
     overall_summary: str
     actions: list[PrioritisedAction] = Field(min_length=1, max_length=3)
     uncertainty_note: str | None = None
+
+
+class StrictCheckedSynthesis(CheckedSynthesis):
+    checked: list[StrictCheckedPoint]
 
 
 class AnalysisResult(BaseModel):

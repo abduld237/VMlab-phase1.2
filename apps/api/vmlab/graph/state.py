@@ -55,6 +55,16 @@ class AnalysisState(TypedDict, total=False):
     objects: list[dict]
     # What to look up for this display (retrieval.multimodal.LookUp, as a dict).
     lookup: dict
+    # Only with KNOWLEDGE_STRICT_PLAN. `voted` is the look-up's lines that the votes call a
+    # mistake (nodes/votes.py), None when they gave no answer; `votes` is every line's grades.
+    # `mistakes` is where the plan put them: issue numbers per perspective. `missing` is what
+    # no specialist wrote, as (perspective, issue number), and `late` the findings written
+    # for those, which join the review at the closing step.
+    voted: list[int] | None
+    votes: dict[int, list[int]]
+    mistakes: dict[str, list[int]]
+    missing: list[tuple[str, int]]
+    late: Annotated[list[SpecialistFinding], operator.add]
     # From the planner: one sentence on what the display does well, for the summary; which
     # lines of the look-up it confirmed as faults; what else it saw; and the reference
     # pages the display breaks, as {source, seen}.

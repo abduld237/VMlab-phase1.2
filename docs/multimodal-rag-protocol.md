@@ -469,3 +469,66 @@ marked by a person who knows the trade. With those the prompts can be tuned to t
 gain can be measured.
 
 The code of rounds three and four is in the commit before the one that removed it.
+
+# Round five: keep the obvious mistakes, and only changes that end the problem
+
+Written before any of it was run. The stop stays at $40.59, so $1.23 is left.
+
+**Why another round.** Going through the saved reviews again, for free, showed two losses
+earlier in the review than rounds three and four looked.
+
+*Obvious mistakes are seen, then lost.* Of the twelve planted mistakes, the quick look noticed 11
+and 10 reached the finished review, in both saved runs. F01 was never counted as a mistake by the
+planner; F09 once was not, and once was but no specialist wrote it.
+
+*Changes that do not end the problem.* The closing check rewrites a change it finds has no room.
+On the 15 photos not used for testing here, such rewrites were relevant and accurate in 17 of 29
+cases, the other findings in 74 of 94. Read one by one, many fit the space but leave the problem:
+a can that stands apart from its group is pushed back under the table, two stacks are swapped so
+that the other one is hidden instead.
+
+**Changed from the plan.** The plan was to allow one "this hides that" finding and one price
+finding a section. Its table came from matching words. Sorting all 297 judged findings by kind,
+without their marks, showed that such findings are only a little weaker, and dropping the extra
+ones from the saved reviews would not have raised the share (72% instead of 74%). So the limits
+were left out, and the second part became the rule about changes below. The pass mark for the
+number of such findings went with the limit.
+
+**What is new**, behind `KNOWLEDGE_STRICT_PLAN`, off unless it passes:
+1. *Votes* (LangGraph `Send`, beside the search). Three calls look at the photo and its enlarged
+   halves and answer, line by line, whether what the quick look noticed is a mistake. Two of three
+   confirm a line, three lines at most. The planner no longer decides it. If fewer than two answer
+   in time, the planner decides as before.
+2. *Nothing confirmed is lost.* Each finding names the issue it covers. If no finding covers a
+   confirmed mistake, one is written for it, beside the duplicate check. The closing check may take
+   out a confirmed mistake only as wrong, not as trivial.
+3. *A change must end the problem.* Specialists first describe how the place looks once the change
+   is made. The closing check says for each change it writes whether it ends the problem; if not,
+   the finding goes, or keeps the specialist's change where a section would fall below two.
+
+**Tuning:** the five practice photos only (P1 to P5), two tries at most.
+
+**Tests.** (a) The votes on the twelve planted-fault photos, on their saved quick looks. (b) F01
+and F09 as finished reviews on saved first steps and pages. (c) Photos 1, 4, 6 and 17 the same
+way, compared with their saved reviews of today's search. They were drawn by lot from the six not
+used in try B of round four, and left out when the causes above were looked for (only counts by
+kind of finding were seen for them). The judge and prompts are those of tests 1 and 2.
+
+**It passes only if:** *votes and nothing lost*: (1) all 11 noticed planted mistakes confirmed
+(today 9 and 10); (2) F01 and F09 in the finished review; (3) on the four photos not more
+confirmed mistakes than today (2), beyond ones the builder can see in the photo. *Changes*: (4)
+relevant and accurate findings on the four photos at least 8 points more than today (21 of 30,
+70%); their number is reported too. *Both*: (5) at most 3 seconds and $0.03 more for a review. If
+only one part passes, only that part stays.
+
+**What it cannot show.** Four photos are about 30 findings, and the judge wavers: a gain there is a
+good sign, not proof. F01 and F09 were chosen because they were missed, so some gain could be luck.
+
+**After tuning, before the tests.** Try 1 confirmed 3 of the 5 practice mistakes, try 2 (final) 4 of
+5; the fifth, a turquoise vase among cream ones at the front centre, can pass for an accent. The
+voters now grade each line 0 to 3; two of three grading it 2 or more confirm it, and the highest
+grades come first when there are more than three. Two voters start together and the third is asked
+only when they disagree, as it cannot change the outcome otherwise. So the votes are taken inside
+one step next to the search, not each by its own `Send`: a third step would have waited for the
+search. The first practice review cost $0.115, $0.03 more than planned, so if the money does not
+last, the fourth photo is left out. The judge goes through the cheaper queue (same model).

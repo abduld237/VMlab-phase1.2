@@ -27,6 +27,12 @@ after it, and it ends before the plan, so the planner can hold the photo against
 standards' own pages and pictures before it chooses the issues. If the new search fails,
 that review carries on with the old search and the old prompts.
 
+With `knowledge_strict_plan` it also votes on what is plainly wrong, beside the search
+(nodes/votes.py), and a step after the specialists checks that every confirmed mistake was
+written up:
+
+    ... -> [3 specialists] -> cover -> [reconcile | write each missing mistake] -> synthesise
+
 Image validation happens before the graph, in the API layer, because a rejected
 image should never become an analysis row at all.
 """
@@ -39,6 +45,7 @@ import time
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Send
 
 from vmlab.config import get_settings
 from vmlab.graph.nodes import team
@@ -47,11 +54,14 @@ from vmlab.graph.nodes.reasoning import (
     agent_image_url,
     extract_evidence,
     full_photo_url,
+    missing_mistakes,
     plan_issues,
     run_specialist,
     synthesise,
+    write_mistake,
 )
 from vmlab.graph.nodes.reconcile import reconcile_findings
+from vmlab.graph.nodes.votes import search_and_vote
 from vmlab.graph.priorities import balanced_weights
 from vmlab.graph.schemas import AnalysisResult, Perspective
 from vmlab.graph.state import AnalysisState
@@ -162,15 +172,22 @@ async def search_knowledge(
     later stage uses the old prompts with it.
     """
     started = time.monotonic()
+    votes: dict[str, Any] = {}
+    photo_url, small = full_photo_url(state), agent_image_url(state["image_bytes"], RERANK_PX)
     try:
-        found = await knowledge.find(
-            client,
-            photo_url=full_photo_url(state),
-            small_photo_url=agent_image_url(state["image_bytes"], RERANK_PX),
-            tenant_id=state.get("tenant_id"),
-            objective=state.get("campaign_objective"),
-            lookup=state.get("lookup"),
-        )
+        if team.strict(state):
+            found, votes = await search_and_vote(
+                state, client, knowledge, photo_url=photo_url, small_photo_url=small
+            )
+        else:
+            found = await knowledge.find(
+                client,
+                photo_url=photo_url,
+                small_photo_url=small,
+                tenant_id=state.get("tenant_id"),
+                objective=state.get("campaign_objective"),
+                lookup=state.get("lookup"),
+            )
     except Exception:  # noqa: BLE001 - the review must not fail because the search did
         logger.exception("multimodal search failed; this review uses the old search")
         return {
@@ -179,6 +196,7 @@ async def search_knowledge(
             "stage_timings_ms": {"retrieval": int((time.monotonic() - started) * 1000)},
         }
     return {
+        **votes,
         "lookup": found.lookup or state.get("lookup") or {},
         # Pages first and the same for everyone; team.pages_of relies on both.
         "retrieved": {p.value: [*found.pages, *found.passages.get(p.value, [])] for p in Perspective},
@@ -325,6 +343,19 @@ def build_graph(
         )
         return out
 
+    async def cover_node(state: AnalysisState) -> dict:
+        return {"missing": missing_mistakes(state)}
+
+    def beside_reconcile(state: AnalysisState) -> list[Send | str]:
+        for perspective, number in state.get("missing") or []:
+            logger.info("writing up a confirmed mistake that %s left out", perspective)
+        return ["reconcile", *(Send("write_mistake", {**state, "missing": [one]})
+                               for one in state.get("missing") or [])]
+
+    async def write_node(state: AnalysisState) -> dict:
+        perspective, number = state["missing"][0]
+        return await write_mistake(state, client, Perspective(perspective), number)
+
     async def synthesis_node(state: AnalysisState) -> dict:
         await _announce(on_stage, "synthesising")
         _note(on_progress, "synthesise", "working", "Ranking the actions that matter most")
@@ -392,9 +423,16 @@ def build_graph(
     #
     # Retrieval and the planner run in the same step, so each specialist waits
     # for both: a list of sources makes the edge a join rather than two triggers.
+    strict = knowledge is not None and get_settings().knowledge_strict_plan
     for perspective in Perspective:
         graph.add_edge("plan" if knowledge is not None else ["retrieve", "plan"], perspective.value)
-        graph.add_edge(perspective.value, "reconcile")
+        graph.add_edge(perspective.value, "cover" if strict else "reconcile")
+    if strict:
+        # A missing mistake is written beside the duplicate check, so it adds little time.
+        graph.add_node("cover", cover_node)
+        graph.add_node("write_mistake", write_node)
+        graph.add_conditional_edges("cover", beside_reconcile, ["reconcile", "write_mistake"])
+        graph.add_edge("write_mistake", "synthesise")
     graph.add_edge("reconcile", "synthesise")
     graph.add_edge("synthesise", END)
 
@@ -510,6 +548,8 @@ async def run_analysis(
         ],
         "assignments": final.get("assignments") or {},
         "faults": final.get("faults") or [],
+        "votes": final.get("votes") or {},
+        "written_mistakes": final.get("missing") or [],
         "first_look": final.get("first_look") or [],
         "strength": final.get("strength") or "",
         "corrections": final.get("corrections") or [],
