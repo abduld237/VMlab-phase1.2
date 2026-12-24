@@ -25,6 +25,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 Box = tuple[int, int, int, int]
+Outline = Sequence[tuple[float, float]]
 
 # How far a colour has to be from the photo's, of 255, to count as changed. The same scene
 # drawn twice differs by 3 to 8 on fine patterns.
@@ -406,10 +407,11 @@ class _AlongEdges:
         return np.clip((self._mean(slope) * self.guide).sum(2) + self._mean(base), 0, 1)
 
 
-def _inside(outline: Sequence[tuple[float, float]], w: int, h: int, slack: float) -> np.ndarray:
-    """1 well inside the outline, -1 well outside, in between over `slack` pixels each way."""
+def _inside(outlines: Sequence[Outline], w: int, h: int, slack: float) -> np.ndarray:
+    """1 well inside an outline, -1 well outside, in between over `slack` pixels each way."""
     shape = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(shape).polygon([tuple(point) for point in outline], fill=255)
+    for outline in outlines:
+        ImageDraw.Draw(shape).polygon([tuple(point) for point in outline], fill=255)
     return 2 * np.asarray(shape.filter(ImageFilter.BoxBlur(slack)), dtype=np.float32) / 255 - 1
 
 
@@ -424,9 +426,7 @@ def _pick(values: np.ndarray, at: np.ndarray) -> np.ndarray:
     return upper * (1 - fy) + lower * fy
 
 
-def _snapped(
-    outline: Sequence[tuple[float, float]], belongs: np.ndarray, edges: np.ndarray, reach: int
-) -> np.ndarray:
+def _snapped(outline: Outline, belongs: np.ndarray, edges: np.ndarray, reach: int) -> np.ndarray:
     """The outline, laid on the edge that is really there, at most `reach` pixels away.
 
     `belongs` is above 0 where a pixel looks like the item and below 0 where it looks like
@@ -471,22 +471,23 @@ def _snapped(
     return line + offset[:, None] * outward
 
 
-def _drawn(outline: np.ndarray, w: int, h: int) -> np.ndarray:
-    """How much of each pixel lies inside the outline."""
+def _drawn(outlines: Sequence[np.ndarray], w: int, h: int) -> np.ndarray:
+    """How much of each pixel lies inside the outlines."""
     shape = Image.new("L", (4 * w, 4 * h), 0)
-    ImageDraw.Draw(shape).polygon([(4 * x, 4 * y) for x, y in outline], fill=255)
+    for outline in outlines:
+        ImageDraw.Draw(shape).polygon([(4 * x, 4 * y) for x, y in outline], fill=255)
     return np.asarray(shape.resize((w, h), Image.BOX), dtype=np.float32) / 255
 
 
 def cut_out(
     before: np.ndarray, without: np.ndarray, item: Box, *, all_items: Sequence[Box] = (),
-    solid: bool = True, outline: Sequence[tuple[float, float]] = (), loose: bool = False,
+    solid: bool = True, outlines: Sequence[Outline] = (), loose: bool = False,
 ) -> Item | None:
     """The item in `item`, found by comparing the photo with an edit that took it away.
 
     Four hints are put together: where the two pictures differ, which colours belong to
-    the item and which to its surroundings, a rough `outline` if there is one, and the
-    edges in the photo. `without` is a whole edit from `fit`, because how much the two
+    the item and which to its surroundings, rough `outlines` if there are any (one for
+    each piece, if parts of it stand apart), and the edges in the photo. `without` is a whole edit from `fit`, because how much the two
     differ where nothing was taken away tells how much is just noise. For something
     `solid`, places where it happens to look like the wall behind it still belong to it;
     through a plant or a chair one sees the wall. With `loose`, bits beside the item that
@@ -528,15 +529,15 @@ def cut_out(
 
     hints, typical = 1.6 * np.clip(differs / least - 1, -1, 1.5), tight
     certain = np.zeros((h, w), bool)
-    if len(outline) > 2:
-        points = [((x - wx0) / less, (y - wy0) / less) for x, y in outline]
+    if outlines:
+        pieces = [[((x - wx0) / less, (y - wy0) / less) for x, y in outline] for outline in outlines]
         slack = 2 + 0.025 * float(min(tight.any(0).sum(), tight.any(1).sum()))
-        inside, far = _inside(points, w, h, slack), _inside(points, w, h, 4 * slack)
+        inside, far = _inside(pieces, w, h, slack), _inside(pieces, w, h, 4 * slack)
         # Just outside, only what clearly went away with it, and further out nothing.
         hints = hints + np.where(inside > 0, 0.8 * inside, 1.8 * inside + 3 * np.minimum(far, 0))
         typical = inside > 0
         if solid:  # inside, it is the item whatever it looks like
-            certain = _thin(_inside(points, w, h, 0) > 0, max(1, round(0.4 * slack)))
+            certain = _thin(_inside(pieces, w, h, 0) > 0, max(1, round(0.4 * slack)))
     sure = (differs > 1.5 * least) & typical
     mask = _thin(sure, 2) if _thin(sure, 2).sum() > 50 else sure
     if mask.sum() < 0.05 * tight.sum():
@@ -547,15 +548,15 @@ def cut_out(
     def bits() -> np.ndarray:
         """What was traced, and with `loose` what went away beside it, in full size."""
         found = np.zeros((h, w), bool)
-        if len(outline) > 2:
-            found = _inside(points, w, h, 0) > 0
+        if outlines:
+            found = _inside(pieces, w, h, 0) > 0
         if loose:
             colour = _look_up(_colours(photo[sure]), photo) > around_it
             found |= _thick((differs > 1.5 * least) & (colour | near), 1)
         picture = Image.fromarray((found * 255).astype(np.uint8))
         return np.asarray(picture.resize((full_w, full_h), Image.NEAREST)) > 0
 
-    if solid and len(outline) > 2:
+    if solid and outlines:
         its_own = _look_up(_colours(photo[typical & (differs > least)]), photo)
         colour = np.clip(np.log((its_own + 2e-5) / (around_it + 2e-5)) / 3, -1, 1)
         belongs = np.clip(0.8 * np.clip(differs / least - 1, -1, 1.5) + 0.8 * colour, -1.5, 1.5)
@@ -563,8 +564,8 @@ def cut_out(
         edges = np.hypot(np.gradient(soft, axis=0), np.gradient(soft, axis=1)).max(2)
         band = _thick(inside > 0, 4) & ~_thin(inside > 0, 4)
         edges = np.clip(edges / max(6.0, float(np.percentile(edges[band], 90))), 0, 1)
-        line = _snapped(points, belongs, edges, max(3, round(0.6 * slack)))
-        cover = _drawn(line * less, full_w, full_h)
+        lines = [_snapped(piece, belongs, edges, max(3, round(0.6 * slack))) for piece in pieces]
+        cover = _drawn([line * less for line in lines], full_w, full_h)
         cover = _share_by_colour(own, behind, cover, max(2, round(1.5 * less)))
         # Hair-thin bits beside something solid are remains of what stood next to it.
         body = _thick(_thin(cover > 0.3, 1), 1)

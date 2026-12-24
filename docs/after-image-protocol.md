@@ -181,3 +181,22 @@ Practice cost $1.29 of $1.30.
 5. The marks, the photos, the reviews and the rules for judging did not change.
 
 The code and the prompts are frozen with the commit that adds these lines. $41.65 spent in all.
+
+## Test, first attempt: missed before anything was drawn
+
+The six plans (run `test`, $0.107): 1 point shown on photo 2, 1 on Ar_24, 0 on Ar23, 2 on 10, 0 on 17,
+2 on 3. The mark "at least two changes on 4 of 6 photos" can no longer be met, whatever the pictures look
+like. So nothing was drawn, and the money is kept.
+
+**Why.** 44 points, 6 of them shown. The others turn, tilt, smooth or stand something up (12), concern
+something that is partly covered (8) or does not fit (7), add something (8), replace something (2) or are
+unclear (1). The planner tried to carry out the wording of the advice, and most advice is worded in a way that
+moving things cannot show, above all in clothes shops.
+
+**What is changed.** The planner looks at the problem a point describes, not only at the wording of its
+advice. If the advice itself cannot be shown, another move that makes the same problem visibly smaller is
+allowed. The app shows both, the step in the picture and the advice. In return the check gets one more
+question: is the problem really smaller in the picture, and nothing else worse?
+
+These six photos are practice photos from now on. A second test needs other photos, drawn by lot from the
+eight that nobody has used for pictures yet (1, 4, 6, 9, 12, 14, 18, Ar22), with the same marks.

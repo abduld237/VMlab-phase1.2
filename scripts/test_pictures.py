@@ -225,7 +225,7 @@ async def plan(photos: list[str], run: str) -> None:
 
         client.complete = kept
         begun = time.monotonic()
-        moves, left_out, cost = await rearrange.plan_moves(
+        _, _, cost = await rearrange.plan_moves(
             client, photo=pixels(source), points=points(photo), standards=standards
         )
         (folder / "plan.json").write_text(json.dumps({
@@ -248,29 +248,33 @@ def planned(photo: str, run: str):
     height, width = pixels(source).shape[:2]
     seen = Image.new("RGB", (width, height))
     seen.thumbnail((rearrange.INVENTORY_MAX_PX, rearrange.INVENTORY_MAX_PX))
-    moves, left_out = rearrange.read_plan(
+    places, left_out = rearrange.read_plan(
         rearrange.PicturePlan.model_validate(kept["answer"]), points(photo), scale=width / seen.width,
         width=width, height=height, limit=get_settings().rearrange_max_changes,
     )
-    return moves, left_out, kept
+    return places, left_out, kept
 
 
 def show_plan(photo: str, run: str) -> None:
     """Red: where something stands now. Green: where it goes."""
-    moves, left_out, kept = planned(photo, run)
+    places, left_out, kept = planned(photo, run)
+    instead_of = {move.number: place[0].number for place in places for move in place[1:]}
+    moves = [move for place in places for move in place]
     _, source = review_of(photo)
     base = pixels(source)
     picture = Image.fromarray(base)
     pen = ImageDraw.Draw(picture)
-    print(f"--- {photo}: {len(moves)} drawn, {len(left_out)} not; {kept['seconds']}s ${kept['cost_usd']:.4f}")
+    print(f"--- {photo}: {len(places)} places, {len(left_out)} not; {kept['seconds']}s ${kept['cost_usd']:.4f}")
     for move in moves:
         for thing in move.things:
             pen.rectangle(thing.now, outline=(230, 20, 20), width=3)
             if thing.new:
                 pen.rectangle(thing.new, outline=(0, 200, 60), width=3)
             pen.text((thing.now[0] + 6, thing.now[1] + 4), str(move.number), fill=(255, 255, 0), font_size=34)
-        print(f"  {move.number} {'move' if move.things[0].new else 'take away'}: {move.order}\n"
-              f"      behind: {move.behind}\n      caption: {move.caption}")
+        spare = f" (only if {instead_of[move.number]} is impossible)" if move.number in instead_of else ""
+        print(f"  {move.number} {'move' if move.things[0].new else 'take away'}{spare}: {move.order}\n"
+              f"      behind: {move.behind}\n      caption: {move.caption}\n"
+              f"      gain: {move.gain}{'' if move.as_advised else '   (ANOTHER WAY than the advice)'}")
         for thing in move.things:
             print(f"      - {thing.what} {thing.now} -> {thing.new}")
     for item in left_out:
@@ -297,7 +301,7 @@ async def draw(photos: list[str], run: str, name: str) -> None:
         folder.mkdir(parents=True, exist_ok=True)
         review, source = review_of(photo)
         base = pixels(source)
-        moves, left_out, _ = planned(photo, run)
+        places, left_out, kept_plan = planned(photo, run)
         tries: list[dict] = []
         answers: list[dict] = []
         begun = time.monotonic()
@@ -318,7 +322,7 @@ async def draw(photos: list[str], run: str, name: str) -> None:
             client.complete = kept
             edited = await rearrange.rearrange_display(
                 client, photo=source, findings=findings, actions=review["actions"],
-                planned=(moves, left_out), on_try=lambda t: tries.append(_keep(folder, t, base)),
+                planned=(places, left_out, kept_plan["seconds"]), on_try=lambda t: tries.append(_keep(folder, t, base)),
             )
         if edited.data:
             (folder / "after.webp").write_bytes(edited.data)

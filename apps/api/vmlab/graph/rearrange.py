@@ -11,17 +11,21 @@ the model does well is to take something away and continue what was behind it. S
 all it is asked for. The item is cut out of the photo, and its own pixels are put down at
 the new place (vmlab.graph.spots). Every item in the picture is the shop's own photo.
 
-    plan -> one worker per point -> paste
+    plan -> one worker per place -> paste
               measure -> take away, cut out, lay down -> check -> keep it, again, or leave it
 
 * `plan` looks at the photo with every point of the review and the standards it names,
-  and says which items go where. What would add, replace or turn something is not drawn.
-  It is listed with the reason.
+  and says which items go where. If the advice itself needs more than moving, it looks for
+  a move that eases the same problem. What only something new would help is not drawn. It
+  is listed with the reason.
 * `measure` looks at the enlarged place: the exact outline of each item, the free space
   where it goes, and where its foot comes down. What does not fit ends here.
-* `check` compares the place before and after: same items, nothing cut, standing right.
-  It says what is wrong, and only that is done again: the outline, the edit or the spot.
-* A place that is still refused after the last try stays as it was.
+* `check` compares the place before and after: same items, nothing cut, standing right, and
+  the problem smaller. It says what is wrong, and only that is done again: the outline, the
+  edit or the spot.
+* Points that need the same items or the same spot share a worker. If the more important
+  one turns out to be impossible, the next one gets its turn.
+* A place where nothing passes the check stays as it was.
 """
 
 from __future__ import annotations
@@ -132,36 +136,43 @@ def standards_of(chunks: list[RetrievedChunk]) -> dict[str, str]:
 
 # ------------------------------------------------------------------- plan ----
 
-PLAN_PROMPT = """You prepare the "after" picture of a shop display review. It is the shop's own photograph with some of the review's advice carried out by moving things that are already in it. Items are not drawn: each one is cut out of the photograph, what was behind it is filled in, and its own pixels are put down at the new place. So the shop sees its own items, and only their places change.
+PLAN_PROMPT = """You prepare the "after" picture of a shop display review. It is the shop's own photograph, rearranged so that the problems the review found become visibly smaller. Items are not drawn: each one is cut out of the photograph, what was behind it is filled in, and its own pixels are put down at another place. So the shop sees its own items, and only their places change.
 
-THE ADVICE, the most important first
+Work like an experienced visual merchandiser who has nothing but their hands. Whole items can be carried to another place, and what the advice says to remove can be taken away. Nothing can be turned, opened, folded, smoothed, repaired or brought in.
+
+THE REVIEW, the most important point first
 {points}
 
 WHAT THE STANDARDS NAMED THERE SAY
 {standards}
 
-Answer for EVERY number whether and how the picture can show it.
+Answer for EVERY number. Look for what the picture can show in this order:
+1. The advice itself, or a part of it that makes sense alone.
+2. If the advice needs more than hands: another move that makes the problem under "Seen" visibly smaller. For example, what stands in front is drawn aside instead of turning the thing behind it; a product that gets lost before its backdrop changes places with one that stands out there; items change places so that their heights form a clear step; a single item joins its group; a crowded spot gives an item to an empty one. Such a move follows the standards named, goes against no advice, and makes nothing else worse: no new hole, no blocked view, no crowding.
+3. If only something else would help, it is not carried out, but marked in the picture.
+Every place is measured afterwards on an enlarged picture, and what does not fit is sorted out there. So if you only doubt whether the room is wide enough or an edge is covered, choose "move".
 
 "move": one to four items go to another place. Each of them
 - can be seen whole now: nothing stands in front of any part of it. Only the front edge of its shelf may cover its foot, if there is such an edge at the new place too
-- keeps its pose and the side it shows: it is not turned, opened, folded, laid down or stood up
-- goes to a place that can be seen in the photograph, carries it, and is free or becomes free in the same step. The free stretch there has to be wider than the thing
+- keeps its pose and the side it shows
+- goes to a place that can be seen in the photograph, carries it, and is free or becomes free in the same step
 - moves far enough to be noticed at a glance, at least a quarter of its own width
 Items that stand together and keep their arrangement can move as one.
 
-"take_away": the advice itself says that something is removed.
+"take_away": the advice itself says that something is removed. Nothing else may disappear.
 
-"not_shown": everything else, with why_not
-- "adds": it brings in something that is not in the photograph, such as a ticket, sign, price, stand, riser, panel, light, more stock or another product
-- "replaces": it replaces, reprints, recolours, repairs or rebuilds something
-- "turned": an item would have to be turned, opened, folded, laid down or shown from another side
-- "hidden": an item that has to move is partly covered by something else or cut off by the edge of the photograph
-- "no_room": the thing is wider or higher than the free space where the advice puts it
+"not_shown": everything else. It is only marked where it belongs, with why_not
+- "adds": only something new would help, such as a ticket, sign, price, stand, riser, panel, light or more stock
+- "replaces": something has to be replaced, reprinted, recoloured, repaired or rebuilt
+- "turned": something has to be turned, opened, folded, smoothed or stood up
+- "hidden": what has to move is clearly covered in part by something else or cut off by the edge of the photograph
+- "no_room": the thing is much wider or higher than the free space where it should go
 - "unclear": the item or its new place is too small or too dark, or the move too short to be noticed
-- "conflict": it moves the same items as a more important point, needs the same place, undoes that point or makes it pointless
-Show every point that can be shown truthfully, at most {limit}: the most important first, and between equals the one that is easiest to see. If only a part of the advice can be shown and makes sense alone, show that part. If things stand one behind the other and the advice draws them apart, move the one in front: it can be seen whole, and what it covered is then completed.
+Show every point that can be shown well. If things stand one behind the other and should be drawn apart, move the one in front: it can be seen whole, and what it covered is then completed.
+Each step stands alone. It starts from the photograph as it is, and its order names no other step. If two points need the same items or the same place, or one would undo the other, plan both all the same and name them in not_with: the more important one is tried first, and the other one gets its turn if that turns out to be impossible.
 
 For a point that is shown give
+- as_advised: true if the step is the advice or a part of it, false if it is another way to ease the same problem
 - items: one entry for each thing that moves or goes, with
   - what: how many, colour, kind and where it stands ("the black fluted planter, the leftmost pot on the upper-left shelf")
   - now: the box around it where it stands now, tight, as {box_rule}
@@ -169,12 +180,17 @@ For a point that is shown give
 - behind: what comes into view where the things stood, judged by what can be seen around them ("the lower right corner of the poster, the dark wall panel and the shelf")
 - order: the change in one or two plain sentences: what goes where, on which shelf or surface and next to what. Whoever reads it sees only this part of the photograph, so name neighbours that are there, and no pixels
 - caption: for the shop owner, at most 14 words, what was done, in the past tense ("Moved the black planter to the right, clear of the poster")
+- gain: for the shop owner, at most 14 words, what is better now ("The poster and the planter can both be seen whole")
+- not_with: the numbers of the points whose step cannot be carried out together with this one, usually none
 - why_not: empty
 
 For a point that is not shown give
 - why_not, and as caption the advice in at most 12 words ("Add a small price ticket below the chair")
-- items: one entry with the box "now" of the place it concerns, if it can be pointed at, the rest of it empty
-- behind, order: empty"""
+- items: one entry for its mark in the picture, with
+  - what: the thing it is about, in at most 8 words
+  - now: the box around that thing, or for "adds" around the spot where the new thing belongs, no larger than needed
+  - new: only if the thing should go somewhere else: the box where the advice wants it, also if it does not fit there. Otherwise an empty list
+- as_advised: true, and behind, order, gain, not_with: empty"""
 
 
 class PlannedItem(BaseModel):
@@ -186,11 +202,14 @@ class PlannedItem(BaseModel):
 class PlannedPoint(BaseModel):
     point: int = Field(description="The number of the advice")
     how: Literal["move", "take_away", "not_shown"]
-    why_not: Literal["", "adds", "replaces", "turned", "hidden", "no_room", "unclear", "conflict"]
+    as_advised: bool
+    not_with: list[int]
+    why_not: Literal["", "adds", "replaces", "turned", "hidden", "no_room", "unclear"]
     items: list[PlannedItem]
     behind: str
     order: str
     caption: str
+    gain: str
 
 
 class PicturePlan(BaseModel):
@@ -205,7 +224,7 @@ class Thing:
     now: Box
     new: Box | None
     solid: bool = True
-    outline: tuple[tuple[float, float], ...] = ()
+    outlines: tuple[tuple[tuple[float, float], ...], ...] = ()  # one for each piece of it
 
 
 @dataclass(frozen=True)
@@ -218,10 +237,24 @@ class Move:
     behind: str
     order: str
     caption: str
+    gain: str = ""
+    as_advised: bool = True  # False: another way to ease the same problem
+    not_with: tuple[int, ...] = ()  # points that cannot be shown together with this one
 
     @property
     def boxes(self) -> list[Box]:
         return [box for thing in self.things for box in (thing.now, thing.new) if box]
+
+    def collides(self, other: Move) -> bool:
+        return (
+            other.number in self.not_with or self.number in other.not_with
+            or any(_shared(a, b) > 0.03 for a in self.boxes for b in other.boxes)
+        )
+
+
+# What one worker can do at a place, the most important first. The next one gets its turn
+# if the one before turns out to be impossible.
+Place = list[Move]
 
 
 def _box(raw: list[int], scale: float, width: int, height: int) -> Box | None:
@@ -252,9 +285,7 @@ def _far_enough(thing: Thing) -> bool:
     return across >= 0.15 * (a[2] - a[0]) or down >= 0.15 * (a[3] - a[1])
 
 
-def plan_prompt(
-    points: list[Point], standards: dict[str, str], *, width: int, height: int, limit: int
-) -> str:
+def plan_prompt(points: list[Point], standards: dict[str, str], *, width: int, height: int) -> str:
     lines = []
     for number, point in enumerate(points, 1):
         head = f"{number}. "
@@ -266,7 +297,7 @@ def plan_prompt(
     named = [name for point in points for name in point.sources]
     texts = [f"{name}: {standards[name]}" for name in dict.fromkeys(named) if name in standards]
     return PLAN_PROMPT.format(
-        points="\n".join(lines), standards="\n".join(texts) or "(none)", limit=limit,
+        points="\n".join(lines), standards="\n".join(texts) or "(none)",
         box_rule=PIXEL_RULE.format(width=width, height=height),
     )
 
@@ -283,7 +314,7 @@ def _picture_part(picture: Image.Image, quality: int = 90) -> dict[str, Any]:
 async def plan_moves(
     client: OpenRouterClient, *, photo: np.ndarray, points: list[Point],
     standards: dict[str, str],
-) -> tuple[list[Move], list[dict[str, Any]], float]:
+) -> tuple[list[Place], list[dict[str, Any]], float]:
     """What the picture shows, what it leaves out and why, and what the call cost."""
     settings = get_settings()
     height, width = photo.shape[:2]
@@ -293,8 +324,7 @@ async def plan_moves(
         model=settings.reasoning_model,
         messages=[{"role": "user", "content": [
             {"type": "text", "text": plan_prompt(
-                points, standards, width=seen.width, height=seen.height,
-                limit=settings.rearrange_max_changes,
+                points, standards, width=seen.width, height=seen.height
             )},
             _picture_part(seen),
         ]}],
@@ -305,18 +335,21 @@ async def plan_moves(
         reasoning={"effort": settings.rearrange_effort} if settings.rearrange_effort else None,
     )
     plan = PicturePlan.model_validate(completion.as_json())
-    moves, left_out = read_plan(
+    places, left_out = read_plan(
         plan, points, scale=width / seen.width, width=width, height=height,
         limit=settings.rearrange_max_changes,
     )
-    return moves, left_out, completion.cost_usd
+    return places, left_out, completion.cost_usd
 
 
 def read_plan(
     plan: PicturePlan, points: list[Point], *, scale: float, width: int, height: int, limit: int
-) -> tuple[list[Move], list[dict[str, Any]]]:
-    """The plan in pixels of the photo. What cannot be carried out like that is left out."""
-    moves: list[Move] = []
+) -> tuple[list[Place], list[dict[str, Any]]]:
+    """The plan in pixels of the photo. What cannot be carried out like that is left out.
+
+    Points that get in each other's way share a place: the more important one is tried first.
+    """
+    places: list[Place] = []
     left_out: list[dict[str, Any]] = []
     answered: set[int] = set()
     for planned in sorted(plan.points, key=lambda p: p.point):
@@ -329,27 +362,35 @@ def read_plan(
         for item in planned.items[:4]:
             now, new = (_box(raw, scale, width, height) for raw in (item.now, item.new))
             if now:
-                things.append(Thing(clean_action(item.what), now, new if planned.how == "move" else None))
+                # The wording of a sign may be named here: the thing is taken away, not drawn.
+                gone = planned.how == "take_away"
+                things.append(Thing(" ".join(item.what.split()), now, None if gone else new))
         move = Move(
             number=number, point=point, things=tuple(things), behind=clean_action(planned.behind),
-            order=clean_action(planned.order), caption=planned.caption.strip(),
+            order=" ".join(planned.order.split()), caption=planned.caption.strip(),
+            gain=planned.gain.strip(), as_advised=planned.as_advised, not_with=tuple(planned.not_with),
         )
+        in_the_way = [place for place in places if any(move.collides(other) for other in place)]
         if planned.how == "not_shown":
             reason = planned.why_not or "unclear"
         elif not things or not move.order or (planned.how == "move" and not all(t.new for t in things)):
             reason = "unclear"
         elif not any(_far_enough(thing) for thing in things):
             reason = "unclear"
-        elif any(_shared(a, b) > 0.03 for other in moves for a in move.boxes for b in other.boxes):
+        elif len(in_the_way) > 1:
             reason = "conflict"
-        elif len(moves) >= limit:
+        elif not in_the_way and len(places) >= limit:
             reason = "enough"
         if reason:
-            box = spots.around([thing.now for thing in things]) if things else None
-            left_out.append(_left_out(number, point, planned.caption, reason, box, width, height))
+            left_out.append({
+                "reason": reason, "how": planned.how,
+                **_described(number, point, planned.caption, [(t.now, t.new) for t in things], (width, height)),
+            })
+        elif in_the_way:
+            in_the_way[0].append(move)
         else:
-            moves.append(move)
-    return moves, left_out
+            places.append([move])
+    return places, left_out
 
 
 # ---------------------------------------------------------------- measure ----
@@ -362,7 +403,7 @@ The change: {order}
 Go through the things in this order and measure each on this picture. Points are [x, y] and boxes {box_rule}. For each thing give
 - whole: true if all of it can be seen: nothing stands in front of any part of it, and no edge of the photograph cuts it off. The front edge of its shelf may cover its foot if there is such an edge at the new place too
 - solid: false if one can see through parts of it, as with a plant, a chair, a rack or a wire basket, otherwise true
-- outline: 16 to 32 points, clockwise, exactly along the visible edge of the thing with everything that belongs to it (contents, handles, straps, labels, leaves), without its shadow and without its neighbours. Put a point on every corner and enough points on every curve
+- outlines: one outline if the thing is in one piece. If it is a group with a gap between its parts, one for each part that stands apart, and together they take in all of the group. Each has 16 to 32 points, clockwise, exactly along the visible edge with everything that belongs to it (contents, handles, straps, labels, leaves), without its shadow and without its neighbours. Put a point on every corner and enough points on every curve
 - room: [left, right], the free stretch at the new place at the height of the thing: from the edge of whatever is on its left to the edge of whatever is on its right. What moves away in the same change does not count. An empty list if the thing is taken away
 - new: the box it fills afterwards, inside that room. The same size as now, larger or smaller only if it comes nearer or goes further away. Its lower edge lies exactly where things on that surface touch it: compare with its neighbours there. An empty list if the thing is taken away{again}"""
 
@@ -370,7 +411,7 @@ Go through the things in this order and measure each on this picture. Points are
 class Measured(BaseModel):
     whole: bool
     solid: bool
-    outline: list[list[int]]
+    outlines: list[list[list[int]]]
     room: list[int]
     new: list[int]
 
@@ -379,17 +420,24 @@ class Measurements(BaseModel):
     things: list[Measured]
 
 
-def _outline(raw: list[list[int]], scale: float, left: int, top: int, box: Box) -> tuple[tuple[float, float], ...]:
-    """The outline in pixels of the photo, or none if it does not belong to the box."""
-    points = tuple((point[0] * scale + left, point[1] * scale + top) for point in raw if len(point) == 2)
-    if len(points) < 4:
+def _outlines(
+    raw: list[list[list[int]]], scale: float, left: int, top: int, box: Box
+) -> tuple[tuple[tuple[float, float], ...], ...]:
+    """The outlines in pixels of the photo, or none if they do not belong to the box."""
+    pieces = tuple(
+        tuple((point[0] * scale + left, point[1] * scale + top) for point in piece)
+        for piece in raw
+        if len(piece) >= 4 and all(len(point) == 2 and min(point) >= 0 for point in piece)
+    )
+    if not pieces or len(pieces) < len(raw):
         return ()
-    around = _around(points)
-    return points if min(_shared(around, box), _size(around) / _size(box), _size(box) / max(1, _size(around))) > 0.5 else ()
+    around = _around(pieces)
+    alike = min(_size(around), _size(box)) / max(1, _size(around), _size(box))
+    return pieces if min(_shared(around, box), alike) > 0.5 else ()
 
 
-def _around(points: Sequence[tuple[float, float]]) -> Box:
-    xs, ys = [x for x, _ in points], [y for _, y in points]
+def _around(pieces: Sequence[Sequence[tuple[float, float]]]) -> Box:
+    xs, ys = [x for piece in pieces for x, _ in piece], [y for piece in pieces for _, y in piece]
     return round(min(xs)), round(min(ys)), round(max(xs)), round(max(ys))
 
 
@@ -448,8 +496,8 @@ async def measure(
         return move, "unclear", completion.cost_usd
     things = []
     for thing, seen_ in zip(move.things, found, strict=True):
-        outline = _outline(seen_.outline, scale, x0, y0, thing.now)
-        now, new = _around(outline) if outline else thing.now, thing.new
+        outlines = _outlines(seen_.outlines, scale, x0, y0, thing.now)
+        now, new = _around(outlines) if outlines else thing.now, thing.new
         if new:
             if not seen_.whole:
                 return move, "hidden", completion.cost_usd
@@ -463,7 +511,7 @@ async def measure(
             new = _put_in(now, new, room)
             if new is None:
                 return move, "no_room", completion.cost_usd
-        things.append(Thing(thing.what, now, new, seen_.solid, outline))
+        things.append(Thing(thing.what, now, new, seen_.solid, outlines))
     exact_move = replace(move, things=tuple(things))
     if not any(_far_enough(thing) for thing in things):
         return exact_move, "unclear", completion.cost_usd
@@ -478,7 +526,7 @@ Keep everything else exactly as it is: every other item, its place, shape and co
 
 
 def draw_prompt(move: Move, *, marked: bool, problem: str = "") -> str:
-    whats = [thing.what for thing in move.things]
+    whats = [clean_action(thing.what) for thing in move.things]  # no wording for it to draw
     if len(whats) == 1:
         what = f"exactly one thing: {whats[0]}"
     else:
@@ -503,9 +551,9 @@ def draw_marks(things: Sequence[Thing], crop: Box, size: tuple[int, int]) -> byt
     line = max(3, round(max(size) / 250))
     for thing in things:
         x0, y0, x1, y1 = thing.now
-        points = thing.outline or ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
-        around = [((x - crop[0]) * sx, (y - crop[1]) * sy) for x, y in points]
-        pen.line([*around, around[0], around[1]], fill=(230, 20, 20, 255), width=line, joint="curve")
+        for piece in thing.outlines or [((x0, y0), (x1, y0), (x1, y1), (x0, y1))]:
+            around = [((x - crop[0]) * sx, (y - crop[1]) * sy) for x, y in piece]
+            pen.line([*around, around[0], around[1]], fill=(230, 20, 20, 255), width=line, joint="curve")
     buffer = io.BytesIO()
     layer.save(buffer, "PNG")
     return buffer.getvalue()
@@ -543,13 +591,23 @@ def crop_of(move: Move, photo: np.ndarray) -> Box:
     return spots.crop_around([thing.now for thing in move.things], photo.shape[1], photo.shape[0])
 
 
+@dataclass(frozen=True)
+class Emptied:
+    """A part of the photo as the model gave it back: without the things that move or go."""
+
+    crop: Box
+    pixels: np.ndarray = field(repr=False)  # as large as the crop
+
+    def takes_in(self, move: Move) -> bool:
+        """After a closer look the things can turn out larger than what was sent."""
+        x0, y0, x1, y1 = spots.around([thing.now for thing in move.things])
+        return self.crop[0] <= x0 and self.crop[1] <= y0 and x1 <= self.crop[2] and y1 <= self.crop[3]
+
+
 async def take_away(
     client: OpenRouterClient, *, photo: np.ndarray, move: Move, problem: str = ""
-) -> tuple[np.ndarray, str, float]:
-    """The part of the photo around the point, edited: without the things that move or go.
-
-    Returns it in the size of that part, with the prompt and the cost.
-    """
+) -> tuple[Emptied, str, float]:
+    """The part of the photo around the point, edited, with the prompt and the cost."""
     settings = get_settings()
     crop = x0, y0, x1, y1 = crop_of(move, photo)
     # A large place is drawn finer, or what is filled in would look soft beside the photo.
@@ -566,25 +624,25 @@ async def take_away(
         complexity=settings.rearrange_complexity or None, markup=marks,
     )
     edited = Image.open(io.BytesIO(data)).convert("RGB").resize((x1 - x0, y1 - y0), Image.LANCZOS)
-    return np.asarray(edited), prompt, completion.cost_usd
+    return Emptied(crop, np.asarray(edited)), prompt, completion.cost_usd
 
 
 def take_apart(
-    photo: np.ndarray, edited: np.ndarray, move: Move, *, loose: bool = False
+    photo: np.ndarray, edited: Emptied, move: Move, *, loose: bool = False
 ) -> Drawing | None:
     """The items cut out and the places they leave emptied. None if one of them is still there.
 
     With `loose`, bits beside them that went away in the edit are filled in too.
     """
-    crop = x0, y0, x1, y1 = crop_of(move, photo)
+    crop = x0, y0, x1, y1 = edited.crop
     part = photo[y0:y1, x0:x1]
     inside = [spots.moved(thing.now, crop) for thing in move.things]
-    edit = spots.fit(part, edited, inside)
+    edit = spots.fit(part, edited.pixels, inside)
     cuts = []
     for thing, box in zip(move.things, inside, strict=True):
         cut = spots.cut_out(
             part, edit.pixels, box, all_items=inside, solid=thing.solid, loose=loose,
-            outline=[(x - x0, y - y0) for x, y in thing.outline],
+            outlines=[[(x - x0, y - y0) for x, y in piece] for piece in thing.outlines],
         )
         if cut is None:
             return None
@@ -622,8 +680,9 @@ This is where the things of the order are, each as {box_rule}. AFTER is just as 
 {things}
 
 They were cut out of BEFORE and put down in AFTER, so look at that place especially.
+- eases: this step is meant to make the following problem smaller: "{problem}" Is it visibly smaller in AFTER, and nothing else worse, with no new hole, crowding or blocked view?
 - stands: each of them rests on its surface, neither floating nor sunk in, stands at a sensible distance from its neighbours, and covers no other item
-- fault: if any answer is false, where the problem is. "old_place": where the thing stood, something else is missing, new or drawn differently now. "thing": the moved thing itself is torn, incomplete or distorted, or has bits of its old surroundings on it. "new_place": the thing is whole, but stands in the wrong spot. Otherwise empty
+- fault: if any answer is false, where the problem is. "old_place": where the thing stood, something else is missing, new or drawn differently now. "thing": the moved thing itself is torn, incomplete or distorted, or has bits of its old surroundings on it. "new_place": the thing is whole, but stands in the wrong spot. "idea": all of it is carried out well, but the problem did not get smaller. Otherwise empty
 - better: only for "new_place": for each thing that was moved, in the order above, the box it should fill instead, in the same form. Keep the size it has now unless the size is the mistake. Otherwise an empty list"""
 
 
@@ -643,13 +702,14 @@ class Comparison(BaseModel):
 
 
 class PlacedComparison(Comparison):
+    eases: bool
     stands: bool
-    fault: Literal["", "old_place", "thing", "new_place"]
+    fault: Literal["", "old_place", "thing", "new_place", "idea"]
     better: list[list[int]]
 
     @property
     def fine(self) -> bool:
-        return super().fine and self.stands
+        return super().fine and self.stands and self.eases
 
 
 def _enlarged(part: np.ndarray, edge: int = 1024) -> Image.Image:
@@ -660,9 +720,9 @@ def _enlarged(part: np.ndarray, edge: int = 1024) -> Image.Image:
 
 async def compare(
     client: OpenRouterClient, *, before: np.ndarray, after: np.ndarray, orders: list[str],
-    things: Sequence[tuple[str, Box, Box | None]] = (),
+    things: Sequence[tuple[str, Box, Box | None]] = (), problem: str = "",
 ) -> tuple[Comparison, list[Box], float]:
-    """Are these the same items, and do the moved ones stand right?
+    """Are these the same items, do the moved ones stand right, and is the `problem` smaller?
 
     `things` are what the order is about, each with its place in `before` and in `after`
     (None if it was taken away). Both parts are shown enlarged. Returns the answer, better
@@ -682,7 +742,7 @@ async def compare(
             things="\n".join(
                 f"{n}. {what}: in BEFORE {at(now)}, in AFTER {at(new)}" for n, (what, now, new) in enumerate(things, 1)
             ),
-            box_rule=PIXEL_RULE.format(width=second.width, height=second.height),
+            box_rule=PIXEL_RULE.format(width=second.width, height=second.height), problem=problem,
         )
     completion = await client.complete(
         model=settings.rearrange_check_model or settings.reasoning_model,
@@ -733,17 +793,19 @@ class Try:
 
 
 class PlaceState(TypedDict, total=False):
-    move: Move
+    place: Place  # what is still to be tried here, the one at work first
+    move: Move  # the one at work, as it was measured
     attempt: int
     edits: int
     loose: bool  # bits beside the thing that went away with it are filled in too
     fault: str
     problem: str
     better: list[Box]
-    edited: np.ndarray
+    edited: Emptied
     drawing: Drawing | None
     record: Try
     verdict: Literal["fine", "again", "leave"]
+    reason: str  # why the point at work is not shown
     # What the worker hands back. Several workers end at the same time, so all of it adds up.
     drawn: Annotated[list[Drawing], operator.add]
     refused: Annotated[list[tuple[Move, str]], operator.add]
@@ -757,57 +819,67 @@ class PlaceResult(TypedDict, total=False):
 
 
 class PictureState(PlaceResult, total=False):
-    moves: list[Move]
+    places: list[Place]
     left_out: list[dict[str, Any]]
     result: EditedImage
 
 
-def _dot(box: Box, width: int, height: int) -> list[float]:
-    """The middle of a box in percent of the photo, where the page puts its number."""
-    return [round(50 * (box[0] + box[2]) / width, 1), round(50 * (box[1] + box[3]) / height, 1)]
+def _percent(box: Box, width: int, height: int) -> list[float]:
+    """A box in percent of the photo, so that the page can lay it over any size of it."""
+    return [round(100 * v / edge, 1) for v, edge in zip(box, (width, height, width, height), strict=True)]
 
 
-def _described(point: Point) -> dict[str, Any]:
+def _described(
+    number: int, point: Point, caption: str, places: Sequence[tuple[Box, Box | None]], size: tuple[int, int]
+) -> dict[str, Any]:
+    """What the page shows of a point, with its marks: where the things stand and where they go."""
     return {
+        "point": number, "caption": caption.strip() or point.advice,
+        "marks": [{"at": _percent(now, *size), "to": _percent(new, *size) if new else None} for now, new in places],
         "why": point.observation, "advice": point.advice, "perspective": point.perspective,
         "action": point.action, "sources": list(point.sources),
     }
 
 
-def _left_out(
-    number: int, point: Point, caption: str, reason: str, box: Box | None, width: int, height: int
-) -> dict[str, Any]:
-    return {
-        "point": number, "caption": caption.strip() or point.advice, "reason": reason,
-        "dots": [_dot(box, width, height)] if box else [], **_described(point),
-    }
+# A plan made earlier: the places, what is left out, and the seconds it took.
+Planned = tuple[list[Place], list[dict[str, Any]], float]
 
 
 def build_graph(
     client: OpenRouterClient, *, photo: np.ndarray, points: list[Point],
     standards: dict[str, str], on_try: Callable[[Try], None] | None = None,
-    planned: tuple[list[Move], list[dict[str, Any]]] | None = None,
+    planned: Planned | None = None,
 ):
     settings = get_settings()
     height, width = photo.shape[:2]
-    started = time.monotonic()
+    started = time.monotonic() - (planned[2] if planned else 0.0)
 
     def left() -> float:
         return settings.rearrange_timeout_seconds - (time.monotonic() - started)
 
     async def plan(state: PictureState) -> dict:
         if planned:
-            moves, left_out, cost = *planned, 0.0
+            places, left_out, cost = planned[0], planned[1], 0.0
         else:
-            moves, left_out, cost = await asyncio.wait_for(
+            places, left_out, cost = await asyncio.wait_for(
                 plan_moves(client, photo=photo, points=points, standards=standards), left()
             )
-        logger.info("after-image plan: %d of %d points shown", len(moves), len(points))
-        return {"moves": moves, "left_out": left_out, "cost_usd": cost}
+        logger.info("after-image plan: %d places for %d points", len(places), len(points))
+        return {"places": places, "left_out": left_out, "cost_usd": cost}
+
+    def begin(place: Place) -> dict:
+        """A fresh start with the first of what can be done at a place."""
+        return {
+            "place": place, "move": place[0], "attempt": 1, "edits": 0, "loose": False, "fault": "",
+            "problem": "", "better": [], "edited": None, "drawing": None,
+        }
 
     def to_places(state: PictureState):
-        """One worker per point."""
-        return [Send("place", {"move": move, "attempt": 1}) for move in state["moves"]] or "paste"
+        """One worker per place."""
+        return [Send("place", begin(place)) for place in state["places"]] or "paste"
+
+    def in_time() -> bool:
+        return time.monotonic() - started < settings.rearrange_retry_within_seconds
 
     def verdict(record: Try, *, another: bool) -> str:
         """Keep it, once more if there is a try and time left, or leave the place as it was."""
@@ -815,8 +887,7 @@ def build_graph(
             on_try(record)
         if record.fine:
             return "fine"
-        in_time = time.monotonic() - started < settings.rearrange_retry_within_seconds
-        return "again" if another and record.attempt < TRIES and in_time else "leave"
+        return "again" if another and record.attempt < TRIES and in_time() else "leave"
 
     def view_of(boxes: list[Box]) -> Box:
         return spots.grow(spots.around(boxes), 0.25, 90, width, height)
@@ -824,20 +895,20 @@ def build_graph(
     async def look_closer(state: PlaceState) -> dict:
         try:
             move, reason, cost = await asyncio.wait_for(
-                measure(client, photo=photo, move=state["move"], problem=state.get("problem", "")), left()
+                measure(client, photo=photo, move=state["move"], problem=state["problem"]), left()
             )
         except Exception as exc:  # noqa: BLE001 - then the plan's own boxes have to do
             logger.warning("after-image: measuring %s failed: %s", state["move"].number, exc or type(exc).__name__)
-            return {}
+            return {"verdict": "fine"}
         if reason:
-            return {"cost_usd": cost, "refused": [(state["move"], reason)], "verdict": "leave"}
+            return {"cost_usd": cost, "verdict": "leave", "reason": reason}
         return {"cost_usd": cost, "move": move, "verdict": "fine"}
 
     async def draw(state: PlaceState) -> dict:
-        move, better, edits = state["move"], state.get("better"), state.get("edits", 0)
-        fault, loose = state.get("fault", ""), state.get("loose", False)
+        move, better, edits = state["move"], state["better"], state["edits"]
+        fault, loose = state["fault"], state["loose"]
         record = Try(move.number, state["attempt"], view_of(move.boxes), move.things)
-        drawing, edited, begun = None, state.get("edited"), time.monotonic()
+        drawing, edited, begun = None, state["edited"], time.monotonic()
         try:
             if better:
                 drawing, record.moved_again = state["drawing"].placed(better), True
@@ -849,7 +920,8 @@ def build_graph(
                 drawing = state["drawing"]
             else:
                 # A new outline, or a more generous cut, is first tried on the edit there is.
-                if fault == "thing" or (fault == "old_place" and not loose):
+                again = fault == "thing" or (fault == "old_place" and not loose)
+                if again and edited and edited.takes_in(move):
                     loose = loose or fault == "old_place"
                     drawing = await asyncio.to_thread(take_apart, photo, edited, move, loose=loose)
                     if fault == "old_place" and drawing and not drawing.fills_more_than(state["drawing"]):
@@ -857,9 +929,9 @@ def build_graph(
                 if drawing is None and edits < EDITS:
                     edits += 1
                     edited, record.prompt, record.cost_usd = await asyncio.wait_for(
-                        take_away(client, photo=photo, move=move, problem=state.get("problem", "")), left()
+                        take_away(client, photo=photo, move=move, problem=state["problem"]), left()
                     )
-                    record.edit = edited
+                    record.edit = edited.pixels
                     drawing = await asyncio.to_thread(take_apart, photo, edited, move, loose=loose)
                 if drawing is None:
                     record.problem = "It was not taken away, or not all of it."
@@ -874,6 +946,7 @@ def build_graph(
             "move": move, "drawing": drawing, "edited": edited, "record": record,
             "problem": record.problem, "better": [],
             "fault": "edit" if record.problem else "", "loose": loose, "edits": edits, "cost_usd": record.cost_usd,
+            "reason": "changed",
             "verdict": verdict(record, another=edits < EDITS) if record.problem else "fine",
         }
 
@@ -892,6 +965,7 @@ def build_graph(
                     (thing.what, spots.moved(thing.now, view), new and spots.moved(new, view))
                     for thing, new in zip(move.things, places, strict=True)
                 ],
+                problem=move.point.observation or move.point.advice,
             ), left())
             record.fine, record.problem, record.verdict = seen.fine, seen.problem, seen.model_dump()
             fault = seen.fault or "old_place"
@@ -900,9 +974,10 @@ def build_graph(
             record.problem, fault = "It could not be checked.", "check"
         record.check_seconds, record.cost_usd = time.monotonic() - begun, record.cost_usd + cost
         # Only what was wrong is done again. If there is nothing left to try, the place stays.
-        another = {"new_place": bool(better), "old_place": not state["loose"]}.get(fault, True)
+        another = {"new_place": bool(better), "old_place": not state["loose"], "idea": False}.get(fault, True)
         another = another or (fault == "old_place" and state["edits"] < EDITS)
         return {
+            "reason": "no_gain" if fault == "idea" else "changed",
             "verdict": verdict(record, another=another), "problem": record.problem or "It does not match.",
             "fault": fault, "better": [(b[0] + x0, b[1] + y0, b[2] + x0, b[3] + y0) for b in better],
             "cost_usd": cost, "drawn": [drawing] if record.fine else [],
@@ -912,7 +987,15 @@ def build_graph(
         return {"attempt": state["attempt"] + 1}
 
     def leave(state: PlaceState) -> dict:
-        return {"refused": [(state["move"], "changed")]}
+        """The point is not shown. If something else can be done at this place, that is next."""
+        tried, *others = state["place"]
+        refused = [(tried, state["reason"])]
+        if others and in_time():
+            return {**begin(others), "refused": refused, "verdict": "again"}
+        return {"refused": refused + [(move, "conflict") for move in others], "verdict": "leave"}
+
+    def keep(state: PlaceState) -> dict:
+        return {"refused": [(move, "conflict") for move in state["place"][1:]]}
 
     worker = StateGraph(PlaceState, output_schema=PlaceResult)
     worker.add_node("measure", look_closer)
@@ -920,39 +1003,56 @@ def build_graph(
     worker.add_node("check", check)
     worker.add_node("retry", retry)
     worker.add_node("leave", leave)
+    worker.add_node("keep", keep)
     worker.add_edge(START, "measure")
-    worker.add_conditional_edges("measure", lambda s: s.get("verdict") == "leave", {True: END, False: "draw"})
+    worker.add_conditional_edges("measure", lambda s: s["verdict"], {"fine": "draw", "leave": "leave"})
     worker.add_conditional_edges(
         "draw", lambda s: s["verdict"], {"fine": "check", "again": "retry", "leave": "leave"}
     )
     worker.add_conditional_edges(
-        "check", lambda s: s["verdict"], {"fine": END, "again": "retry", "leave": "leave"}
+        "check", lambda s: s["verdict"], {"fine": "keep", "again": "retry", "leave": "leave"}
     )
     worker.add_conditional_edges("retry", lambda s: s["fault"] == "thing", {True: "measure", False: "draw"})
-    worker.add_edge("leave", END)
+    worker.add_conditional_edges("leave", lambda s: s["verdict"], {"again": "measure", "leave": END})
+    worker.add_edge("keep", END)
 
     async def put_together(state: PictureState) -> dict:
-        drawn = sorted(state.get("drawn") or [], key=lambda drawing: drawing.move.number)
-        left_out = [
-            *state["left_out"],
-            *(_left_out(m.number, m.point, m.point.advice, reason,
-                        spots.around([t.now for t in m.things]), width, height)
-              for m, reason in state.get("refused") or []),
+        size, drawn, refused = (width, height), [], list(state.get("refused") or [])
+        for drawing in sorted(state.get("drawn") or [], key=lambda drawing: drawing.move.number):
+            # Each was checked alone. After measuring, two items could still meet.
+            taken = [new for other in drawn for _, _, new in other.items]
+            if any(_shared(new, there) > 0.03 for _, _, new in drawing.items for there in taken):
+                refused.append((drawing.move, "conflict"))
+            else:
+                drawn.append(drawing)
+        shown = [
+            {
+                "how": "move" if drawing.items else "take_away",
+                "gain": drawing.move.gain, "as_advised": drawing.move.as_advised,
+                **_described(
+                    drawing.move.number, drawing.move.point, drawing.move.caption,
+                    [(now, new) for _, now, new in drawing.items]
+                    or [(thing.now, None) for thing in drawing.move.things], size,
+                ),
+            }
+            for drawing in drawn
         ]
+        left_out = state["left_out"] + [
+            {
+                "reason": reason, "how": "move" if any(thing.new for thing in move.things) else "take_away",
+                **_described(
+                    move.number, move.point, move.point.advice,
+                    [(thing.now, thing.new) for thing in move.things], size,
+                ),
+            }
+            for move, reason in refused
+        ]
+        # One row of numbers for the picture: first what was carried out, then what is marked.
+        left_out = sorted(left_out, key=lambda item: item["point"])
         changes = {
-            "changes": [
-                {
-                    "n": n, "point": drawing.move.number, "caption": drawing.move.caption,
-                    "how": "move" if drawing.items else "take_away",
-                    "dots": [_dot(new, width, height) for _, _, new in drawing.items]
-                    or [_dot(thing.now, width, height) for thing in drawing.move.things],
-                    **_described(drawing.move.point),
-                }
-                for n, drawing in enumerate(drawn, 1)
-            ],
-            "not_shown": sorted(left_out, key=lambda item: item["point"]),
+            "changes": [{"n": n, **item} for n, item in enumerate(shown, 1)],
+            "not_shown": [{"n": n, **item} for n, item in enumerate(left_out, len(shown) + 1)],
         }
-
         return {"result": EditedImage(
             data=await asyncio.to_thread(lambda: spots.lossless(carry_out(photo, drawn))) if drawn else b"",
             mime_type="image/webp",
@@ -978,13 +1078,13 @@ async def rearrange_display(
     actions: list[dict[str, Any]],
     standards: dict[str, str] | None = None,
     on_try: Callable[[Try], None] | None = None,
-    planned: tuple[list[Move], list[dict[str, Any]]] | None = None,
+    planned: Planned | None = None,
 ) -> EditedImage:
     """The user's photo with the review's points carried out where that needs nothing new.
 
-    `data` is empty when no point could be shown truthfully; `changes` then still says
-    where in the photo each point applies. Raises if the plan fails; a place that fails is
-    left as it was. `planned` is what `plan_moves` returned earlier: it is not made again.
+    `data` is empty when no point could be shown truthfully; `changes` then still marks
+    where in the photo each point belongs. Raises if the plan fails; a place that fails is
+    left as it was. A plan that was made earlier (`planned`) is not made again.
     """
     points = points_of(findings, actions)
     if not points:
