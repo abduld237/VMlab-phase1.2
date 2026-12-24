@@ -27,6 +27,10 @@ after it, and it ends before the plan, so the planner can hold the photo against
 standards' own pages and pictures before it chooses the issues. If the new search fails,
 that review carries on with the old search and the old prompts.
 
+With `knowledge_issue_search`, the plan also starts one search (`back_up`) for each issue
+that has no page behind it, beside the specialists. How many is only known then, which is
+what LangGraph's `Send` is for. The closing check gives the findings the pages it finds.
+
 Image validation happens before the graph, in the API layer, because a rejected
 image should never become an analysis row at all.
 """
@@ -39,6 +43,7 @@ import time
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Send
 
 from vmlab.config import get_settings
 from vmlab.graph.nodes import team
@@ -188,6 +193,32 @@ async def search_knowledge(
             "retrieval": int((time.monotonic() - started) * 1000), **found.timings_ms
         },
     }
+
+
+async def back_up(task: dict, client: OpenRouterClient, knowledge: Knowledge) -> dict:
+    """Look for the rule behind one issue that has none. Never fails or holds up a review.
+
+    `task` is what `Send` passes: this search's own input, not the review's state.
+    """
+    started = time.monotonic()
+    out: dict[str, Any] = {}
+    try:
+        page, cost = await asyncio.wait_for(
+            knowledge.back_up(
+                client, issue=task["issue"], photo_url=task["photo_url"],
+                tenant_id=task["tenant_id"], known=task["known"],
+            ),
+            timeout=get_settings().knowledge_issue_timeout_seconds,
+        )
+        out["cost_usd"] = cost
+        if page is not None:
+            out["backing"] = [{"issue": task["issue"], "page": page}]
+    except Exception as exc:  # noqa: BLE001 - the issue stays without a page, as before
+        logger.warning("no page looked up for an issue: %s", exc or type(exc).__name__)
+    out["stage_timings_ms"] = {
+        f"issue_search_{task['number']}": int((time.monotonic() - started) * 1000)
+    }
+    return out
 
 
 StageCallback = Any  # Callable[[str], Awaitable[None]] | None
@@ -382,6 +413,29 @@ def build_graph(
         graph.add_edge(START, "objects")
         graph.add_edge(START, "retrieve")
         graph.add_edge(["evidence", "objects", "retrieve"], "plan")
+        if get_settings().knowledge_issue_search and hasattr(knowledge, "back_up"):
+            async def back_up_node(task: dict) -> dict:
+                return await back_up(task, client, knowledge)
+
+            def searches(state: AnalysisState) -> list[Send] | str:
+                if not state.get("multimodal"):
+                    return END
+                shared = {
+                    "photo_url": agent_image_url(state["image_bytes"], RERANK_PX),
+                    "tenant_id": state.get("tenant_id"),
+                    "known": [page.id for page in team.pages_of(state)],
+                }
+                issues = (state.get("unbacked") or [])[: get_settings().knowledge_issue_searches]
+                return [
+                    Send("back_up", {**shared, "issue": issue, "number": n})
+                    for n, issue in enumerate(issues, 1)
+                ] or END
+
+            # Beside the three edges to the specialists below, in the same step: reconcile
+            # still runs once, when the last of them all is done.
+            graph.add_node("back_up", back_up_node)
+            graph.add_conditional_edges("plan", searches, ["back_up", END])
+            graph.add_edge("back_up", "reconcile")
     else:
         graph.add_edge("evidence", "retrieve")
         graph.add_edge("evidence", "plan")
@@ -462,6 +516,7 @@ async def run_analysis(
         "lookup": (prepared or {}).get("lookup") or {},
         "retrieved": {},
         "findings": [],
+        "backing": [],
         "stage_timings_ms": {},
         "stage_attempts": {},
         "model_versions": {},
@@ -478,6 +533,8 @@ async def run_analysis(
     )
     elapsed_ms = int((time.monotonic() - started) * 1000)
 
+    # Found after the plan. Like the pages before it, every section may be revised with them.
+    later = [found["page"].id for found in final.get("backing") or []]
     reconciled = final.get("reconciled") or final.get("findings", [])
     result = AnalysisResult(
         evidence=final["evidence"],
@@ -495,11 +552,10 @@ async def run_analysis(
         "completion_tokens": final.get("completion_tokens", 0),
         "errors": final.get("errors", []),
         # A page shared by all three specialists is listed once.
-        "retrieved_chunk_ids": list(dict.fromkeys(
-            chunk.id
-            for chunks in (final.get("retrieved") or {}).values()
-            for chunk in chunks
-        )),
+        "retrieved_chunk_ids": list(dict.fromkeys([
+            *(chunk.id for chunks in (final.get("retrieved") or {}).values() for chunk in chunks),
+            *later,
+        ])),
         "multimodal": bool(final.get("multimodal")),
         "objects": final.get("objects") or [],
         "lookup": final.get("lookup") or {},
@@ -509,6 +565,11 @@ async def run_analysis(
             for p in team.pages_of(final)
         ],
         "assignments": final.get("assignments") or {},
+        "unbacked": final.get("unbacked") or [],
+        "backing": [
+            {"issue": found["issue"], "source": team.name_of(found["page"]), "id": found["page"].id}
+            for found in final.get("backing") or []
+        ],
         "faults": final.get("faults") or [],
         "first_look": final.get("first_look") or [],
         "strength": final.get("strength") or "",
@@ -519,7 +580,7 @@ async def run_analysis(
         # on every analysis, and the whole point of them is being able to prove
         # after the fact which knowledge a tenant's result was built from.
         "evidence_refs": {
-            domain: [chunk.id for chunk in chunks]
+            domain: list(dict.fromkeys([*(chunk.id for chunk in chunks), *later]))
             for domain, chunks in (final.get("retrieved") or {}).items()
         },
     }

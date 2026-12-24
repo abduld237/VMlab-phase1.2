@@ -237,6 +237,12 @@ class Settings(BaseSettings):
     # Of those, pages the display does not break but that say how to do well what it does.
     knowledge_choice_pages: int = 4
     knowledge_passages: int = 2
+    # Search once more for every planned issue that no page is behind, while the specialists
+    # write; the closing check gets what is found. The first search runs before the plan, so
+    # an issue the planner sees for itself has never been looked up.
+    knowledge_issue_search: bool = False
+    knowledge_issue_searches: int = 6
+    knowledge_issue_timeout_seconds: float = 8.0
     # The short object list the agents read (graph/nodes/inventory.py). Empty model
     # means reasoning_model; 0 objects switches the step off.
     object_list_model: str = ""

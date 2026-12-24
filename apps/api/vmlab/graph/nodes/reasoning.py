@@ -18,6 +18,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
+from itertools import zip_longest
 from typing import Any
 
 from PIL import Image, ImageOps
@@ -31,6 +32,8 @@ from vmlab.graph.schemas import (
     CheckedPoint,
     CheckedSynthesis,
     Perspective,
+    SourcedPoint,
+    SourcedSynthesis,
     SpecialistFinding,
     SpecialistItem,
     SpecialistItemDraft,
@@ -638,6 +641,7 @@ async def _plan_from_pages(state: AnalysisState, client: OpenRouterClient) -> di
     stands_out = (state.get("lookup") or {}).get("stands_out") or []
     planned: dict[str, list[tuple[str, set[int]]]] = {p.value: [] for p in Perspective}
     seen: set[str] = set()
+    backed: set[str] = set()  # the issues with a reference page behind them
     for point in plan.issues:
         text = point.issue.strip()
         if not text or text.lower() in seen:
@@ -650,13 +654,20 @@ async def _plan_from_pages(state: AnalysisState, client: OpenRouterClient) -> di
             logger.info("dropped an issue about unrecognised objects only: %s", text)
             continue
         about = [f"PAGE {n}, {team.name_of(pages[n - 1])}" for n in point.pages if 1 <= n <= len(pages)]
-        planned[point.owner.value].append(
-            (f"{text} ({'; '.join(about)})" if about else text, set(point.lines))
-        )
+        if about:
+            text = f"{text} ({'; '.join(about)})"
+            backed.add(text)
+        planned[point.owner.value].append((text, set(point.lines)))
     faults = {n for n in plan.faults[:MAX_FAULTS] if 1 <= n <= len(stands_out)}
     if forgotten := _add_forgotten(planned, faults, stands_out):
         logger.info("the plan had left out a fault it confirmed: %s", "; ".join(forgotten))
     assignments = {name: [text for text, _ in points] for name, points in planned.items()}
+    # One from each section in turn, so that a limit on the searches leaves nobody out.
+    bare = [
+        point for turn in zip_longest(*planned.values()) for point in turn
+        if point and point[0] not in backed
+    ]
+    unbacked = [text for text, lines in sorted(bare, key=lambda point: not point[1] & faults)]
     checks = [
         {"source": team.name_of(pages[c.page - 1]), "seen": c.seen}
         for c in plan.checks if 1 <= c.page <= len(pages)
@@ -667,6 +678,7 @@ async def _plan_from_pages(state: AnalysisState, client: OpenRouterClient) -> di
     )
     return {
         "assignments": assignments,
+        "unbacked": unbacked,
         "faults": [stands_out[n - 1] for n in sorted(faults)],
         "first_look": plan.first_look,
         "strength": plan.strength,
@@ -1144,9 +1156,13 @@ def _finding_lines(findings: list[SpecialistFinding]) -> str:
 
 
 def _after_check(
-    findings: list[SpecialistFinding], checked: list[CheckedPoint]
+    findings: list[SpecialistFinding], checked: list[CheckedPoint],
+    backing: list[dict[str, Any]] | None = None,
 ) -> list[SpecialistFinding]:
     """The findings after the closing check, by their number in `_finding_lines`.
+
+    `backing` are the pages it could give as a source, by their number in
+    `team.source_lines`. A number that was not offered is ignored.
 
     A section keeps its last two whatever the check says: the check can be wrong too,
     and a section with one point reads as a failure.
@@ -1155,6 +1171,19 @@ def _after_check(
     goes = sorted((c for c in checked if c.verdict in order), key=lambda c: order[c.verdict])
     gone = [c.point for c in goes]  # wrong ones first, as a section may keep some of these
     better = {c.point: c.change.strip() for c in checked if c.verdict == "fix" and c.change.strip()}
+    sources: dict[int, list[str]] = {}
+    for c in checked:
+        if isinstance(c, SourcedPoint) and c.verdict not in order and 1 <= c.source <= len(backing or []):
+            label = team.name_of(backing[c.source - 1]["page"])
+            if label not in sources.setdefault(c.point, []):
+                sources[c.point].append(label)
+
+    def after(n: int, item: SpecialistItem) -> SpecialistItem:
+        update: dict[str, Any] = {"recommendation": better[n]} if n in better else {}
+        if new := [label for label in sources.get(n, []) if label not in item.supporting_rule_ids]:
+            update["supporting_rule_ids"] = [*item.supporting_rule_ids, *new]
+        return item.model_copy(update=update) if update else item
+
     kept, number = [], 0
     for finding in findings:
         numbered = list(enumerate(finding.items, number + 1))
@@ -1162,8 +1191,7 @@ def _after_check(
         own = {n for n, _ in numbered}
         out = [n for n in gone if n in own][: max(0, len(finding.items) - 2)]
         kept.append(finding.model_copy(update={"items": [
-            item.model_copy(update={"recommendation": better[n]}) if n in better else item
-            for n, item in numbered if n not in out
+            after(n, item) for n, item in numbered if n not in out
         ]}))
     return kept
 
@@ -1200,6 +1228,7 @@ async def synthesise(state: AnalysisState, client: OpenRouterClient) -> dict:
             ),
         },
     ]
+    backing = state.get("backing") or []
     if multimodal := bool(state.get("multimodal")):
         photo = full_photo_url(state)
         content = [{"type": "image_url", "image_url": {"url": photo}}] if photo else []
@@ -1210,10 +1239,13 @@ async def synthesise(state: AnalysisState, client: OpenRouterClient) -> dict:
                 strength=state.get("strength") or "(none given)",
                 unclear=team.unclear_lines(state.get("objects") or []),
                 quality="; ".join(quality),
+            ) + (
+                prompts.TEAM_SOURCES_USER.format(sources=team.source_lines(backing)) if backing else ""
             ),
         })
         messages = [
-            {"role": "system", "content": prompts.TEAM_SYNTHESIS_SYSTEM},
+            {"role": "system", "content": prompts.TEAM_SYNTHESIS_SYSTEM
+             + (prompts.TEAM_SOURCES_SYSTEM if backing else "")},
             {"role": "user", "content": content},
         ]
 
@@ -1221,7 +1253,7 @@ async def synthesise(state: AnalysisState, client: OpenRouterClient) -> dict:
         client,
         model=settings.reasoning_model,
         messages=messages,
-        schema=CheckedSynthesis if multimodal else Synthesis,
+        schema=(SourcedSynthesis if backing else CheckedSynthesis) if multimodal else Synthesis,
         hedge_after=settings.review_hedge_seconds if multimodal else None,
         max_tokens=3000,
         reasoning=_reasoning_for(settings.reasoning_effort),
@@ -1233,7 +1265,7 @@ async def synthesise(state: AnalysisState, client: OpenRouterClient) -> dict:
             overall_summary=parsed.overall_summary, actions=parsed.actions,
             uncertainty_note=parsed.uncertainty_note or None,
         )
-        findings = _after_check(findings, corrections)
+        findings = _after_check(findings, corrections, backing)
         checked = {"reconciled": findings, "corrections": [c.model_dump() for c in corrections]}
         if corrections:
             logger.info(

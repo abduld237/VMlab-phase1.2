@@ -25,12 +25,14 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from test_pipeline import EVIDENCE, SYNTHESIS, StubClient  # noqa: E402
 
+from vmlab.config import get_settings  # noqa: E402
 from vmlab.graph.nodes import team  # noqa: E402
 from vmlab.graph.nodes.reasoning import _add_forgotten, _after_check  # noqa: E402
 from vmlab.graph.pipeline import run_analysis  # noqa: E402
 from vmlab.graph.schemas import (  # noqa: E402
     CheckedPoint,
     Perspective,
+    SourcedPoint,
     SpecialistFinding,
     SpecialistItem,
 )
@@ -119,15 +121,22 @@ class ModelStub(StubClient):
     def __init__(
         self, *, broken: tuple[str, ...] = (), checked: list[dict] | None = None,
         faults: list[int] | None = None, about: list[int] | None = None,
+        bare: tuple[str, ...] = (), backing: int = 1,
     ):
         super().__init__()
         self.broken = broken
         self.checked = checked or []
         # What the planner confirms, and the objects its first issue is about.
         self.faults, self.about = faults or [], about or []
+        # Issues the planner gives no page, and the page chosen when one is looked up later.
+        self.bare, self.backing = bare, backing
         self.asked: list[tuple[str, list[dict]]] = []
         self.picks = 1  # the page it chooses from the list of contents
         self.store_every_prompt = True
+
+    def sent(self, step: str) -> list[dict]:
+        """What the first call of this step was sent."""
+        return next(messages for name, messages in self.asked if name == step)
 
     async def embed(self, texts, **kwargs):
         self.embed_calls += 1
@@ -144,7 +153,7 @@ class ModelStub(StubClient):
         step = name
         if name == "teamanswer":
             step = "planner" if "YOUR TASK: PLAN THE REVIEW" in text else "specialist"
-        if name == "checkedsynthesis":
+        if name in ("checkedsynthesis", "sourcedsynthesis"):
             step = "closing"
         self.asked.append((step, messages))
         if step in self.broken:
@@ -176,7 +185,8 @@ class ModelStub(StubClient):
             answer = {**empty, "strength": "A clear colour story.", "faults": self.faults,
                       "checks": [{"page": 1, "seen": "second shelf"}],
                       "issues": [{"issue": f"{p.value} issue {n}", "owner": p.value, "lines": [],
-                                  "objects": [] if n else self.about, "pages": [1]}
+                                  "objects": [] if n else self.about,
+                                  "pages": [] if f"{p.value} issue {n}" in self.bare else [1]}
                                  for p in Perspective for n in range(4)]}
         elif step == "specialist":
             answer = {**empty, "items": [
@@ -184,7 +194,11 @@ class ModelStub(StubClient):
                  "confidence": 0.9, "severity": "medium", "supporting_rule_ids": ["VM-001-04", "MADE-UP"]}
                 for n in range(3)
             ]}
-        elif name == "checkedsynthesis":
+        elif name == "backing":
+            if "slow" in self.broken:
+                await asyncio.sleep(5)
+            answer = {"page": self.backing, "why": "the same problem"}
+        elif step == "closing":
             answer = {**SYNTHESIS, "uncertainty_note": "", "checked": self.checked}
         elif name in ("visualevidence", "duplicates"):
             return await super().complete(model=model, messages=messages, **kwargs)
@@ -648,3 +662,127 @@ async def test_loading_is_shared_and_a_failure_is_not_remembered(monkeypatch):
     first, second = await asyncio.gather(mm.shared_knowledge(1), mm.shared_knowledge(1))
     assert first is second and loads == 2 and mm.knowledge_loaded()
     mm.forget_shared_knowledge()
+
+
+# ----------------------------------------- one more search per issue without a page ----
+
+BARE = ("creative_vm issue 1", "creative_vm issue 2", "commercial issue 0")
+
+
+@pytest.fixture
+def issue_search(monkeypatch):
+    monkeypatch.setattr(get_settings(), "knowledge_issue_search", True)
+
+
+def few_pages(monkeypatch) -> None:
+    """The review starts with one page only, so that the others are left to be found."""
+    monkeypatch.setattr(get_settings(), "knowledge_pages", 1)
+
+
+def sourced(number: int, verdict: str, source: int, change: str = "") -> dict:
+    return {"point": number, "verdict": verdict, "why": "because", "change": change, "source": source}
+
+
+async def test_every_issue_without_a_page_is_searched_once(issue_search, monkeypatch):
+    few_pages(monkeypatch)
+    client = ModelStub(bare=BARE, checked=[sourced(1, "source", 1), sourced(2, "source", 99)])
+    result, telemetry = await review(client, library())
+    steps = [step for step, _ in client.asked]
+    assert steps.count("backing") == 3
+    assert steps.count("closing") == 1  # reconcile and the closing check still run once
+    assert sorted(telemetry["unbacked"]) == sorted(BARE)
+    found = telemetry["backing"]
+    assert [f["issue"] for f in found] == telemetry["unbacked"]
+    # The first finding gets the page's label; a page that was not offered is ignored.
+    first, second = result.findings[0].items[:2]
+    assert found[0]["source"] in first.supporting_rule_ids
+    assert second.supporting_rule_ids == ["VM-001-04"]
+    # Each section's record names the page, for the audit and for a later revision.
+    assert all(found[0]["id"] in refs for refs in telemetry["evidence_refs"].values())
+    assert found[0]["id"] in telemetry["retrieved_chunk_ids"]
+    assert "SOURCES FOUND LATER" in text_of(client.sent("closing"))
+
+
+async def test_the_searches_run_beside_each_other(issue_search, monkeypatch):
+    few_pages(monkeypatch)
+    client, base = ModelStub(bare=BARE), library()
+    running = most = 0
+    original = base.back_up
+
+    async def watched(*args, **kwargs):
+        nonlocal running, most
+        running += 1
+        most = max(most, running)
+        await asyncio.sleep(0.05)
+        try:
+            return await original(*args, **kwargs)
+        finally:
+            running -= 1
+
+    base.back_up = watched
+    await review(client, base)
+    assert most == 3
+
+
+async def test_no_more_searches_than_allowed_and_faults_go_first(issue_search, monkeypatch):
+    few_pages(monkeypatch)
+    monkeypatch.setattr(get_settings(), "knowledge_issue_searches", 2)
+    client = ModelStub(bare=BARE, faults=[1])  # confirmed, but in no issue: it is added
+    _, telemetry = await review(client, library())
+    assert [step for step, _ in client.asked].count("backing") == 2
+    assert telemetry["unbacked"][0] == telemetry["faults"][0]
+
+
+async def test_nothing_to_look_up_means_no_search(issue_search):
+    client = ModelStub()
+    _, telemetry = await review(client, library())
+    assert "backing" not in [step for step, _ in client.asked]
+    assert telemetry["backing"] == []
+
+
+@pytest.mark.parametrize("broken", [("backing",), ("slow",)])
+async def test_a_failed_or_slow_search_changes_nothing(issue_search, monkeypatch, broken):
+    few_pages(monkeypatch)
+    monkeypatch.setattr(get_settings(), "knowledge_issue_timeout_seconds", 0.3)
+    client = ModelStub(bare=BARE, broken=broken)
+    result, telemetry = await review(client, library())
+    assert telemetry["backing"] == [] and telemetry["errors"] == []
+    assert len(result.findings) == 3
+    assert "SOURCES FOUND LATER" not in text_of(client.sent("closing"))
+
+
+async def test_switched_off_every_request_is_as_before(monkeypatch):
+    few_pages(monkeypatch)
+    off = ModelStub(bare=BARE)
+    await review(off, library())
+    assert "backing" not in [step for step, _ in off.asked]
+    monkeypatch.setattr(get_settings(), "knowledge_issue_search", True)
+    none = ModelStub(bare=BARE, backing=0)  # searched, nothing fitted
+    await review(none, library())
+    assert none.sent("closing") == off.sent("closing")
+
+
+async def test_a_later_search_keeps_to_the_workspace_and_to_new_pages():
+    base, client = library(), ModelStub()
+    ask = dict(issue="a gap in the row", photo_url=None)
+    await base.back_up(client, **ask)
+    assert "Acme" not in text_of(client.sent("backing"))
+    client = ModelStub()
+    await base.back_up(client, **ask, tenant_id=TENANT)
+    assert "Acme" in text_of(client.sent("backing"))
+    client = ModelStub()
+    await base.back_up(client, **ask, known=["gaps"])
+    assert "Close the gaps in a row" not in text_of(client.sent("backing"))
+
+
+def test_only_a_finding_that_stays_gets_a_source():
+    page = RetrievedChunk(
+        id="x", document_id="d", title="t", domain="creative_vm", authority="canonical", content="c",
+        section_path=None, page=1, rule_ids=[], distance=0.0, kind="page", cite_as=["VM-005.01"],
+    )
+    checked = [SourcedPoint(**sourced(1, "wrong", 1)), SourcedPoint(**sourced(2, "fix", 1, "Better"))]
+    kept = _after_check([finding(Perspective.CREATIVE_VM, 3)], checked, [{"issue": "i", "page": page}])
+    items = kept[0].items
+    assert len(items) == 2
+    assert items[0].recommendation == "Better" and "VM-005.01" in items[0].supporting_rule_ids
+    assert "VM-005.01" not in items[1].supporting_rule_ids

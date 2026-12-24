@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "apps" / "api"))
 from vmlab.models.openrouter import Completion, OpenRouterClient  # noqa: E402
 
 LEDGER = ROOT / "data" / "multimodal" / "ledger.jsonl"
-LIMIT_USD = 34.9  # $29 for the first round, then $8 more from where that ended
+LIMIT_USD = 40.59  # $34.60 for rounds one and two, then $6 for round three
 
 
 # Models with OpenAI's half-price "flex" tier: slower, for work nobody waits on.

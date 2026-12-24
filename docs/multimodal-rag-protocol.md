@@ -352,3 +352,64 @@ A stricter reading of test 7, also afterwards: in two of Improved's nine faults 
 fitting rule was passed on because of another object in the photo, as the note beside it says.
 Without those two it is 7 against Live's 6. The pass mark (no fewer than Live) is met either way,
 but the test does not show that Improved is better at this.
+
+# Round three: one more search for every issue without a page
+
+Written before its test was run. Limit: $6 on top of the $34.60 spent, a stop at $40.59.
+
+**What is compared.** *Plain*: the live review. *Backed*: the same with
+`KNOWLEDGE_ISSUE_SEARCH=true`. The plan gives some issues no reference page (47 of 156 in round
+two). Backed searches the library once for each, at most six, beside the specialists, and gives
+the closing check what it finds. LangGraph's `Send` starts the searches.
+
+**How.** Ten photos (those of test 8) and the twelve planted faults, with the saved evidence,
+objects and look-up. Each review runs once up to the closing check, which then runs twice: with
+the pages found and without. Everything before it is the same for both. Where no page was found
+the two are one review, counted as undecided. Three photos (those of test 9) also run from the
+start, once on each version, for time and cost.
+
+**Marks**, by `gpt-6.3-astra` with the prompts of round one. Findings that are word for word the
+same in both versions, sources included, are judged once and count for both. Every added source
+is also read by hand against its page.
+
+**Backed passes only if all of these hold:**
+1. Findings with a source that supports them: at least 10 percentage points more of all findings.
+2. Of the sources it adds, at least 9 of 10 fit.
+3. Relevant and accurate findings (as in test 1): not a lower share.
+4. Planted faults caught: not fewer.
+5. Side by side on the ten photos and twelve faults: not more lost than won.
+6. At most 3 seconds and $0.03 more for a review.
+
+If it fails on something that can be put right, it is changed once, using the practice photos
+only, and the test is run again within the same limit.
+
+## Result of round three: not passed, stays off
+
+Run on 24 December 2026, all 22 reviews. $3.67 spent, $38.27 in all.
+
+| | |
+|---|---|
+| Issues without a page | 86 of 264 |
+| A page was found for | 38 |
+| Findings that were given one | 13 of 174 |
+| Of those, had no other source before | 5 |
+| Longest extra wait | 0.6 s |
+| Cost of the searches | $0.019 a review |
+
+**Mark 1 cannot be met.** At most 13 of 174 findings (7%) could gain a fitting source, and ten
+points were needed. So the judge was not paid for, and marks 2 to 5 and the time of whole reviews
+were not measured. Read by hand by the builder, not by the judge, some of the 13 sources are
+clear (VM-005.39 for a ticket away from its product) and some are loose (VM-005.12, on fixture
+space, for overlapping watering cans); nine in ten would have been doubtful too.
+
+**Why.** For 48 of the 86 issues none of the four nearest pages stated a rule for the problem.
+Of the 38 found, most belonged to an issue the specialists then left out, or were
+refused by the closing check as not about the same thing. Letting it accept more would only add
+sources that do not fit, so nothing was changed for a second try.
+
+**A flaw in this run.** The Python used had the package `brotlicffi`, which breaks on OpenAI's
+large compressed answers: 7 of 8 embedding calls with 20 texts failed, 0 of 8 with one text. So the
+main search of 16 of the 22 reviews ran without embeddings; the searches per issue were not
+affected. This leaves more issues without a page (33% against 30% in round two), which can only
+have helped Backed. No saved review of an earlier round carries the note. The app's own packages
+(`apps/api/requirements.txt`) do not include it. Run these scripts with `.venv/bin/python`.

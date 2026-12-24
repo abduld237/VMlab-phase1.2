@@ -67,6 +67,10 @@ class AnalysisState(TypedDict, total=False):
     # Empty when the planner failed, which leaves the specialists unassigned and
     # reconcile as the only guard -- slower and more lossy, but complete.
     assignments: dict[str, list[str]]
+    # Planned issues with no reference page behind them, the confirmed faults first, and the
+    # pages found for them while the specialists wrote: {issue, page}. See pipeline.back_up.
+    unbacked: list[str]
+    backing: Annotated[list[dict], operator.add]
     findings: Annotated[list[SpecialistFinding], operator.add]
     # The same findings with cross-perspective duplicates removed. A separate
     # key rather than a rewrite of `findings`: that one accumulates through

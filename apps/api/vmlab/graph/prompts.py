@@ -612,6 +612,27 @@ Rules for the rest:
 
 Respond with a single JSON object matching the schema. No prose."""
 
+# Added to the two prompts around it only when `pipeline.back_up` found something.
+TEAM_SOURCES_SYSTEM = """
+
+SOURCES FOUND LATER: some findings were written before a page of the standards was found for
+them. You get those pages, numbered, each with the issue it was looked up for. For every
+finding about that same problem, add a line to `checked` with the page's number in `source`:
+- Give a source only when the page asks for what the finding asks for, so that a manager who
+  opens the page sees the rule behind the change. The same kind of product or a shared word is
+  not enough. When in doubt, leave it out.
+- verdict is "source" when the finding needs nothing else. When the page shows that the change
+  should be different here, use "fix" and write the better change. With "wrong" and "trivial",
+  and with a "fix" that no page is behind, source is 0.
+- A page is never a reason for a new finding, or for ranking an action higher. When an action
+  comes from a finding you gave a source, copy that source's label into its
+  supporting_rule_ids."""
+
+TEAM_SOURCES_USER = """
+
+SOURCES FOUND LATER
+{sources}"""
+
 TEAM_SYNTHESIS_USER = """\
 FINDINGS
 {findings}
