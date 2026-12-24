@@ -236,3 +236,13 @@ Plans for photos 2, Ar23, 17, 16, 10, 3 and Ar_24, pictures for 10 and Ar_24.
   spot the point is about. Needed: 9 in 10.
 
 The code and the prompts are frozen with the commit that adds these lines. $42.27 spent in all.
+
+## Second test: the plans, and one rule changed before the first picture
+
+The plans ($0.137) give 15 places: 3 on photo 14, 3 on 6, 3 on 9, 1 on photo 1, 4 on 18 and 1 on 12. That is
+more than expected, and more than the money up to $42.90 pays for.
+
+**Changed, before anything was drawn:** the test may use the $0.35 that were kept for a live review, up to the
+hard stop of $43.25. Reason: half a test helps nobody to decide. A live review then needs its own approval,
+together with the decision to go live. The photos are drawn in the order of the lot, and none is begun that the
+rest of the money does not pay for. Nothing else is changed.
