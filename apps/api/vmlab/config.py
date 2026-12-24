@@ -237,11 +237,6 @@ class Settings(BaseSettings):
     # Of those, pages the display does not break but that say how to do well what it does.
     knowledge_choice_pages: int = 4
     knowledge_passages: int = 2
-    # Hold every section's findings against the photo once more before the closing check: is it
-    # there, would the change work, which page is behind it (graph/nodes/check.py).
-    finding_check: bool = False
-    finding_check_effort: str = "low"
-    finding_check_timeout_seconds: float = 8.0
     # The short object list the agents read (graph/nodes/inventory.py). Empty model
     # means reasoning_model; 0 objects switches the step off.
     object_list_model: str = ""
