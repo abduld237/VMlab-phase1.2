@@ -37,6 +37,7 @@ import io
 import logging
 import re
 from dataclasses import dataclass
+from typing import Any
 
 from PIL import Image
 
@@ -109,6 +110,8 @@ class EditedImage:
     mime_type: str
     cost_usd: float
     model: str
+    # Only from vmlab.graph.rearrange: which places changed, and what was left out and why.
+    changes: dict[str, Any] | None = None
 
 
 # Quoted wording in any of the usual quote styles, and price-like figures: a

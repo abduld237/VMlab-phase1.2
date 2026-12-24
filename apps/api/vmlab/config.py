@@ -433,6 +433,26 @@ class Settings(BaseSettings):
     # Generous: a slow image only delays the picture, never the review, which
     # is already on screen by the time this starts.
     image_timeout_seconds: float = 90.0
+    # What the picture shows. "reset": the whole display tidied up in one edit, which also
+    # changes the items themselves. "rearrange": only what is really in the photo, moved by
+    # the review's own points, each place checked and pasted into the untouched photo
+    # (graph/rearrange.py; needs an openai: image model and migration 0013).
+    image_mode: Literal["reset", "rearrange"] = "reset"
+    # The settings below are for "rearrange".
+    rearrange_max_changes: int = 4
+    # The whole picture, and until when a refused place gets its second try.
+    rearrange_timeout_seconds: float = 100.0
+    rearrange_retry_within_seconds: float = 45.0
+    # How large one place is drawn. The image model takes no fewer than 655,360 pixels.
+    rearrange_edit_pixels: int = 1_048_576
+    rearrange_quality: str = "medium"
+    # "low" keeps an edit to the one thing asked for (OpenAI's image guide).
+    rearrange_complexity: str = "low"
+    # A box around what moves and an arrow to where it goes, sent as a separate layer.
+    rearrange_marks: bool = True
+    rearrange_effort: str = "low"
+    # Compares each place before and after. Empty means reasoning_model.
+    rearrange_check_model: str = ""
 
     # --- Traffic-light inventory (graph/nodes/inventory.py) -----------------
     # Every visible object boxed and rated green/amber/red, after the review is

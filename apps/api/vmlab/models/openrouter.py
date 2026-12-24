@@ -523,8 +523,16 @@ class OpenRouterClient:
         prompt: str,
         image_bytes: bytes,
         mime_type: str = "image/jpeg",
+        size: str | None = None,
+        quality: str | None = None,
+        complexity: str | None = None,
+        markup: bytes | None = None,
     ) -> tuple[bytes, str, Completion]:
         """Edit a photograph with an image-output model; return the new image.
+
+        `size` ("WIDTHxHEIGHT"), `quality`, `complexity` and `markup` (marks drawn on a
+        transparent PNG as large as the photo) exist at OpenAI only. Other providers
+        ignore them. Without them the request is the same as before they existed.
 
         The photo goes in as an image part and the model is asked for image
         output. OpenRouter returns generated images as base64 data URLs on
@@ -534,7 +542,8 @@ class OpenRouterClient:
         """
         if is_openai(model):
             return await self._generate_image_openai(
-                model=model, prompt=prompt, image_bytes=image_bytes, mime_type=mime_type
+                model=model, prompt=prompt, image_bytes=image_bytes, mime_type=mime_type,
+                size=size, quality=quality, complexity=complexity, markup=markup,
             )
         encoded = base64.b64encode(image_bytes).decode("ascii")
         payload: dict[str, Any] = {
@@ -579,7 +588,16 @@ class OpenRouterClient:
         return base64.b64decode(data), out_mime, completion
 
     async def _generate_image_openai(
-        self, *, model: str, prompt: str, image_bytes: bytes, mime_type: str
+        self,
+        *,
+        model: str,
+        prompt: str,
+        image_bytes: bytes,
+        mime_type: str,
+        size: str | None = None,
+        quality: str | None = None,
+        complexity: str | None = None,
+        markup: bytes | None = None,
     ) -> tuple[bytes, str, Completion]:
         """Edit the photo with an OpenAI image model (`/images/edits`).
 
@@ -588,16 +606,18 @@ class OpenRouterClient:
         base) and took 11-16s against 38-44s, at the same token count.
         """
         extension = {"image/png": "png", "image/webp": "webp"}.get(mime_type, "jpg")
-        response = await self.openai.post(
-            "/images/edits",
-            data={
-                "model": _openai_id(model),
-                "prompt": prompt,
-                "size": "auto",
-                "quality": self.settings.openai_image_quality,
-            },
-            files={"image[]": (f"photo.{extension}", image_bytes, mime_type)},
-        )
+        data = {
+            "model": _openai_id(model),
+            "prompt": prompt,
+            "size": size or "auto",
+            "quality": quality or self.settings.openai_image_quality,
+        }
+        if complexity:
+            data["complexity"] = complexity
+        files = {"image[]": (f"photo.{extension}", image_bytes, mime_type)}
+        if markup:
+            files["markup"] = ("marks.png", markup, "image/png")
+        response = await self.openai.post("/images/edits", data=data, files=files)
         if response.status_code >= 400:
             raise OpenRouterError(f"{model} returned {response.status_code}: {response.text[:400]}")
         body = response.json()
