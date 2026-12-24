@@ -53,6 +53,7 @@ Answer for every number:
 - marks: one entry for each thing the advice is about, usually one and never more than {most}. Things that stand together and are treated alike are one entry. Each has
   - what: the thing in at most 10 words, with its colour and where it stands
   - at: the box around it, as {box_rule}. Tight, and around everything of it that can be seen. For "add" it is the spot where the new thing belongs, about as large as the new thing
+  - whole: true if all of it can be seen: nothing stands or hangs in front of any part of it, and no edge of the photograph cuts it off
   - to: only for "move": the box the thing fills afterwards, in the size it has now. Go by the words of the advice: on which surface, beside what, on which side. There it stands on its surface or hangs free, covers no other goods and sticks out over no edge. If the advice leaves the place open, take the nearest free one that does what it asks. For every other kind, or if the photograph does not show the place, an empty list
 
 Before you write a box, look at the thing again: is it the right one among several alike, and on the right shelf?"""
@@ -61,6 +62,7 @@ Before you write a box, look at the thing again: is it the right one among sever
 class FoundMark(BaseModel):
     what: str
     at: list[int]
+    whole: bool
     to: list[int]
 
 
@@ -129,6 +131,23 @@ async def trace(client: OpenRouterClient, *, photo: np.ndarray, move: Move) -> t
     return replace(move, things=tuple(next(traced) if thing.new else thing for thing in move.things)), cost
 
 
+def sharing_a_spot(moves: list[Move]) -> set[int]:
+    """The points whose thing would land on that of a more important one.
+
+    Two pieces of advice can want the same free spot. All at once, only the first one
+    slides there. The other one does when somebody looks at it alone.
+    """
+    taken: list[Thing] = []
+    waiting = set()
+    for move in moves:
+        sliding = [thing for thing in move.things if thing.new and thing.outlines]
+        if any(rearrange.shared(thing.new, other.new) > 0.1 for thing in sliding for other in taken):
+            waiting.add(move.number)
+        else:
+            taken += sliding
+    return waiting
+
+
 async def mark_display(
     client: OpenRouterClient,
     *,
@@ -160,15 +179,20 @@ async def mark_display(
             number=number, point=points[number - 1], things=tuple(things), behind="",
             order=points[number - 1].advice, caption=" ".join(item.caption.split()), kind=item.kind,
         ))
+    # Half of what moves is partly covered. The first look sees that, so no closer one is needed.
+    covered = {n for n, item in found.items() if any(mark.to and not mark.whole for mark in item.marks)}
     traced = await asyncio.gather(*(
-        trace(client, photo=pixels, move=move) for move in moves if any(thing.new for thing in move.things)
+        trace(client, photo=pixels, move=move) for move in moves
+        if move.number not in covered and any(thing.new for thing in move.things)
     ))
-    moves = {move.number: move for move in [*moves, *(move for move, _ in traced)]}
+    exact = {move.number: move for move, _ in traced}
+    moves = [exact.get(move.number, move) for move in sorted(moves, key=lambda move: move.number)]
+    alone = sharing_a_spot(moves)
     logger.info("marks: %d of %d points found, %d to move", len(moves), len(points), len(traced))
     return EditedImage(
         data=b"", mime_type="", model=get_settings().reasoning_model,
         cost_usd=cost + sum(paid for _, paid in traced),
         changes={"size": [width, height], "points": [
-            rearrange.described(moves[number], size=(width, height)) for number in sorted(moves)
+            rearrange.described(move, size=(width, height), alone=move.number in alone) for move in moves
         ]},
     )

@@ -27,9 +27,9 @@ class Finder(Models):
         return await super().complete(**kwargs)
 
 
-def found(point, *boxes, kind="move", caption="Slide the red box right"):
+def found(point, *boxes, kind="move", caption="Slide the red box right", whole=True):
     return {"point": point, "kind": kind, "caption": caption, "marks": [
-        {"what": item["what"], "at": item["now"], "to": item["new"]} for item in boxes
+        {"what": item["what"], "at": item["now"], "whole": whole, "to": item["new"]} for item in boxes
     ]}
 
 
@@ -71,6 +71,14 @@ async def test_what_cannot_slide_keeps_its_arrow(answer):
     ]
 
 
+async def test_what_is_partly_covered_gets_its_arrow_without_a_closer_look():
+    models = Finder([found(1, thing(RED_AT, RED_TO), whole=False)])
+    marked = await mark(models)
+    assert not models.looks and marked.cost_usd == pytest.approx(0.02)
+    (shown,) = marked.changes["points"][0]["marks"]
+    assert shown["to"] == [25.0, 33.3, 31.7, 46.7] and shown["shape"] is None
+
+
 async def test_a_closer_look_that_fails_costs_only_the_outline():
     def broken(_):
         raise TimeoutError
@@ -85,6 +93,13 @@ async def test_a_thing_that_stays_does_not_stop_the_other_one_from_sliding():
     stays, slides = marked.changes["points"][0]["marks"]
     assert stays == {"at": [70.8, 33.3, 77.5, 46.7], "to": None, "shape": None}
     assert slides["at"] == [12.5, 33.3, 19.2, 46.7] and slides["to"] and slides["shape"]
+
+
+async def test_two_things_for_the_same_spot_do_not_slide_there_together():
+    """Photo 8: a small pot went to the free third of a shelf, and a large one right on top of it."""
+    marked = await mark(Finder([SLIDE, found(3, thing(BLUE_AT, RED_TO)), TICKET]))
+    assert [(p["n"], p["alone"]) for p in marked.changes["points"]] == [(1, False), (2, False), (3, True)]
+    assert marked.changes["points"][2]["marks"][0]["shape"], "looked at alone, it still slides"
 
 
 async def test_only_something_that_moves_gets_an_arrow():

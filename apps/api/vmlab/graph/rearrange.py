@@ -249,7 +249,7 @@ class Move:
     def collides(self, other: Move) -> bool:
         return (
             other.number in self.not_with or self.number in other.not_with
-            or any(_shared(a, b) > 0.03 for a in self.boxes for b in other.boxes)
+            or any(shared(a, b) > 0.03 for a in self.boxes for b in other.boxes)
         )
 
 
@@ -306,7 +306,7 @@ def _size(box: Box) -> int:
     return (box[2] - box[0]) * (box[3] - box[1])
 
 
-def _shared(a: Box, b: Box) -> float:
+def shared(a: Box, b: Box) -> float:
     """How much of the smaller box lies in the other."""
     wide, high = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
     if wide <= 0 or high <= 0:
@@ -472,7 +472,7 @@ def _outlines(
         return ()
     around = _around(pieces)
     alike = min(_size(around), _size(box)) / max(1, _size(around), _size(box))
-    return pieces if min(_shared(around, box), alike) > 0.5 else ()
+    return pieces if min(shared(around, box), alike) > 0.5 else ()
 
 
 def _around(pieces: Sequence[Sequence[tuple[float, float]]]) -> Box:
@@ -1063,7 +1063,7 @@ def build_graph(
         for drawing in sorted(state.get("drawn") or [], key=lambda drawing: drawing.move.number):
             # Each was checked alone. After measuring, two items could still meet.
             taken = [new for other in drawn for _, _, new in other.items]
-            if any(_shared(new, there) > 0.03 for _, _, new in drawing.items for there in taken):
+            if any(shared(new, there) > 0.03 for _, _, new in drawing.items for there in taken):
                 refused.append((drawing.move, "conflict"))
             else:
                 drawn.append(drawing)

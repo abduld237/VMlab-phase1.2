@@ -352,3 +352,24 @@ places), so the order now says what a swap is.
 | Cost and waiting time after the review | at most $0.06 and 35 s |
 
 The code and the order are frozen with the commit that adds these lines. $43.08 spent, $0.17 left.
+
+## The marked photo: the result of its test
+
+Photos 4 and Ar22, then photo 8 with one change (below). 22 points. No money is left for more ($43.23 of $43.25).
+
+| Measure | Needed | Result |
+|---|---|---|
+| Every point has its number in the photo | all | 22 of 22 |
+| The frame is around the right thing or spot | 9 in 10 | 22 of 22 |
+| An arrow leads where the advice wants the thing | 9 in 10 | 14 of 14 points that move something |
+| The kind fits the advice | 9 in 10 | 22 of 22 |
+| What slides is whole, clean, and lands where it can stand | 8 in 10 | 4 of 4, a small number |
+| Cost and waiting time | $0.06 and 35 s | $0.057, **$0.060** and $0.033; 15 to 16 s |
+
+- **Met, with one reservation:** Ar22 cost $0.0603, three hundredths of a cent over the mark. Together with the plans of the
+  second test and the practice, 78 of 78 marks were right by my own look. That is one pair of eyes, not a survey.
+- **Only 4 of 14 slide.** The others are partly covered or have no free spot, so they keep their arrow.
+- **Changed after the first two photos:** the first look now says itself whether a thing is partly covered. Then the
+  closer look, about a cent, is not asked. Photo 8 ran with that. One closer look on it was not paid for any more (point 7).
+- **Changed after photo 8, without another run:** two points wanted the same free third of a shelf, and one pot covered the
+  other. All at once, only the more important one slides now.
