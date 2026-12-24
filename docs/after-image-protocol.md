@@ -323,6 +323,14 @@ A garment that is for sale has changed, and `gpt-6.2-sol` did not see it.
 - *Three of the five bad arrows* belong to steps of the advice, two to steps the planner chose instead of the advice.
   Its order is written for cutting and pasting, not for arrows.
 
+*(Corrected when the report was put together. I had judged the practice pictures too kindly. Enlarged beside the
+original, three of the seven places that passed the check in practice are clean: the poster and the white pot of photo 7
+and the patterned pot of photo 8. The other four have a fault that neither the check nor my first look caught, or that
+only I caught: a strip of the green bag (photo 8), the shadow of the yellow sheet (photo 10), a hard seam on the leather
+patch of the basket (photo 16), and behind the moved sign of photo 10 three boxes with a rainbow print, where nobody can
+know what stands. So "both right at the first try" and "4 of 5 without a fault" above are wrong. This makes the case
+against the after-picture stronger, not weaker.)*
+
 **So the marked photo becomes the main thing,** with its own short order and its own test. The after-picture made of real
 pixels stays in the code, switched off, until the user has decided.
 
