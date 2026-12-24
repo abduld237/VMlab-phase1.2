@@ -42,6 +42,7 @@ REVIEWS = {
     **{n: RUNS / "round2" / f"{n}__multimodal.json" for n in ("7", "8", "16", "2", "Ar_24")},
     **{n: RUNS / "better" / "reviews" / f"{n}__improved.json" for n in ("Ar23", "17")},
     **{n: RUNS / "final" / f"{n}__multimodal.json" for n in ("10", "3")},
+    **{n: RUNS / "better" / "reviews" / f"{n}__improved.json" for n in ("1", "4", "6", "9", "12", "14", "18", "Ar22")},
 }
 
 
@@ -248,8 +249,10 @@ def planned(photo: str, run: str):
     height, width = pixels(source).shape[:2]
     seen = Image.new("RGB", (width, height))
     seen.thumbnail((rearrange.INVENTORY_MAX_PX, rearrange.INVENTORY_MAX_PX))
+    newer = {"not_with": [], "as_advised": True, "gain": ""}  # what the first plans did not have yet
+    answer = {"points": [newer | point for point in kept["answer"]["points"]]}
     places, left_out = rearrange.read_plan(
-        rearrange.PicturePlan.model_validate(kept["answer"]), points(photo), scale=width / seen.width,
+        rearrange.PicturePlan.model_validate(answer), points(photo), scale=width / seen.width,
         width=width, height=height, limit=get_settings().rearrange_max_changes,
     )
     return places, left_out, kept

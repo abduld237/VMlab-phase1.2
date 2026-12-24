@@ -240,11 +240,12 @@ def _shadow(own: np.ndarray, behind: np.ndarray, cover: np.ndarray) -> np.ndarra
     """How much darker the item made the surface beside it: 0 is not at all.
 
     Only an even darkening counts. If the colours changed too, something was redrawn there,
-    and that is no shadow.
+    and that is no shadow. A deep shadow is lit by other lamps than what is around it, so
+    the darker it is, the more its colour may shift.
     """
     share = (_soft(own, 3) + 4) / (_soft(behind, 3) + 4)
     level = share.mean(2)
-    even = np.abs(share - level[..., None]).max(2) < 0.07
+    even = np.abs(share - level[..., None]).max(2) < 0.07 + 0.25 * np.clip(0.95 - level, 0, 0.5)
     dark = np.where(even & (level < 0.95) & (cover < 0.5), 1 - np.clip(level / 0.95, 0.5, 1), 0)
     h, w = cover.shape
     edge = np.minimum(

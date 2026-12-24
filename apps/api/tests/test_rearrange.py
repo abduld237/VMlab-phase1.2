@@ -632,12 +632,31 @@ async def test_a_twig_nobody_traced_goes_without_a_new_edit():
     def without(sent, crop, gone, call):
         return empty(sent, crop, [RED_AT, twig], call)
 
-    left_over = {"same_items": True, "clean": False, "problem": "A bit is left.", "fault": "old_place"}
+    left_over = {"same_items": True, "clean": False, "problem": "A bit is left.", "fault": "left_over"}
     models, tries = Models([RED_MOVE], paint=without, answers={1: left_over}), []
     edited = await run(models, photo=buffer.getvalue(), on_try=tries.append)
     assert len(models.images) == 1 and [t.loose for t in tries] == [False, True]
     after = np.asarray(Image.open(io.BytesIO(edited.data)).convert("RGB")).astype(int)
     assert np.abs(part(after, twig, 2) - part(WALL, twig, 2)).max() <= 20
+
+
+async def test_a_neighbour_the_edit_changed_needs_a_new_edit_even_if_more_could_be_cut():
+    """Photo Ar_24: a garment behind the rack got shorter. A more generous cut made it worse."""
+    neighbour = (240, 330, 252, 350)
+    before = shop()
+    block(before, neighbour, RED)
+    buffer = io.BytesIO()
+    Image.fromarray(before).save(buffer, "PNG")
+
+    def careless(sent, crop, gone, call):
+        return empty(sent, crop, [RED_AT, neighbour] if call == 1 else [RED_AT], call)
+
+    changed = {"same_items": False, "problem": "The small red box is gone.", "fault": "old_place"}
+    models, tries = Models([RED_MOVE], paint=careless, answers={1: changed}), []
+    edited = await run(models, photo=buffer.getvalue(), on_try=tries.append)
+    assert len(models.images) == 2 and [t.loose for t in tries] == [False, False]
+    after = np.asarray(Image.open(io.BytesIO(edited.data)).convert("RGB")).astype(int)
+    assert np.abs(part(after, neighbour, 3) - part(before, neighbour, 3)).max() <= 25
 
 
 async def test_a_check_that_failed_is_asked_again_without_a_new_edit():

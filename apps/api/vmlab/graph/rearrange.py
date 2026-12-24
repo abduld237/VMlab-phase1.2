@@ -682,7 +682,7 @@ This is where the things of the order are, each as {box_rule}. AFTER is just as 
 They were cut out of BEFORE and put down in AFTER, so look at that place especially.
 - eases: this step is meant to make the following problem smaller: "{problem}" Is it visibly smaller in AFTER, and nothing else worse, with no new hole, crowding or blocked view?
 - stands: each of them rests on its surface, neither floating nor sunk in, stands at a sensible distance from its neighbours, and covers no other item
-- fault: if any answer is false, where the problem is. "old_place": where the thing stood, something else is missing, new or drawn differently now. "thing": the moved thing itself is torn, incomplete or distorted, or has bits of its old surroundings on it. "new_place": the thing is whole, but stands in the wrong spot. "idea": all of it is carried out well, but the problem did not get smaller. Otherwise empty
+- fault: if any answer is false, where the problem is. "old_place": where the thing stood, something else is missing, new or drawn differently now. "left_over": nothing else is wrong there, but a bit of the moved or removed thing is still to be seen. "thing": the moved thing itself is torn, incomplete or distorted, or has bits of its old surroundings on it. "new_place": the thing is whole, but stands in the wrong spot. "idea": all of it is carried out well, but the problem did not get smaller. Otherwise empty
 - better: only for "new_place": for each thing that was moved, in the order above, the box it should fill instead, in the same form. Keep the size it has now unless the size is the mistake. Otherwise an empty list"""
 
 
@@ -704,7 +704,7 @@ class Comparison(BaseModel):
 class PlacedComparison(Comparison):
     eases: bool
     stands: bool
-    fault: Literal["", "old_place", "thing", "new_place", "idea"]
+    fault: Literal["", "old_place", "left_over", "thing", "new_place", "idea"]
     better: list[list[int]]
 
     @property
@@ -920,12 +920,13 @@ def build_graph(
                 drawing = state["drawing"]
             else:
                 # A new outline, or a more generous cut, is first tried on the edit there is.
-                again = fault == "thing" or (fault == "old_place" and not loose)
+                # If something else is missing or new there, only another edit helps.
+                again = fault == "thing" or (fault == "left_over" and not loose)
                 if again and edited and edited.takes_in(move):
-                    loose = loose or fault == "old_place"
+                    loose = loose or fault == "left_over"
                     drawing = await asyncio.to_thread(take_apart, photo, edited, move, loose=loose)
-                    if fault == "old_place" and drawing and not drawing.fills_more_than(state["drawing"]):
-                        drawing = None  # there was nothing left behind, so the edit is at fault
+                    if fault == "left_over" and drawing and not drawing.fills_more_than(state["drawing"]):
+                        drawing = None  # the edit left it there
                 if drawing is None and edits < EDITS:
                     edits += 1
                     edited, record.prompt, record.cost_usd = await asyncio.wait_for(
@@ -974,8 +975,11 @@ def build_graph(
             record.problem, fault = "It could not be checked.", "check"
         record.check_seconds, record.cost_usd = time.monotonic() - begun, record.cost_usd + cost
         # Only what was wrong is done again. If there is nothing left to try, the place stays.
-        another = {"new_place": bool(better), "old_place": not state["loose"], "idea": False}.get(fault, True)
-        another = another or (fault == "old_place" and state["edits"] < EDITS)
+        new_edit = state["edits"] < EDITS
+        another = {
+            "new_place": bool(better), "old_place": new_edit, "left_over": new_edit or not state["loose"],
+            "idea": False,
+        }.get(fault, True)
         return {
             "reason": "no_gain" if fault == "idea" else "changed",
             "verdict": verdict(record, another=another), "problem": record.problem or "It does not match.",

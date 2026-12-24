@@ -200,3 +200,39 @@ question: is the problem really smaller in the picture, and nothing else worse?
 
 These six photos are practice photos from now on. A second test needs other photos, drawn by lot from the
 eight that nobody has used for pictures yet (1, 4, 6, 9, 12, 14, 18, Ar22), with the same marks.
+
+## Practice for the second test ($0.51)
+
+Plans for photos 2, Ar23, 17, 16, 10, 3 and Ar_24, pictures for 10 and Ar_24.
+
+- With the first new wording still 0, 0, 0, 1 and 1 points on 17, Ar23, 2, Ar_24 and 16. The planner ruled
+  steps out too early. Now it plans a step when in doubt, and the closer look decides. That gave 4 points on
+  photo 10, 2 on 3 and 2 on 16, but still none on photo 2.
+- *Photo 10:* sheet taken away and sign moved, both right at the first try. A group of five cushions failed
+  twice, because only one outline per thing was allowed. With one for each piece it is cut out cleanly.
+- *Ar_24:* a rack was moved well, but the edit had shortened a garment behind it. The check refused it. The
+  repair then cut more generously on the same edit, which made it worse.
+
+**Changed since the first test**
+1. The planner may ease the problem a point describes in another way than the advice says (`as_advised`), and
+   the check asks whether the problem really got smaller (`eases`).
+2. Points that get in each other's way share a worker. If the more important one is impossible, the next one
+   gets its turn. Before, both were lost.
+3. Every point that is not carried out is marked in the photo: where the thing is and where it should go.
+4. A thing can have several outlines. An edit keeps the crop it was made from. The check tells a leftover
+   (cut more generously) from a neighbour that was changed (new edit). Deep shadows on coloured floors go too.
+5. The time for retries now counts the seconds of the plan, as it does in the app.
+
+## Second test: the rules, written before any of its photos was planned
+
+- **Photos, drawn by lot** (`random.Random(20261226)`), in this order: 14, 6, 9, 1, 18, 12. The points come from
+  `runs/better/reviews/<photo>__improved.json`, the reviews of the live version.
+- **The same marks and the same way of judging** as above. One run each.
+- **All of it is drawn, whatever the plans say**, so that the user can see and judge real pictures. If the
+  mark for the number of changes is missed again, it is missed.
+- **Money:** the test stops at $42.90 in all. $0.35 stays for one live review. A photo that is not drawn for
+  lack of money is listed as "not drawn" and counts neither way for the places.
+- *One more measure, because it is new:* the mark of a point that is not carried out lies on the thing or the
+  spot the point is about. Needed: 9 in 10.
+
+The code and the prompts are frozen with the commit that adds these lines. $42.27 spent in all.
