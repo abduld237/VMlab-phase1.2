@@ -535,7 +535,54 @@ last, the fourth photo is left out. The judge goes through the cheaper queue (sa
 
 **Part one stopped.** The votes were taken on F01 and F09 first, the two where a mistake was lost.
 F09 was confirmed (3 and 3), F01 was not (2, 0, 0), so mark (1) failed and the votes on the other
-nine photos were not bought. Looked at afterwards, F01 is no mistake anybody could see: a plain
-cream cushion between two checked ones, with nothing that shows it was turned round. The votes and
-the rule that nothing confirmed is lost were taken out of the app (they are in the commit before);
-the four photos test part two alone. Its switch is now called `KNOWLEDGE_STRICT_CHANGES`.
+nine photos were not bought. Looked at afterwards, by the author and knowing the result: the plain
+cream cushion of F01 stands out between two checked ones, but nothing in the photo shows that it
+was turned round, so it can pass for a deliberate mix. The votes and the rule that nothing
+confirmed is lost were taken out of the app (they are in the commit before); the four photos test
+part two alone. Its switch is now called `KNOWLEDGE_STRICT_CHANGES`.
+
+## Result of round five: neither part passed, not in the app
+
+$0.90 spent, $40.25 in all; $0.34 is left and was not used.
+
+**Votes on mistakes: failed.** Practice: 3, then 4 of 5 planted mistakes. Test: F09 yes, F01 no, so
+all 11 could not be reached. The voters agreed on 95% of the lines, and the first two on every line
+of six of the seven photos: a second opinion of the same model mostly repeats the first.
+
+**A change must end its problem: no gain shown.** Relevant and accurate findings:
+
+| Photo | Today | With the rule |
+|---|---|---|
+| 1 | 5 of 7 | 4 of 6 |
+| 17 | 6 of 8 | 4 of 8 |
+| 4 | 6 of 8 | 8 of 8 |
+| 6 | 4 of 7 | 6 of 8 |
+| **All** | **21 of 30 (70%)** | **22 of 30 (73%)** |
+
+8 points more were needed. Per review it cost $0.008 more and the steps took 3.4 s longer (single
+runs, 3 s allowed). The rule seems to have reached its own cause. By the judge's reasons, today 5
+of 9 weak findings had a change that would not solve the problem, with the rule 1 of 8. Findings
+about something that hardly matters took their place: 3 before, 6 now. (Few findings, and sorted by
+hand knowing which version was which.)
+
+**Confidence, severity, order and source do not separate good from weak.** On the 11 photos not
+tested here, for 123 findings of the two versions with documents, good were: by confidence 88%
+(under 0.8, only 8 findings), 71% and 73% (0.9 and more); by severity 78% (low) and 74% (medium);
+by the planner's order of importance 71, 79, 67 and 81%; with a source 72%, without 78%; in the top
+three actions 72%, otherwise 76%. Limiting "this hides that" and price findings would have changed
+the share from 74% to 72%.
+
+Two things do go with weak findings. Rewritten changes (59% good against 79%) are what this round
+tried to repair. Sections that ended with two findings (63% against 84% with three) give little to
+act on: without the 17 findings that may have stayed only to fill such a section, the share would
+have been 77% instead of 74%. A separate check could not tell good from weak in round four either.
+
+**The judge and the test have limits of their own.** It called a thread cone lying on its side
+among upright ones intentional, in both versions. And the planted mistake F01 can pass for
+intention. New planted photos should first be shown to a person: is the mistake clear?
+
+**What follows.** As after round four: what is missing is a yardstick. With about 50 findings
+marked by a person who knows the trade, it can be measured which points matter to that person, and
+the judge can be checked. The rule about changes is worth testing again then.
+
+The code is in the two commits before this one: first with the votes, then with the rule alone.

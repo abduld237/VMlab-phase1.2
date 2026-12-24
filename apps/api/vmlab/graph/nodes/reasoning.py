@@ -34,7 +34,6 @@ from vmlab.graph.schemas import (
     SpecialistFinding,
     SpecialistItem,
     SpecialistItemDraft,
-    StrictCheckedSynthesis,
     Synthesis,
     VisualEvidence,
 )
@@ -74,9 +73,7 @@ class SpecialistItems(BaseModel):
 
 
 @lru_cache(maxsize=16)
-def items_envelope(
-    min_items: int, max_items: int, item: type[BaseModel] = SpecialistItemDraft
-) -> type[BaseModel]:
+def items_envelope(min_items: int, max_items: int) -> type[BaseModel]:
     """The envelope model for one priority band.
 
     Built per band rather than validated afterwards so the bounds reach the
@@ -90,7 +87,7 @@ def items_envelope(
     """
     return create_model(
         f"SpecialistItems{min_items}To{max_items}",
-        items=(list[item], Field(min_length=min_items, max_length=max_items)),
+        items=(list[SpecialistItemDraft], Field(min_length=min_items, max_length=max_items)),
     )
 
 
@@ -617,7 +614,7 @@ async def _plan_from_pages(state: AnalysisState, client: OpenRouterClient) -> di
                 client,
                 model=settings.planner_model or settings.reasoning_model,
                 messages=messages,
-                schema=team.answer_format(state),
+                schema=team.TeamAnswer,
                 max_tokens=3500,
                 attempts=2,
                 hedge_after=settings.review_hedge_seconds,
@@ -792,7 +789,7 @@ def _guidance(state: AnalysisState, perspective: Perspective) -> str:
 
 def _wire(state: AnalysisState) -> type | None:
     """The one answer format a multimodal review asks for, or None for the old way."""
-    return team.answer_format(state)
+    return team.TeamAnswer if state.get("multimodal") else None
 
 
 def _at_most(limit: int) -> Callable[[Any], Any]:
@@ -956,7 +953,7 @@ async def run_specialist(
             client,
             model=settings.reasoning_model,
             messages=messages,
-            schema=items_envelope(min_items, max_items, *([team.StrictItem] if team.strict(state) else [])),
+            schema=items_envelope(min_items, max_items),
             coerce=_at_most(max_items) if multimodal else _coerce_items,
             wire=_wire(state),
             hedge_after=settings.review_hedge_seconds if multimodal else None,
@@ -1153,20 +1150,11 @@ def _after_check(
 
     A section keeps its last two whatever the check says: the check can be wrong too,
     and a section with one point reads as a failure.
-
-    With KNOWLEDGE_STRICT_CHANGES a rewrite that does not end the problem is no rewrite: its
-    finding goes last of all, and where it must stay it keeps the specialist's change.
     """
-    unsolved = {c.point for c in checked if c.verdict == "fix" and not getattr(c, "solves", True)}
-    order = {"wrong": 0, "trivial": 1, "fix": 2}
-    goes = sorted(
-        (c for c in checked if c.verdict != "fix" or c.point in unsolved), key=lambda c: order[c.verdict]
-    )
+    order = {"wrong": 0, "trivial": 1}
+    goes = sorted((c for c in checked if c.verdict in order), key=lambda c: order[c.verdict])
     gone = [c.point for c in goes]  # wrong ones first, as a section may keep some of these
-    better = {
-        c.point: c.change.strip() for c in checked
-        if c.verdict == "fix" and c.change.strip() and c.point not in unsolved
-    }
+    better = {c.point: c.change.strip() for c in checked if c.verdict == "fix" and c.change.strip()}
     kept, number = [], 0
     for finding in findings:
         numbered = list(enumerate(finding.items, number + 1))
@@ -1212,7 +1200,6 @@ async def synthesise(state: AnalysisState, client: OpenRouterClient) -> dict:
             ),
         },
     ]
-    strict = team.strict(state)
     if multimodal := bool(state.get("multimodal")):
         photo = full_photo_url(state)
         content = [{"type": "image_url", "image_url": {"url": photo}}] if photo else []
@@ -1226,8 +1213,7 @@ async def synthesise(state: AnalysisState, client: OpenRouterClient) -> dict:
             ),
         })
         messages = [
-            {"role": "system", "content": prompts.TEAM_SYNTHESIS_STRICT if strict
-             else prompts.TEAM_SYNTHESIS_SYSTEM},
+            {"role": "system", "content": prompts.TEAM_SYNTHESIS_SYSTEM},
             {"role": "user", "content": content},
         ]
 
@@ -1235,7 +1221,7 @@ async def synthesise(state: AnalysisState, client: OpenRouterClient) -> dict:
         client,
         model=settings.reasoning_model,
         messages=messages,
-        schema=(StrictCheckedSynthesis if strict else CheckedSynthesis) if multimodal else Synthesis,
+        schema=CheckedSynthesis if multimodal else Synthesis,
         hedge_after=settings.review_hedge_seconds if multimodal else None,
         max_tokens=3000,
         reasoning=_reasoning_for(settings.reasoning_effort),

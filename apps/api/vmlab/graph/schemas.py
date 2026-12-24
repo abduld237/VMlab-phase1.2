@@ -290,10 +290,6 @@ class CheckedPoint(BaseModel):
     change: str = Field(description="For fix: the change that works here. Otherwise empty")
 
 
-class StrictCheckedPoint(CheckedPoint):
-    solves: bool = Field(description="For fix: whether your change ends the problem. Otherwise true")
-
-
 class CheckedSynthesis(BaseModel):
     """A multimodal review's synthesis: the findings are held against the photo first."""
 
@@ -301,10 +297,6 @@ class CheckedSynthesis(BaseModel):
     overall_summary: str
     actions: list[PrioritisedAction] = Field(min_length=1, max_length=3)
     uncertainty_note: str | None = None
-
-
-class StrictCheckedSynthesis(CheckedSynthesis):
-    checked: list[StrictCheckedPoint]
 
 
 class AnalysisResult(BaseModel):

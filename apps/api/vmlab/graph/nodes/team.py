@@ -6,7 +6,6 @@ breakpoint, so OpenAI stores it once, when the planner runs, and the three speci
 read it back at a twentieth of the price. Two things would break that, silently and
 expensively: anything different before the breakpoint, and a different answer format.
 Hence one `TeamAnswer` schema for both tasks, and everything that differs comes after.
-With KNOWLEDGE_STRICT_CHANGES both use `StrictTeamAnswer` instead.
 
 Nothing here calls a model; `reasoning.py` does.
 """
@@ -17,9 +16,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from vmlab.config import get_settings
 from vmlab.graph import prompts
-from vmlab.graph.schemas import Perspective, Severity, SpecialistItemDraft, VisualEvidence
+from vmlab.graph.schemas import Perspective, SpecialistItemDraft, VisualEvidence
 from vmlab.graph.state import AnalysisState
 from vmlab.models.openrouter import cache_breakpoint
 from vmlab.retrieval.retriever import FAULT, RetrievedChunk
@@ -59,35 +57,6 @@ class TeamAnswer(BaseModel):
     strength: str
     issues: list[PlannedPoint]
     items: list[SpecialistItemDraft]
-
-
-class StrictItem(BaseModel):
-    """A finding that pictures its change before writing it. The order matters: a model
-    writes the fields as they come."""
-
-    observation: str
-    after: str = Field(description="What a shopper sees there once the change is made. A few words")
-    recommendation: str
-    reason: str = Field(description="Why this matters, in one or two sentences")
-    confidence: float = Field(ge=0.0, le=1.0)
-    severity: Severity = Severity.MEDIUM
-    supporting_rule_ids: list[str] = Field(default_factory=list)
-
-
-class StrictTeamAnswer(TeamAnswer):
-    items: list[StrictItem]
-
-
-def strict(state: AnalysisState) -> bool:
-    """Whether every change must end its problem (config.knowledge_strict_changes)."""
-    return bool(state.get("multimodal")) and get_settings().knowledge_strict_changes
-
-
-def answer_format(state: AnalysisState) -> type[TeamAnswer] | None:
-    """The one answer format of this review's team, or None for the old way."""
-    if not state.get("multimodal"):
-        return None
-    return StrictTeamAnswer if strict(state) else TeamAnswer
 
 
 def record_lines(evidence: VisualEvidence) -> str:
@@ -268,7 +237,6 @@ def specialist_messages(
                 "role": "system",
                 "content": prompts.TEAM_SPECIALIST.format(
                     brief=prompts.TEAM_BRIEFS[perspective], count=count,
-                    result=prompts.TEAM_RESULT if strict(state) else "",
                     style=prompts.TEAM_STYLE.get(band, ""),
                 ),
             },

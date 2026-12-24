@@ -262,11 +262,6 @@ class Settings(BaseSettings):
     knowledge_rerank_hedge_seconds: float = 9.0
     review_hedge_seconds: float = 18.0
 
-    # Every change must end the problem it is written for: the specialists picture the place
-    # after it first, and the closing check says of each rewrite whether it does. See round
-    # five of docs/multimodal-rag-protocol.md. False is the review as it was before.
-    knowledge_strict_changes: bool = False
-
     # --- Pipeline limits ---------------------------------------------------
     # The client's own Photo Standards sheet specifies a 1600px long edge, so
     # the pipeline resizes to match what its knowledge base was written around.
