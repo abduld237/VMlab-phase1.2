@@ -149,10 +149,10 @@ def cut(before, without, item=RED_AT, **kwargs):
     return spots.cut_out(before, without, item, **kwargs)
 
 
-def emptied(before, after, item=RED_AT, others=()):
+def emptied(before, after, item=RED_AT):
     """The spot that one edit of the whole picture leaves emptied."""
     edit = spots.fit(before, after, [item])
-    return spots.empty(before, edit, [cut(before, edit.pixels, item)], crop=WHOLE, others=others)
+    return spots.empty(before, edit, [cut(before, edit.pixels, item)], crop=WHOLE)
 
 
 async def run(models, photo=None, **kwargs):
@@ -193,14 +193,18 @@ def test_an_edit_that_came_back_shifted_and_darker_still_fits():
     assert np.abs(part(result, RED_AT).mean((0, 1)) - part(WALL, RED_AT).mean((0, 1))).max() < 2, "a dark patch"
 
 
-def test_what_another_edit_takes_away_is_not_brought_back():
+def test_what_another_edit_took_away_is_not_brought_back():
+    """Two items side by side: each edit still shows the other one."""
     before = shop()
-    neighbour = (236, 300, 290, 420)
+    neighbour = (234, 300, 290, 420)
     block(before, neighbour, BLUE)
-    after = before.copy()
-    after[300:420, 150:230] = WALL[300:420, 150:230]
-    spot = emptied(before, after, others=[neighbour])
-    assert (spot.weight[300:420, 238:290] == 0).all()
+    without_red, without_blue = before.copy(), before.copy()
+    without_red[300:420, 150:230] = WALL[300:420, 150:230]
+    without_blue[300:420, 234:290] = WALL[300:420, 234:290]
+    both = [emptied(before, without_red), emptied(before, without_blue, neighbour)]
+    for order in (both, both[::-1]):
+        result = spots.paste(before, order).astype(int)
+        assert np.abs(result[306:414, 156:284] - WALL[306:414, 156:284]).max() <= 25
 
 
 def test_the_whole_shadow_goes_with_the_item():
@@ -210,6 +214,26 @@ def test_the_whole_shadow_goes_with_the_item():
     block(before, RED_AT, RED)
     result = spots.paste(before, [emptied(before, floor)])
     assert result[424:436, 125:285].min() > 190, "a rest of the shadow is left"
+
+
+def test_a_reddish_item_does_not_tint_the_wall_behind_it():
+    """The light is compared where nothing changed, not where the item stood."""
+    wall = np.full((HEIGHT, WIDTH, 3), (150, 140, 125), np.uint8)
+    before = wall.copy()
+    block(before, RED_AT, (165, 135, 115))  # so near the wall's colour that it looks unchanged
+    fitted = spots.fit(before, wall, [RED_AT]).pixels.astype(int)
+    assert np.abs(fitted[300:420, 150:230] - (150, 140, 125)).max() <= 1
+
+
+def test_a_faint_shadow_is_taken_away_faintly():
+    wall = np.full((HEIGHT, WIDTH, 3), 200, np.uint8)
+    before = wall.copy()
+    before[380:470, 100:280] = 197
+    block(before, RED_AT, RED)
+    spot = emptied(before, wall)
+    result = spots.paste(before, [spot]).astype(int)
+    steps = np.abs(np.diff(result[450], axis=0)).max()
+    assert steps <= 3, "the faint shadow's place shows as a patch"
 
 
 def test_an_edit_that_is_too_crisp_is_softened():
@@ -287,13 +311,13 @@ def test_a_nearer_place_makes_it_larger_and_a_similar_one_does_not():
     item = cut(shop(), WALL)
     near, same = WALL.copy(), WALL.copy()
     spots.lay(near, item, RED_AT, (400, 500, 520, 680))
-    spots.lay(same, item, RED_AT, (400, 500, 484, 624))
+    spots.lay(same, item, RED_AT, (400, 500, 482, 622))
 
     def red(picture):
         ys, xs = np.where((picture[..., 0] > 170) & (picture[..., 1] < 80))
         return xs.max() - xs.min() + 1, ys.max() + 1
 
-    assert red(near) == pytest.approx((120, 680), abs=3) and red(same) == pytest.approx((80, 624), abs=2)
+    assert red(near) == pytest.approx((120, 680), abs=3) and red(same) == pytest.approx((80, 622), abs=2)
 
 
 def test_a_dark_item_before_a_dark_wall_keeps_the_shape_of_its_outline():
@@ -382,6 +406,7 @@ def test_an_item_keeps_its_size_and_stands_free():
     assert rearrange._put_in(RED_AT, (300, 296, 384, 420), (0, 1200)) == (302, 300, 382, 420)
     assert rearrange._put_in(RED_AT, (300, 300, 380, 420), (310, 1200)) == (315, 300, 395, 420), "too close"
     assert rearrange._put_in(RED_AT, (300, 300, 380, 420), (300, 370)) is None, "it does not fit"
+    assert rearrange._put_in(RED_AT, (300, 310, 372, 420), (300, 375)) is None, "it is not shrunk to fit"
     x0, _, x1, y1 = rearrange._put_in(RED_AT, (300, 300, 460, 540), (0, 1200))
     assert (x1 - x0, y1) == (160, 540), "it comes nearer, so it is larger"
 
@@ -482,6 +507,46 @@ async def test_a_badly_emptied_place_gets_one_more_edit_with_the_reason():
     edited = await run(models)
     assert len(models.images) == 2 and "The lamp is gone." in models.images[1]["prompt"]
     assert len(models.looks) == 1 and len(edited.changes["changes"]) == 1
+
+
+async def test_a_twig_nobody_traced_goes_without_a_new_edit():
+    """The edit took it away, the first cut left it in, the second one is more generous."""
+    twig = (240, 330, 252, 350)
+    before = shop()
+    block(before, twig, RED)
+    buffer = io.BytesIO()
+    Image.fromarray(before).save(buffer, "PNG")
+
+    def without(sent, crop, gone, call):
+        return empty(sent, crop, [RED_AT, twig], call)
+
+    left_over = {"same_items": True, "clean": False, "problem": "A bit is left.", "fault": "old_place"}
+    models, tries = Models([RED_MOVE], paint=without, answers={1: left_over}), []
+    edited = await run(models, photo=buffer.getvalue(), on_try=tries.append)
+    assert len(models.images) == 1 and [t.loose for t in tries] == [False, True]
+    after = np.asarray(Image.open(io.BytesIO(edited.data)).convert("RGB")).astype(int)
+    assert np.abs(part(after, twig, 2) - part(WALL, twig, 2)).max() <= 20
+
+
+async def test_a_check_that_failed_is_asked_again_without_a_new_edit():
+    models = Models([RED_MOVE], answers={1: {"same_items": "perhaps"}})
+    edited = await run(models)
+    assert len(models.images) == 1 and len(models.checks) == 2
+    assert len(edited.changes["changes"]) == 1
+
+
+async def test_a_better_place_is_kept_when_the_item_is_traced_again():
+    view = spots.grow(spots.around([RED_AT, RED_TO]), 0.25, 90, WIDTH, HEIGHT)
+    scale = 1024 / max(view[2] - view[0], view[3] - view[1])
+    better = [round(v * scale) for v in spots.moved((340, 300, 420, 420), view)]
+    answers = {
+        1: {"stands": False, "problem": "Too far left.", "fault": "new_place", "better": [better]},
+        2: {"same_look": False, "problem": "Its rim is torn.", "fault": "thing"},
+    }
+    models = Models([RED_MOVE], answers=answers)
+    edited = await run(models)
+    assert len(models.images) == 1
+    assert edited.changes["changes"][0]["dots"][0][0] == pytest.approx(31.7, abs=0.2)
 
 
 async def test_a_place_refused_again_and_again_stays_as_it_was():

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import io
 import json
 import sys
@@ -31,6 +32,7 @@ from spend import MeteredClient, spent  # noqa: E402
 
 from vmlab.config import get_settings  # noqa: E402
 from vmlab.graph import rearrange, spots  # noqa: E402
+from vmlab.models.openrouter import Completion  # noqa: E402
 
 RUNS = ROOT / "data" / "multimodal" / "runs"
 OUT = RUNS / "pictures"
@@ -41,6 +43,35 @@ REVIEWS = {
     **{n: RUNS / "better" / "reviews" / f"{n}__improved.json" for n in ("Ar23", "17")},
     **{n: RUNS / "final" / f"{n}__multimodal.json" for n in ("10", "3")},
 }
+
+
+class Remembering(MeteredClient):
+    """The same question is never paid for twice: every answer is kept, with what was asked.
+
+    So after a change to the pixel work only the check has to be asked again.
+    """
+
+    def _kept(self, asked: dict) -> Path:
+        written = json.dumps(asked, sort_keys=True, default=lambda data: hashlib.sha256(data).hexdigest())
+        return OUT / "asked" / hashlib.sha256(written.encode()).hexdigest()[:24]
+
+    async def complete(self, **kwargs):
+        kept = self._kept(kwargs).with_suffix(".json")
+        if kept.exists():
+            return Completion(**json.loads(kept.read_text()), cost_usd=0.0)
+        answer = await super().complete(**kwargs)
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_text(json.dumps({"text": answer.text, "model": answer.model}))
+        return answer
+
+    async def generate_image(self, **kwargs):
+        kept = self._kept(kwargs).with_suffix(".png")
+        if kept.exists():
+            return kept.read_bytes(), "image/png", Completion(text="", model=kwargs["model"], cost_usd=0.0)
+        data, mime, answer = await super().generate_image(**kwargs)
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_bytes(data)
+        return data, mime, answer
 
 
 def pixels(source: Path | bytes) -> np.ndarray:
@@ -203,7 +234,7 @@ async def plan(photos: list[str], run: str) -> None:
         }, indent=1))
 
     async def alone(photo: str) -> None:
-        async with MeteredClient("pictures: plan") as client:
+        async with Remembering("pictures: plan") as client:
             await one(client, photo)
 
     await asyncio.gather(*(alone(photo) for photo in photos))
@@ -271,7 +302,7 @@ async def draw(photos: list[str], run: str, name: str) -> None:
         answers: list[dict] = []
         begun = time.monotonic()
         findings = [{**i, "perspective": s} for s, items in review["findings"].items() for i in items]
-        async with MeteredClient(f"pictures: draw {run}") as client:
+        async with Remembering(f"pictures: draw {run}") as client:
             complete = client.complete
 
             async def kept(**kwargs):

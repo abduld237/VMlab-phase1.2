@@ -259,6 +259,7 @@ class Item:
     box: Box  # what was cut, in the photo: the item with a margin
     pixels: np.ndarray  # uint8, the photo's own; on the rim the item's colour alone
     cover: np.ndarray  # 1 on the item, 0 beside it
+    left: np.ndarray  # bool, everything that has to be filled in once the item is gone
     shadow: np.ndarray  # how much darker the item makes what is around it: 0 is not at all
 
 
@@ -275,8 +276,9 @@ class Spot:
     """What one edit puts into the photo: a crop's place, its new pixels and how much of each."""
 
     crop: Box
-    pixels: np.ndarray  # uint8, the photo's crop with the change in it
+    pixels: np.ndarray  # uint8, the edit
     weight: np.ndarray  # 0 where the photo stays, 1 where the edit replaces it
+    gone: np.ndarray  # bool, where the items stood that this edit took away
 
 
 def _covered(boxes: Sequence[Box], h: int, w: int) -> np.ndarray:
@@ -311,7 +313,7 @@ def fit(before: np.ndarray, after: np.ndarray, items: Sequence[Box]) -> Edit:
     # smoothly into the places that did.
     gap = soft_before - soft_after
     middle = np.median(gap[~zone], axis=0) if (~zone).any() else np.zeros(3)
-    still = np.abs(gap - middle).mean(2) < CHANGED
+    still = (np.abs(gap - middle).mean(2) < CHANGED) & ~zone
     reach = max(12, min(h, w) // 6)
     weight = _sums(still.astype(np.float32), reach)[..., None]
     pull = 0.02 * (2 * reach + 1) ** 2
@@ -320,46 +322,45 @@ def fit(before: np.ndarray, after: np.ndarray, items: Sequence[Box]) -> Edit:
     return Edit(pixels=np.rint(np.clip(after + light, 0, 255)).astype(np.uint8), drift=drift)
 
 
-def empty(
-    before: np.ndarray, edit: Edit, cuts: Sequence[Item], *, crop: Box, others: Sequence[Box] = ()
-) -> Spot:
-    """Only what the `cuts` covered, and the shadow they cast, is taken from the edit.
-
-    `others` are things that another edit takes away. They can still be seen in this one
-    and must not be brought back by it.
-    """
+def empty(before: np.ndarray, edit: Edit, cuts: Sequence[Item], *, crop: Box) -> Spot:
+    """Only what the `cuts` covered, and the shadow they cast, is taken from the edit."""
     h, w = before.shape[:2]
     gone, around_them = np.zeros((h, w), bool), []
     for cut in cuts:
         x0, y0, x1, y1 = cut.box
         # What one sees between leaves is replaced too, or their shadows would stay there.
         by = max(2, round(0.02 * min(x1 - x0, y1 - y0)))
-        solid = np.pad(cut.cover > 0.05, by + 1)
-        solid = _filled(_thin(_thick(solid, by), by))[by + 1:-by - 1, by + 1:-by - 1]
-        gone[y0:y1, x0:x1] |= solid
+        whole = np.pad(cut.left, by + 1)
+        whole = _filled(_thin(_thick(whole, by), by))[by + 1:-by - 1, by + 1:-by - 1]
+        gone[y0:y1, x0:x1] |= whole
         around_them.append(grow(cut.box, 0.35, 20, w, h))
-    kept = _covered([grow(box, 0.03, 3, w, h) for box in others], h, w) & ~gone
-    # The shadow: all of the even darkening that begins at the item, wherever it falls.
+    # The shadow: all of the even darkening that begins at the item, wherever it falls. A
+    # faint one is taken away faintly, or its place would show as a patch.
     dark = _shadow(before, edit.pixels, gone) * _covered(around_them, h, w)
     dark = dark * _connected((dark > 0.02) | gone)(gone)
-    wide = _blurred(_thick(gone, FADE), FADE / 2)
-    share = np.maximum(np.where(gone, 1, wide), _blurred(_thick(dark > 0.02, 3), 3) * (dark > 0))
-    share = np.where(kept, 0, share)
-    mixed = np.where(
-        share[..., None] > 0,
-        np.rint(before * (1 - share[..., None]) + edit.pixels * share[..., None]),
-        before,
-    ).astype(np.uint8)
-    return Spot(crop=crop, pixels=mixed, weight=share)
+    shade = _blurred(np.clip(dark / 0.05, 0, 1), 2)
+    weight = np.where(gone, 1, np.maximum(shade, _blurred(_thick(gone, FADE), FADE / 2)))
+    return Spot(crop=crop, pixels=edit.pixels, weight=np.where(weight < 0.01, 0, weight), gone=gone)
 
 
-def paste(photo: np.ndarray, spots: list[Spot]) -> np.ndarray:
+def paste(photo: np.ndarray, spots: Sequence[Spot]) -> np.ndarray:
     """The photo with the spots in it. Every other pixel is the photo's own."""
     result = photo.copy()
     for spot in spots:
         x0, y0, x1, y1 = spot.crop
-        part = result[y0:y1, x0:x1]
-        part[spot.weight > 0] = spot.pixels[spot.weight > 0]
+        weight = spot.weight.copy()
+        for other in spots:
+            if other is not spot and touch(spot.crop, other.crop):
+                # What another edit took away can still be seen in this one.
+                ox, oy = other.crop[:2]
+                a, b = max(x0, ox), max(y0, oy)
+                c, d = min(x1, other.crop[2]), min(y1, other.crop[3])
+                here = (slice(b - y0, d - y0), slice(a - x0, c - x0))
+                theirs = other.gone[b - oy:d - oy, a - ox:c - ox]
+                weight[here][theirs & ~spot.gone[here]] = 0
+        part, share = result[y0:y1, x0:x1], weight[..., None]
+        mixed = np.rint(part * (1 - share) + spot.pixels * share).astype(np.uint8)
+        part[weight > 0] = mixed[weight > 0]
     return result
 
 
@@ -479,7 +480,7 @@ def _drawn(outline: np.ndarray, w: int, h: int) -> np.ndarray:
 
 def cut_out(
     before: np.ndarray, without: np.ndarray, item: Box, *, all_items: Sequence[Box] = (),
-    solid: bool = True, outline: Sequence[tuple[float, float]] = (),
+    solid: bool = True, outline: Sequence[tuple[float, float]] = (), loose: bool = False,
 ) -> Item | None:
     """The item in `item`, found by comparing the photo with an edit that took it away.
 
@@ -488,7 +489,9 @@ def cut_out(
     edges in the photo. `without` is a whole edit from `fit`, because how much the two
     differ where nothing was taken away tells how much is just noise. For something
     `solid`, places where it happens to look like the wall behind it still belong to it;
-    through a plant or a chair one sees the wall. None if there is nothing to cut.
+    through a plant or a chair one sees the wall. With `loose`, bits beside the item that
+    went away with it are filled in as well, such as a twig nobody traced. None if there is
+    nothing to cut.
     """
     height, width = before.shape[:2]
     off = np.abs(_soft(before, 0.8) - _soft(without, 0.8)).max(2)
@@ -540,6 +543,18 @@ def cut_out(
         return None
     around_it = _look_up(_colours(np.concatenate([photo[~near], wall[near]])), photo)
     smooth = _AlongEdges(photo, max(3, min(h, w) // 40), 2e-4)
+
+    def bits() -> np.ndarray:
+        """What was traced, and with `loose` what went away beside it, in full size."""
+        found = np.zeros((h, w), bool)
+        if len(outline) > 2:
+            found = _inside(points, w, h, 0) > 0
+        if loose:
+            colour = _look_up(_colours(photo[sure]), photo) > around_it
+            found |= _thick((differs > 1.5 * least) & (colour | near), 1)
+        picture = Image.fromarray((found * 255).astype(np.uint8))
+        return np.asarray(picture.resize((full_w, full_h), Image.NEAREST)) > 0
+
     if solid and len(outline) > 2:
         its_own = _look_up(_colours(photo[typical & (differs > least)]), photo)
         colour = np.clip(np.log((its_own + 2e-5) / (around_it + 2e-5)) / 3, -1, 1)
@@ -553,7 +568,7 @@ def cut_out(
         cover = _share_by_colour(own, behind, cover, max(2, round(1.5 * less)))
         # Hair-thin bits beside something solid are remains of what stood next to it.
         body = _thick(_thin(cover > 0.3, 1), 1)
-        return _as_item(wide, own, behind, np.where(_thick(body, 1), cover, 0))
+        return _as_item(wide, own, behind, np.where(_thick(body, 1), cover, 0), bits())
     for _ in range(2):  # the second time with the colours of what was found the first time
         its_own = _look_up(_colours(photo[mask & typical]), photo)
         colour = np.clip(np.log((its_own + 2e-5) / (around_it + 2e-5)) / 3, -1, 1)
@@ -580,12 +595,15 @@ def cut_out(
     rim = max(2, round(1.5 * less))
     cover = _AlongEdges(own, max(2, rim), 1e-4)(whole.astype(np.float64))
     cover = np.where(_thin(whole, rim + 1), 1, np.where(_thick(whole, rim + 1), cover, 0))
-    return _as_item(wide, own, behind, _share_by_colour(own, behind, cover, rim))
+    return _as_item(wide, own, behind, _share_by_colour(own, behind, cover, rim), bits())
 
 
-def _as_item(box: Box, own: np.ndarray, behind: np.ndarray, cover: np.ndarray) -> Item:
+def _as_item(
+    box: Box, own: np.ndarray, behind: np.ndarray, cover: np.ndarray, bits: np.ndarray
+) -> Item:
     return Item(
-        box=box, pixels=_its_colour(own, behind, cover), cover=cover, shadow=_shadow(own, behind, cover),
+        box=box, pixels=_its_colour(own, behind, cover), cover=cover, left=(cover > 0.05) | bits,
+        shadow=_shadow(own, behind, cover),
     )
 
 
@@ -634,13 +652,13 @@ def _its_colour(own: np.ndarray, behind: np.ndarray, cover: np.ndarray) -> np.nd
 def lay(canvas: np.ndarray, item: Item, now: Box, new: Box) -> None:
     """Put the item down so that what filled `now` fills `new`; both in the photo.
 
-    Its pixels are copied as they are. Only if the new box is clearly larger or smaller,
-    because the item comes nearer or goes further away, are they scaled. The shadow goes
-    along right beside the item. Further away the light falls differently there.
+    Its pixels are copied as they are. Only if the new box is larger or smaller, because
+    the item comes nearer or goes further away, are they scaled. The shadow goes along right
+    beside the item. Further away the light falls differently there.
     """
     height, width = canvas.shape[:2]
     scale = (((new[2] - new[0]) * (new[3] - new[1])) / ((now[2] - now[0]) * (now[3] - now[1]))) ** 0.5
-    scale = 1.0 if 0.9 < scale < 1.1 else min(1.6, max(0.6, scale))
+    scale = 1.0 if 0.97 < scale < 1.03 else min(1.6, max(0.6, scale))
     x0, y0, x1, y1 = item.box
     # The item stands on the middle of its lower edge.
     foot_now = ((now[0] + now[2]) / 2, now[3])

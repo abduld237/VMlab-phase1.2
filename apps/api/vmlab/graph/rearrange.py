@@ -59,7 +59,7 @@ STANDARD_LENGTH = 600
 # 255) redrew the scene. The one-change edits of December 2026 were at 4 to 6.
 REDRAWN = 15.0
 # So often a place is put together and checked, and so many of these with a new edit. The
-# others only put the item down somewhere else.
+# others put the item down elsewhere, trace it again or cut it more generously.
 TRIES, EDITS = 3, 2
 # The longer edge of the enlarged picture that outlines and places are measured on.
 MEASURE_EDGE = 1536
@@ -396,12 +396,13 @@ def _around(points: Sequence[tuple[float, float]]) -> Box:
 def _put_in(now: Box, new: Box, room: tuple[float, float]) -> Box | None:
     """Where the thing goes: as large as it is, and free on both sides. None if it does not fit.
 
-    Its size only changes if the new box is clearly larger or smaller: a box that was meant
-    to be as large is never drawn to the pixel.
+    It keeps its size to the pixel. Only if the new box is much larger or smaller, because
+    the thing comes a good deal nearer or goes further away, does it follow that. A little
+    less is not believed: a shop's item that shrinks to fit a gap would not be true.
     """
     wide, high = now[2] - now[0], now[3] - now[1]
     scale = (_size(new) / _size(now)) ** 0.5
-    if not 0.88 < scale < 1.14:
+    if not 0.85 < scale < 1.18:
         wide, high = round(wide * scale), round(high * scale)
     free = room[1] - room[0] - wide
     if free < 0:
@@ -519,6 +520,10 @@ class Drawing:
     drift: float  # how far the edit is from the photo where nothing should have changed
     items: tuple[tuple[Item, Box, Box], ...] = ()  # item, now, new
 
+    def fills_more_than(self, other: Drawing) -> bool:
+        """Is more than a rim filled in here that `other` left as it was?"""
+        return int((self.spot.gone & (other.spot.weight < 0.1)).sum()) >= 20
+
     def placed(self, boxes: list[Box]) -> Drawing:
         return replace(self, items=tuple(
             (item, now, box) for (item, now, _), box in zip(self.items, boxes, strict=True)
@@ -563,9 +568,12 @@ async def take_away(
 
 
 def take_apart(
-    photo: np.ndarray, edited: np.ndarray, move: Move, others: Sequence[Box] = ()
+    photo: np.ndarray, edited: np.ndarray, move: Move, *, loose: bool = False
 ) -> Drawing | None:
-    """The items cut out and the places they leave emptied. None if one of them is still there."""
+    """The items cut out and the places they leave emptied. None if one of them is still there.
+
+    With `loose`, bits beside them that went away in the edit are filled in too.
+    """
     crop = x0, y0, x1, y1 = crop_of(move, photo)
     part = photo[y0:y1, x0:x1]
     inside = [spots.moved(thing.now, crop) for thing in move.things]
@@ -573,16 +581,13 @@ def take_apart(
     cuts = []
     for thing, box in zip(move.things, inside, strict=True):
         cut = spots.cut_out(
-            part, edit.pixels, box, all_items=inside, solid=thing.solid,
+            part, edit.pixels, box, all_items=inside, solid=thing.solid, loose=loose,
             outline=[(x - x0, y - y0) for x, y in thing.outline],
         )
         if cut is None:
             return None
         cuts.append(cut)
-    spot = spots.empty(
-        part, edit, cuts, crop=crop,
-        others=[spots.moved(box, crop) for box in others if spots.touch(box, crop)],
-    )
+    spot = spots.empty(part, edit, cuts, crop=crop)
     items = []
     for thing, cut in zip(move.things, cuts, strict=True):
         if thing.new:
@@ -712,6 +717,7 @@ class Try:
     fine: bool = False
     problem: str = ""
     moved_again: bool = False  # only put down elsewhere, without a new edit
+    loose: bool = False  # cut more generously
     prompt: str = ""
     verdict: dict[str, Any] = field(default_factory=dict)
     drift: float = 0.0
@@ -726,9 +732,9 @@ class Try:
 
 class PlaceState(TypedDict, total=False):
     move: Move
-    others: list[Box]
     attempt: int
     edits: int
+    loose: bool  # bits beside the thing that went away with it are filled in too
     fault: str
     problem: str
     better: list[Box]
@@ -798,14 +804,8 @@ def build_graph(
         return {"moves": moves, "left_out": left_out, "cost_usd": cost}
 
     def to_places(state: PictureState):
-        """One worker per point. Each knows what the others take away, and leaves it alone."""
-        return [
-            Send("place", {
-                "move": move, "attempt": 1,
-                "others": [t.now for other in state["moves"] if other is not move for t in other.things],
-            })
-            for move in state["moves"]
-        ] or "paste"
+        """One worker per point."""
+        return [Send("place", {"move": move, "attempt": 1}) for move in state["moves"]] or "paste"
 
     def verdict(record: Try, *, another: bool) -> str:
         """Keep it, once more if there is a try and time left, or leave the place as it was."""
@@ -833,20 +833,32 @@ def build_graph(
 
     async def draw(state: PlaceState) -> dict:
         move, better, edits = state["move"], state.get("better"), state.get("edits", 0)
+        fault, loose = state.get("fault", ""), state.get("loose", False)
         record = Try(move.number, state["attempt"], view_of(move.boxes), move.things)
         drawing, edited, begun = None, state.get("edited"), time.monotonic()
         try:
             if better:
                 drawing, record.moved_again = state["drawing"].placed(better), True
+                # Should it be measured again, that starts from the better place.
+                move = replace(move, things=tuple(
+                    replace(thing, new=box) for thing, box in zip(move.things, better, strict=True)
+                ))
+            elif fault == "check":  # the check itself failed, so it is asked again
+                drawing = state["drawing"]
             else:
-                # An outline that was traced again is tried on the edit there is.
-                if edited is None or state.get("fault") != "thing":
+                # A new outline, or a more generous cut, is first tried on the edit there is.
+                if fault == "thing" or (fault == "old_place" and not loose):
+                    loose = loose or fault == "old_place"
+                    drawing = await asyncio.to_thread(take_apart, photo, edited, move, loose=loose)
+                    if fault == "old_place" and drawing and not drawing.fills_more_than(state["drawing"]):
+                        drawing = None  # there was nothing left behind, so the edit is at fault
+                if drawing is None and edits < EDITS:
                     edits += 1
                     edited, record.prompt, record.cost_usd = await asyncio.wait_for(
                         take_away(client, photo=photo, move=move, problem=state.get("problem", "")), left()
                     )
                     record.edit = edited
-                drawing = await asyncio.to_thread(take_apart, photo, edited, move, state["others"])
+                    drawing = await asyncio.to_thread(take_apart, photo, edited, move, loose=loose)
                 if drawing is None:
                     record.problem = "It was not taken away, or not all of it."
                 elif drawing.drift > REDRAWN:
@@ -854,11 +866,12 @@ def build_graph(
         except Exception as exc:  # noqa: BLE001 - one place may fail, the others are still good
             logger.warning("after-image: edit %s failed: %s", move.number, exc or type(exc).__name__)
             record.problem = "It was not finished."
-        record.drift = drawing.drift if drawing else 0.0
+        record.drift, record.loose = drawing.drift if drawing else 0.0, loose
         record.draw_seconds = time.monotonic() - begun
         return {
-            "drawing": drawing, "edited": edited, "record": record, "problem": record.problem, "better": [],
-            "fault": "old_place" if record.problem else "", "edits": edits, "cost_usd": record.cost_usd,
+            "move": move, "drawing": drawing, "edited": edited, "record": record,
+            "problem": record.problem, "better": [],
+            "fault": "edit" if record.problem else "", "loose": loose, "edits": edits, "cost_usd": record.cost_usd,
             "verdict": verdict(record, another=edits < EDITS) if record.problem else "fine",
         }
 
@@ -882,10 +895,11 @@ def build_graph(
             fault = seen.fault or "old_place"
         except Exception as exc:  # noqa: BLE001 - what could not be checked is not shown
             logger.warning("after-image: check %s failed: %s", move.number, exc or type(exc).__name__)
-            record.problem = "It could not be checked."
+            record.problem, fault = "It could not be checked.", "check"
         record.check_seconds, record.cost_usd = time.monotonic() - begun, record.cost_usd + cost
-        # Only what was wrong is done again. Without a better spot or a new edit left, it stays.
-        another = {"thing": True, "new_place": bool(better)}.get(fault, state["edits"] < EDITS)
+        # Only what was wrong is done again. If there is nothing left to try, the place stays.
+        another = {"new_place": bool(better), "old_place": not state["loose"]}.get(fault, True)
+        another = another or (fault == "old_place" and state["edits"] < EDITS)
         return {
             "verdict": verdict(record, another=another), "problem": record.problem or "It does not match.",
             "fault": fault, "better": [(b[0] + x0, b[1] + y0, b[2] + x0, b[3] + y0) for b in better],
