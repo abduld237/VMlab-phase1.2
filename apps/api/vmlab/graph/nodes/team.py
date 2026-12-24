@@ -6,7 +6,7 @@ breakpoint, so OpenAI stores it once, when the planner runs, and the three speci
 read it back at a twentieth of the price. Two things would break that, silently and
 expensively: anything different before the breakpoint, and a different answer format.
 Hence one `TeamAnswer` schema for both tasks, and everything that differs comes after.
-With KNOWLEDGE_STRICT_PLAN both use `StrictTeamAnswer` instead.
+With KNOWLEDGE_STRICT_CHANGES both use `StrictTeamAnswer` instead.
 
 Nothing here calls a model; `reasoning.py` does.
 """
@@ -62,10 +62,9 @@ class TeamAnswer(BaseModel):
 
 
 class StrictItem(BaseModel):
-    """A finding that names its issue, and pictures its change before writing it. In this
-    order: a model writes the fields as they come."""
+    """A finding that pictures its change before writing it. The order matters: a model
+    writes the fields as they come."""
 
-    issue: int = Field(description="The number of the issue in YOUR ISSUES, or 0")
     observation: str
     after: str = Field(description="What a shopper sees there once the change is made. A few words")
     recommendation: str
@@ -80,8 +79,8 @@ class StrictTeamAnswer(TeamAnswer):
 
 
 def strict(state: AnalysisState) -> bool:
-    """Whether this review keeps to round five's rules (config.knowledge_strict_plan)."""
-    return bool(state.get("multimodal")) and get_settings().knowledge_strict_plan
+    """Whether every change must end its problem (config.knowledge_strict_changes)."""
+    return bool(state.get("multimodal")) and get_settings().knowledge_strict_changes
 
 
 def answer_format(state: AnalysisState) -> type[TeamAnswer] | None:
@@ -242,13 +241,8 @@ def planner_messages(
     state: AnalysisState, photo_url: str | None, context: str,
     *, counts: dict[Perspective, int], lead: Perspective | None,
 ) -> list[dict[str, Any]]:
-    voted = state.get("voted")  # None without votes: then the planner decides itself
-    if voted:
-        faults = prompts.TEAM_FAULTS_VOTED.format(lines=", ".join(map(str, voted)))
-    else:
-        faults = prompts.TEAM_FAULTS if voted is None else prompts.TEAM_FAULTS_NONE
     task = prompts.TEAM_PLANNER.format(
-        faults=faults, lead=prompts.TEAM_LEAD.format(lead=lead.value) if lead else "",
+        lead=prompts.TEAM_LEAD.format(lead=lead.value) if lead else "",
         total=sum(counts.values()), **{p.value: n for p, n in counts.items()},
     ) + _leads(pages_of(state))
     return [*opening(state, photo_url, context), {"role": "system", "content": task}]
@@ -290,11 +284,7 @@ def issue_lists(
 ) -> tuple[int, str]:
     """This specialist's issues, with the pages behind them, and everyone else's."""
     assignments = state.get("assignments") or {}
-    mistakes = (state.get("mistakes") or {}).get(perspective.value) or []
-    own = [
-        f"{issue} (CONFIRMED MISTAKE: always write this one)" if n in mistakes else issue
-        for n, issue in enumerate(assignments.get(perspective.value, [])[:limit], 1)
-    ]
+    own = assignments.get(perspective.value, [])[:limit]
     others = [
         f"- {issue}" for p in Perspective if p is not perspective
         for issue in assignments.get(p.value, [])

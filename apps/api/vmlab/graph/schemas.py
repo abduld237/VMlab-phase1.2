@@ -232,9 +232,6 @@ class SpecialistItem(SpecialistItemDraft):
     # duplicate was removed from their section. Written by the reconcile node,
     # never by the model. Empty is the normal case.
     also_raised_by: list[Perspective] = Field(default_factory=list)
-    # The issue number of the confirmed mistake this finding covers. For the pipeline only:
-    # it says which findings the closing check may not call trivial, and is never saved.
-    mistake: int | None = Field(default=None, exclude=True)
 
 
 class SpecialistFinding(BaseModel):

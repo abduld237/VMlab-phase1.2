@@ -262,12 +262,10 @@ class Settings(BaseSettings):
     knowledge_rerank_hedge_seconds: float = 9.0
     review_hedge_seconds: float = 18.0
 
-    # Round five of docs/multimodal-rag-protocol.md. Three votes instead of the planner on
-    # what is plainly wrong, a finding for every mistake they confirm, and changes that must
-    # end the problem they are written for. False is the review as it was before.
-    knowledge_strict_plan: bool = False
-    # They run while the search does, so this rarely holds a review up.
-    knowledge_vote_timeout_seconds: float = 12.0
+    # Every change must end the problem it is written for: the specialists picture the place
+    # after it first, and the closing check says of each rewrite whether it does. See round
+    # five of docs/multimodal-rag-protocol.md. False is the review as it was before.
+    knowledge_strict_changes: bool = False
 
     # --- Pipeline limits ---------------------------------------------------
     # The client's own Photo Standards sheet specifies a 1600px long edge, so

@@ -532,3 +532,10 @@ only when they disagree, as it cannot change the outcome otherwise. So the votes
 one step next to the search, not each by its own `Send`: a third step would have waited for the
 search. The first practice review cost $0.115, $0.03 more than planned, so if the money does not
 last, the fourth photo is left out. The judge goes through the cheaper queue (same model).
+
+**Part one stopped.** The votes were taken on F01 and F09 first, the two where a mistake was lost.
+F09 was confirmed (3 and 3), F01 was not (2, 0, 0), so mark (1) failed and the votes on the other
+nine photos were not bought. Looked at afterwards, F01 is no mistake anybody could see: a plain
+cream cushion between two checked ones, with nothing that shows it was turned round. The votes and
+the rule that nothing confirmed is lost were taken out of the app (they are in the commit before);
+the four photos test part two alone. Its switch is now called `KNOWLEDGE_STRICT_CHANGES`.

@@ -417,7 +417,11 @@ Answer with one JSON object with the keys faults, first_look, checks, strength, 
 items.
 Your task says which of them to fill in. Leave the others empty."""
 
-TEAM_FAULTS = """\
+TEAM_PLANNER = """\
+YOUR TASK: PLAN THE REVIEW
+Three reviewers will write it from the issues you choose. Fill in faults, first_look, checks,
+strength and issues, in that order. Leave items empty.
+
 faults: is anything here plainly wrong, something that nobody would have put there on purpose
 and that a shopper walking past would notice? Take the lines of WHAT STANDS OUT one at a time
 and find each in the photograph. Plainly wrong is: something that does not belong with these
@@ -427,23 +431,7 @@ something damaged; furniture or other heavy things that could fall on somebody. 
 numbers of those lines, the plainest first, three at most. Many displays have none. An odd
 thing that nothing on the display explains is a fault, not an accent. A leaf, tag or fringe
 over an edge, a slight tilt, uneven spacing, and one product partly in front of another are
-not."""
-
-# With votes (nodes/votes.py) the planner is told what is wrong instead of deciding it.
-TEAM_FAULTS_VOTED = """\
-faults: three separate close looks at the photograph went through WHAT STANDS OUT. These lines
-are mistakes: {lines}. Give exactly these numbers."""
-
-TEAM_FAULTS_NONE = """\
-faults: three separate close looks at the photograph went through WHAT STANDS OUT and found no
-mistake in it. Leave faults empty."""
-
-TEAM_PLANNER = """\
-YOUR TASK: PLAN THE REVIEW
-Three reviewers will write it from the issues you choose. Fill in faults, first_look, checks,
-strength and issues, in that order. Leave items empty.
-
-{faults}
+not.
 
 first_look: now look at the photograph yourself, first as a shopper sees it from a few metres
 away, then bay by bay along every shelf, rail and surface. Note up to six problems that list
@@ -557,14 +545,13 @@ For each item:
   most. A source about the same subject does not count, and neither does one whose advice
   points the other way. Leave it empty when none fits.{style}"""
 
-# Only with KNOWLEDGE_STRICT_PLAN: the answer then has these two fields as well.
+# Only with KNOWLEDGE_STRICT_CHANGES: the answer then has this field as well.
 TEAM_RESULT = """
 - after: before you write the recommendation, picture the place once your change is carried
   out, and say in a few words what a shopper sees there. The problem you found must be gone, not
   moved: when something would then be hidden instead, or the item would still stand apart from
   its group, choose another change. When nothing you can see would end the problem, leave the
-  issue out, unless it is a confirmed mistake.
-- issue: the number of the issue in YOUR ISSUES it deals with, or 0 for a point of your own."""
+  issue out."""
 
 TEAM_STYLE = {
     "muted": "\n\nThis perspective is a low priority for this review. Keep each reason to one short sentence.",
@@ -591,7 +578,8 @@ _FIX = """\
   free. Products for sale stay on the display: take away only what is clutter, damaged or
   does not belong."""
 
-# Only with KNOWLEDGE_STRICT_PLAN. A rewrite used to fit the space and leave the problem.
+# Only with KNOWLEDGE_STRICT_CHANGES. Without it, a rewrite often fits the space but leaves the
+# problem: an item that stands apart is pushed back, or two things swap so that the other is hidden.
 _FIX_STRICT = """\
 - "fix" when the problem is real but the change would not work as written, or would leave the
   problem standing. Picture every move carried out. Is there room where the item is sent, and
@@ -606,9 +594,6 @@ _FIX_STRICT = """\
   Products for sale stay on the display: take away only what is clutter, damaged or does not
   belong."""
 
-_CONFIRMED = """ Nor is a
-  finding marked CONFIRMED MISTAKE: three separate close looks at the photograph agreed on it."""
-
 _CLOSING = """\
 You close a review of one shop display. Three reviewers have written their findings:
 Visual Merchandising and Styling, Retail Psychology, and Commercial. You get the
@@ -622,7 +607,7 @@ findings that need something, with the reason in a few words:
 - "trivial" when a visual merchandising manager would not send anybody to fix it, when the
   change would do more harm than good, or when a stronger finding already asks for the same
   change. It is taken out as well. Something missing, damaged, unsafe or plainly out of place
-  is never trivial, however small the item.{confirmed}
+  is never trivial, however small the item.
 {fix}
 Most findings need nothing. Leave a change alone when a shop team could carry it out, even
 if you would have chosen another. Below, leave out the findings that go and use the changes
@@ -654,8 +639,8 @@ Rules for the rest:
 
 Respond with a single JSON object matching the schema. No prose."""
 
-TEAM_SYNTHESIS_SYSTEM = _CLOSING.format(fix=_FIX, confirmed="")
-TEAM_SYNTHESIS_STRICT = _CLOSING.format(fix=_FIX_STRICT, confirmed=_CONFIRMED)
+TEAM_SYNTHESIS_SYSTEM = _CLOSING.format(fix=_FIX)
+TEAM_SYNTHESIS_STRICT = _CLOSING.format(fix=_FIX_STRICT)
 
 TEAM_SYNTHESIS_USER = """\
 FINDINGS
@@ -669,26 +654,3 @@ UNCLEAR OBJECTS (amber or red)
 
 PHOTO QUALITY NOTES
 {quality}"""
-
-# --- votes (nodes/votes.py) ------------------------------------------------------------
-
-VOTE = """You look at one photograph of a shop display: first the whole of it, small, then its two halves,
-enlarged. Somebody else noted what stands out in it, line by line. Most of these things are
-there on purpose or do not matter. Your one task is to say how surely each is a mistake:
-plainly wrong, something that nobody would have put there on purpose, that a shopper walking
-past would notice and the shop team would put right.
-
-A mistake is: something that does not belong with these products; an item lying down or turned
-round among upright ones, or of another colour, kind or size than the row it stands in; a shelf,
-a rail or a part of one left empty while those around it are filled; something damaged or dirty;
-something heavy that could fall on somebody. It can be small. An odd thing that nothing on the
-display explains is a mistake, not an accent.
-
-Not a mistake: a leaf, tag, ticket or fringe over an edge; a slight tilt; uneven spacing; one
-product partly in front of another; a prop, or one item set apart on purpose as the feature.
-
-Take the lines in the order given. Find each one in the enlarged picture before you judge it.
-- line: its number.
-- sure: 3 a mistake that anybody walking past would notice; 2 a mistake; 1 perhaps one; 0 not
-  one, or you cannot see it.
-- seen: for 1 to 3, what is really there, in a few words. Empty for 0."""

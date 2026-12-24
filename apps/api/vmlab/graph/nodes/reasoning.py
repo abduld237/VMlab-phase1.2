@@ -656,10 +656,7 @@ async def _plan_from_pages(state: AnalysisState, client: OpenRouterClient) -> di
         planned[point.owner.value].append(
             (f"{text} ({'; '.join(about)})" if about else text, set(point.lines))
         )
-    # The votes decide what is a mistake; without them the planner does.
-    voted = state.get("voted") if team.strict(state) else None
-    confirmed = plan.faults[:MAX_FAULTS] if voted is None else voted
-    faults = {n for n in confirmed if 1 <= n <= len(stands_out)}
+    faults = {n for n in plan.faults[:MAX_FAULTS] if 1 <= n <= len(stands_out)}
     if forgotten := _add_forgotten(planned, faults, stands_out):
         logger.info("the plan had left out a fault it confirmed: %s", "; ".join(forgotten))
     assignments = {name: [text for text, _ in points] for name, points in planned.items()}
@@ -673,10 +670,6 @@ async def _plan_from_pages(state: AnalysisState, client: OpenRouterClient) -> di
     )
     return {
         "assignments": assignments,
-        **({"mistakes": {
-            name: [n for n, (_, lines) in enumerate(points, 1) if lines & faults]
-            for name, points in planned.items()
-        }} if team.strict(state) else {}),
         "faults": [stands_out[n - 1] for n in sorted(faults)],
         "first_look": plan.first_look,
         "strength": plan.strength,
@@ -1007,9 +1000,6 @@ async def run_specialist(
     # Drafts are the model's shape; SpecialistItem is ours. The lift happens
     # here so nothing downstream has to know the difference.
     items = [SpecialistItem.model_validate(draft.model_dump()) for draft in parsed.items]
-    if mistakes := set((state.get("mistakes") or {}).get(perspective.value) or []):
-        for draft, item in zip(parsed.items, items, strict=True):
-            item.mistake = draft.issue if draft.issue in mistakes else None
     _enforce_citations(items, permitted, perspective.value)
     finding = SpecialistFinding(perspective=perspective, items=items)
     return {
@@ -1017,80 +1007,6 @@ async def run_specialist(
         "stage_timings_ms": {perspective.value: int((time.monotonic() - started) * 1000)},
         **outcome.telemetry(perspective.value),
     }
-
-
-def missing_mistakes(state: AnalysisState) -> list[tuple[str, int]]:
-    """Confirmed mistakes that no specialist wrote up, as (perspective, issue number)."""
-    written = {
-        (f.perspective.value, item.mistake) for f in state.get("findings") or [] for item in f.items
-    }
-    return [
-        (name, n) for name, numbers in (state.get("mistakes") or {}).items() for n in numbers
-        if (name, n) not in written
-    ]
-
-
-async def write_mistake(
-    state: AnalysisState, client: OpenRouterClient, perspective: Perspective, number: int
-) -> dict:
-    """Write the finding for a confirmed mistake that its specialist left out.
-
-    The same prompt as the specialist's, with that one issue in its list. Never fails a
-    review: without it the review is what it would have been.
-    """
-    settings = get_settings()
-    started = time.monotonic()
-    name = f"mistake_{perspective.value}_{number}"
-    issue = state["assignments"][perspective.value][number - 1]
-    others = [
-        f"- {other}" for p in Perspective for n, other in enumerate(state["assignments"].get(p.value) or [], 1)
-        if (p, n) != (perspective, number)
-    ]
-    messages, permitted, citation_rule, _ = _specialist_prompt(
-        state, perspective, depth="Write exactly 1 item, for the one issue below.",
-        extra=prompts.TEAM_ASSIGNED.format(
-            own=f"1. {issue} (CONFIRMED MISTAKE: always write this one)", others="\n".join(others) or "(none)"
-        ),
-    )
-    try:
-        parsed, outcome = await _call_json(
-            client,
-            model=settings.reasoning_model,
-            messages=messages,
-            schema=items_envelope(1, 1, team.StrictItem),
-            coerce=_at_most(1),
-            wire=_wire(state),
-            attempts=2,
-            hedge_after=settings.review_hedge_seconds,
-            reasoning=_reasoning_for(settings.reasoning_effort),
-            retry_reminder=" " + citation_rule,
-        )
-    except Exception as exc:  # noqa: BLE001 - the review stands without it
-        logger.warning("could not write up a confirmed mistake: %s", exc or type(exc).__name__)
-        spent = getattr(exc, "outcome", None)
-        return {
-            "errors": [f"a confirmed mistake was left out of {perspective.value}"],
-            "stage_timings_ms": {name: int((time.monotonic() - started) * 1000)},
-            **(spent.telemetry(name) if spent else {}),
-        }
-    items = [SpecialistItem.model_validate(draft.model_dump()) for draft in parsed.items]
-    items[0].mistake = number
-    _enforce_citations(items, permitted, name)
-    return {
-        "late": [SpecialistFinding(perspective=perspective, items=items)],
-        "stage_timings_ms": {name: int((time.monotonic() - started) * 1000)},
-        **outcome.telemetry(name),
-    }
-
-
-def _with_late(
-    findings: list[SpecialistFinding], late: list[SpecialistFinding]
-) -> list[SpecialistFinding]:
-    """The review with the late findings, each first in its section: they are the plainest."""
-    merged = {f.perspective: list(f.items) for f in findings}
-    for finding in late:
-        merged[finding.perspective] = [*finding.items, *merged.get(finding.perspective, [])]
-    return [SpecialistFinding(perspective=p, items=items) for p, items in merged.items()]
 
 
 async def generate_replacements(
@@ -1221,9 +1137,8 @@ def _finding_lines(findings: list[SpecialistFinding]) -> str:
             number += 1
             sources = ", ".join(item.supporting_rule_ids) or "none"
             also = ", ".join(p.value for p in item.also_raised_by)
-            marked = " (CONFIRMED MISTAKE)" if item.mistake else ""
             out.append(
-                f"{number}.{marked} {item.observation}\n   Change: {item.recommendation}\n"
+                f"{number}. {item.observation}\n   Change: {item.recommendation}\n"
                 f"   Why: {item.reason}\n   severity {item.severity.value}, confidence "
                 f"{item.confidence:.2f}, supporting_rule_ids: {sources}"
                 + (f", also raised by {also}" if also else "")
@@ -1239,16 +1154,13 @@ def _after_check(
     A section keeps its last two whatever the check says: the check can be wrong too,
     and a section with one point reads as a failure.
 
-    With KNOWLEDGE_STRICT_PLAN a rewrite that does not end the problem counts as none, and
-    its finding goes last of all; a confirmed mistake goes only as wrong.
+    With KNOWLEDGE_STRICT_CHANGES a rewrite that does not end the problem is no rewrite: its
+    finding goes last of all, and where it must stay it keeps the specialist's change.
     """
-    items = dict(enumerate((item for finding in findings for item in finding.items), 1))
     unsolved = {c.point for c in checked if c.verdict == "fix" and not getattr(c, "solves", True)}
     order = {"wrong": 0, "trivial": 1, "fix": 2}
     goes = sorted(
-        (c for c in checked if (c.verdict != "fix" or c.point in unsolved) and not (
-            c.verdict != "wrong" and c.point in items and items[c.point].mistake)),
-        key=lambda c: order[c.verdict],
+        (c for c in checked if c.verdict != "fix" or c.point in unsolved), key=lambda c: order[c.verdict]
     )
     gone = [c.point for c in goes]  # wrong ones first, as a section may keep some of these
     better = {
@@ -1282,8 +1194,6 @@ async def synthesise(state: AnalysisState, client: OpenRouterClient) -> dict:
     # duplicate must not come back here and be counted as two perspectives
     # agreeing. `findings` is the fallback for a reconcile that degraded.
     findings = state.get("reconciled") or state.get("findings", [])
-    if late := state.get("late"):
-        findings = _with_late(findings, late)
     if not findings:
         raise OpenRouterError("no specialist findings to synthesise")
 
