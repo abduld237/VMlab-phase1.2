@@ -132,12 +132,52 @@ inside the limit. Luna let P1, P1 (book) and old 2 through, so the check stays o
 One edit per place is better, and taking something away works. **Moved items still change their look**, so
 try 2 moves the item's own pixels and the model only fills the gap, as planned above.
 
-## Practice, try 2: started, not finished
+## Practice, try 2: the item's own pixels are moved
 
-- Taking the bag away at quality "low" (832 x 832): clean, 10 s, $0.032 instead of $0.053.
-- A cut-out made by the model on a transparent background: not usable, it drew another, taller bag.
-- So the item is cut out by comparing the photo with the edit, plus the colours, a rough outline from the
-  plan and the edges in the photo. Good on bowls and flowers, not on a dark bag in front of a dark planter.
-- New plans (run `try2`, $0.060): turning is no longer drawn. Moves or removals found: 2 of 7 points on
-  photo 7, 2 of 7 on photo 8, **1 of 7 on photo 16**. The mark "two changes in 4 of 6 photos" is at risk.
-- Nothing has been drawn from these plans yet.
+It took three rounds on photos 7, 8 and 16 (runs `try2`, `try3`, `try4`), mostly spent on work that costs
+nothing: the paid edits were kept and put together again after every change to the pixel work.
+
+**What the model still does, and what it no longer does**
+- It takes the item away and continues what was behind it. It does that well, at the lowest quality and
+  $0.032 a time instead of $0.053.
+- It no longer draws the item at the new place. A cut-out made by the model on a transparent background
+  was tried and is not usable either: it drew another, taller bag. So the item is cut out of the shop's
+  own photo along a line the model traces on an enlarged picture, and its own pixels are put down.
+- Turning an item is no longer drawn, because its other side would have to be invented.
+
+**Faults found and repaired:** a leather patch on a basket that vanished; a forgotten twig; the wall that
+took on the colour of the foliage; a thin line in the colour of the old wall around moved items; a shadow
+that stayed behind; a basket that floated; a basket that shrank by 9% to fit its gap (an item now keeps
+its size, and what does not fit is not shown).
+
+**Last round (`try4`), the way it goes into the test**
+
+| Photo | Points shown | Refused by the check | Time after the plan | Cost with the plan |
+|---|---|---|---|---|
+| 7 | 2 of 7: poster gone, white pot in its row | none | 25 s | $0.12 |
+| 8 | 2 of 7: bag gone, patterned pot on the third shelf | none | 25 s | $0.12 |
+| 16 | 1 of 7: foliage gone | a basket that floated, three times | 36 s | about $0.14 |
+
+By my own look at the enlarged places: 4 of 5 without a fault. In photo 8 a thin dark strip of the bag is
+left between the clay pebbles, and the check missed it. After that the order names straps and contents,
+and the check asks for leftovers.
+
+Practice cost $1.29 of $1.30.
+
+## Changed before the test, with the reasons
+
+1. **The picture is saved without any loss (WebP) instead of as a JPEG.** With the photos' own JPEG
+   settings, Ar_24 and Ar23 missed the mark for the saved file (99% within 2 of 255) without any change in
+   them. Instead of loosening the mark, it became stricter: *outside the changed places every pixel is
+   identical, also in the saved file.* The file is larger, 0.8 to 1.8 MB.
+2. **Between plan and edit there is a closer look** (`measure`): one more question on the enlarged place,
+   for the exact outline, the free space and the foot of the item. What does not fit ends there.
+3. **A refused place is repaired where the fault is:** a better spot, a new outline or a more generous cut
+   on the same edit, or a new edit with the reason. At most three tries, two of them with a new edit
+   (before: one more try, always with a new edit).
+4. **The check is also told where the things stood and stand**, and says whether they stand right and where
+   the fault is. With the final wording the three hardest bad pairs of step 0 were asked again: all three
+   refused, for the right reasons ($0.03, from the reserve of the $3.00).
+5. The marks, the photos, the reviews and the rules for judging did not change.
+
+The code and the prompts are frozen with the commit that adds these lines. $41.65 spent in all.

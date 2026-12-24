@@ -362,7 +362,7 @@ The change: {order}
 Go through the things in this order and measure each on this picture. Points are [x, y] and boxes {box_rule}. For each thing give
 - whole: true if all of it can be seen: nothing stands in front of any part of it, and no edge of the photograph cuts it off. The front edge of its shelf may cover its foot if there is such an edge at the new place too
 - solid: false if one can see through parts of it, as with a plant, a chair, a rack or a wire basket, otherwise true
-- outline: 16 to 32 points, clockwise, exactly along the visible edge of the thing with everything that belongs to it (contents, handles, labels, leaves), without its shadow and without its neighbours. Put a point on every corner and enough points on every curve
+- outline: 16 to 32 points, clockwise, exactly along the visible edge of the thing with everything that belongs to it (contents, handles, straps, labels, leaves), without its shadow and without its neighbours. Put a point on every corner and enough points on every curve
 - room: [left, right], the free stretch at the new place at the height of the thing: from the edge of whatever is on its left to the edge of whatever is on its right. What moves away in the same change does not count. An empty list if the thing is taken away
 - new: the box it fills afterwards, inside that room. The same size as now, larger or smaller only if it comes nearer or goes further away. Its lower edge lies exactly where things on that surface touch it: compare with its neighbours there. An empty list if the thing is taken away{again}"""
 
@@ -472,7 +472,7 @@ async def measure(
 
 # ------------------------------------------------------------------- draw ----
 
-DRAW_PROMPT = """This is a part of a photograph of a real shop display. Take away {what}, together with the shadow it casts. {marks}Show what is behind: {behind}. Continue the surfaces, edges and items that are already around that spot, in the same light and sharpness, and put nothing else there.
+DRAW_PROMPT = """This is a part of a photograph of a real shop display. Take away {what}. It goes completely, with everything that belongs to it, such as contents, handles, straps and labels, and with the shadow it casts. {marks}Show what is behind: {behind}. Continue the surfaces, edges and items that are already around that spot, in the same light and sharpness, and put nothing else there.
 
 Keep everything else exactly as it is: every other item, its place, shape and colour, every label, patch and handle on it, all words, prices and signs, the shelves and furniture, the walls, the light, the camera angle and the framing. Add nothing. The result is a photograph, without any drawn line."""
 
@@ -552,7 +552,9 @@ async def take_away(
     """
     settings = get_settings()
     crop = x0, y0, x1, y1 = crop_of(move, photo)
-    size = spots.edit_size(x1 - x0, y1 - y0, settings.rearrange_edit_pixels)
+    # A large place is drawn finer, or what is filled in would look soft beside the photo.
+    pixels = min(settings.rearrange_edit_pixels_most, max(settings.rearrange_edit_pixels, (x1 - x0) * (y1 - y0)))
+    size = spots.edit_size(x1 - x0, y1 - y0, pixels)
     marks = draw_marks(move.things, crop, size) if settings.rearrange_marks else None
     prompt = draw_prompt(move, marked=marks is not None, problem=problem)
     sent = io.BytesIO()
@@ -608,7 +610,7 @@ Then answer strictly:
 - same_items: everything in BEFORE is still in AFTER, apart from what the order takes away, and AFTER has nothing that was not there before
 - same_number: the number of each kind of item is the same, apart from what the order takes away
 - same_look: the moved items, and those next to them, have the same shape, proportions, colour, pattern, material, print and label as before, and the same size compared with their neighbours
-- clean: nothing is cut off, doubled, floating, half transparent or grown into something else, and no drawn mark is left
+- clean: nothing is cut off, doubled, floating, half transparent or grown into something else, no drawn mark is left, and no bit of a moved or removed thing remains at its old place
 - done: what was asked for has been done and can be seen without searching for it
 
 Do not mind a slightly different light, shadow, sharpness or grain, or that the surface, wall or item behind a moved item now comes into view.

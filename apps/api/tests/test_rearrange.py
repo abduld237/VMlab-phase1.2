@@ -122,7 +122,7 @@ class Models:
         sent = Image.open(io.BytesIO(kwargs["image_bytes"]))
         assert f"{sent.width}x{sent.height}" == kwargs["size"]
         gone = [BLUE_AT] if "blue box" in kwargs["prompt"] else [RED_AT]
-        crop = spots.crop_around(gone, WIDTH, HEIGHT)
+        crop = spots.crop_around([RED_AT, BLUE_AT] if "these 2" in kwargs["prompt"] else gone, WIDTH, HEIGHT)
         edited = self.paint(np.asarray(sent.convert("RGB")).copy(), crop, gone, len(self.images))
         buffer = io.BytesIO()
         Image.fromarray(edited).save(buffer, "PNG")
@@ -455,6 +455,24 @@ async def test_taking_away_leaves_the_place_empty():
     assert np.abs(part(result, RED_AT).mean((0, 1)) - part(WALL, RED_AT).mean((0, 1))).max() < 4
     assert edited.changes["changes"][0]["how"] == "take_away"
     assert edited.changes["changes"][0]["dots"] == [[15.8, 40.0]]
+
+
+async def test_two_things_of_one_point_change_places():
+    """Both are taken away in one edit, and each goes where the other one stood."""
+    swap = planned(
+        1, thing(RED_AT, BLUE_AT), thing(BLUE_AT, RED_AT, "the blue thing"), order="Swap the two boxes.",
+    )
+
+    def without(sent, crop, gone, call):
+        return empty(sent, crop, [RED_AT, BLUE_AT], call)
+
+    models = Models([swap], paint=without)
+    edited = await run(models)
+    assert len(models.images) == 1 and "exactly these 2 things" in models.images[0]["prompt"]
+    after = pixels(edited.data)
+    assert np.abs(part(after, BLUE_AT, 8) - part(pixels(jpeg(shop())), RED_AT, 8)).max() <= 2
+    assert np.abs(part(after, RED_AT, 8) - part(pixels(jpeg(shop())), BLUE_AT, 8)).max() <= 2
+    assert len(edited.changes["changes"]) == 1 and len(edited.changes["changes"][0]["dots"]) == 2
 
 
 @pytest.mark.parametrize(("found", "reason"), [

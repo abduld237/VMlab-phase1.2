@@ -447,6 +447,7 @@ class Settings(BaseSettings):
     # It only fills the gap where an item stood, so the lowest quality is enough: $0.032
     # instead of $0.053 an edit, 25 December 2026.
     rearrange_edit_pixels: int = 700_000
+    rearrange_edit_pixels_most: int = 1_200_000
     rearrange_quality: str = "low"
     # "low" keeps an edit to the one thing asked for (OpenAI's image guide).
     rearrange_complexity: str = "low"
