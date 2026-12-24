@@ -173,7 +173,12 @@ class MeteredClient(OpenRouterClient):
     async def generate_image(self, **kwargs):
         guard()
         data, mime, answer = await super().generate_image(**kwargs)
-        record(self.purpose, kwargs["model"], answer.cost_usd, step="image")
+        usage = answer.raw.get("usage") or {}
+        record(
+            self.purpose, kwargs["model"], answer.cost_usd, step="image", prompt=answer.prompt_tokens,
+            image=(usage.get("input_tokens_details") or {}).get("image_tokens", 0),
+            completion=answer.completion_tokens, size=kwargs.get("size") or "auto",
+        )
         return data, mime, answer
 
     async def embed(self, texts, *, model=None):

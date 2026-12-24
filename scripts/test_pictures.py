@@ -1,9 +1,9 @@
 """Try and test the after-image that only moves what is really there.
 
-    python scripts/test_pictures.py check --model openai:gpt-6.2-sol      step 0: the check itself
-    python scripts/test_pictures.py plan 7 8 16 --run try1                one plan per photo, kept
-    python scripts/test_pictures.py draw 7 8 16 --run try1 [--whole]      the picture from that plan
-    python scripts/test_pictures.py sheet 7 8 16 --run try1               every place enlarged
+    python scripts/test_pictures.py check --model openai:gpt-6.2-sol   step 0: the check itself
+    python scripts/test_pictures.py plan 7 8 16 --run try2             one plan per photo, kept
+    python scripts/test_pictures.py draw 7 8 16 --run try2             the picture from that plan
+    python scripts/test_pictures.py sheet 7 8 16 --run try2            every place enlarged
 
 The rules, the photos and the marks are in docs/after-image-protocol.md. Everything
 paid is kept under data/multimodal/runs/pictures/, and a step that is done is not paid
@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import glob
 import io
 import json
 import sys
@@ -22,7 +21,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
@@ -55,13 +54,12 @@ def pixels(source: Path | bytes) -> np.ndarray:
 PAIRS = [
     ("slid-8", True, "slide", "8", (57, 46, 80, 62), "Slide the terracotta pot with the leafy plant to the "
      "right on its shelf, so that there is space on its left."),
-    ("slid-7", True, "slide", "7", (0, 26, 26, 46), "Slide the small white pot on the shelf to the right, "
-     "nearer to the taller white pot."),
-    ("F03", True, "3", "F03", None, "Lay the wooden dining chair closest to the camera on its side on the "
-     "white platform in front of the table."),
+    ("F03", True, "3", "F03", None, "Lay the wooden dining chair closest to the camera on its side in front "
+     "of the table."),
     ("P2", True, "7", "P2", None, "Take away the two stacks of wide pale blue bowls, so that a gap with the "
      "dark back wall is left in the middle of the shelf."),
-    ("F06", True, "13", "F06", None, "Take the white flowers out of the low wooden crate at the front."),
+    ("F06", True, "13", "F06", None, "Take the white flowers with their stems and bulbs out of the low wooden "
+     "crate at the front."),
     ("P1", False, "8", "P1", (68, 62, 92, 92), "Lay the black watering can at the lower right on its side on "
      "the same spot, its base facing the camera."),
     ("P5", False, "8", "P5", None, "Move the terracotta pot in the middle of the top ledge slightly to the right."),
@@ -73,9 +71,9 @@ PAIRS = [
      "their leaves lean away from the aisle."),
     ("old-2", False, "old", "2", (8, 42, 26, 85), "Straighten the orange outfit on the mannequin at the left."),
 ]
-# Real moves made from the photo's own pixels, so "same item" is certain. In percent: the
+# A real move made from the photo's own pixels, so "same item" is certain. In percent: the
 # strip with the item (left, top, right, bottom) and where the free wall beside it ends.
-SLIDES = {"8": (60.0, 48.8, 69.6, 59.4, 75.8), "7": (4.5, 32.85, 10.3, 38.95, 16.4)}
+SLIDES = {"8": (60.0, 48.8, 69.6, 59.4, 74.6)}
 
 
 def slid(photo: str) -> tuple[np.ndarray, np.ndarray]:
@@ -86,11 +84,16 @@ def slid(photo: str) -> tuple[np.ndarray, np.ndarray]:
     )
     after = before.astype(np.float32)
 
-    def lay(strip: np.ndarray, at: int, fade: int = 10) -> None:
-        """Put a strip down; its left and right edge fade into what lies there."""
+    def lay(strip: np.ndarray, at: int, fade: int = 14) -> None:
+        """Put a strip down; its left, right and upper edge fade into what lies there."""
         far = np.minimum(np.arange(strip.shape[1]), np.arange(strip.shape[1])[::-1])
-        weight = np.minimum(1, (far + 1) / fade)[None, :, None]
+        weight = np.minimum(1, (far + 1) / fade)[None, :] * np.minimum(1, (np.arange(y1 - y0) + 1) / fade)[:, None]
+        weight = weight[..., None]
         there = after[y0:y1, at:at + strip.shape[1]]
+        # The wall is not equally bright everywhere: the strip takes over the light around it.
+        edge = [slice(0, 4), slice(-4, None)]
+        light = np.mean([np.median(there[:, e] - strip[:, e], axis=(0, 1)) for e in edge], axis=0)
+        strip = np.clip(strip + np.clip(light, -25, 25), 0, 255)
         after[y0:y1, at:at + strip.shape[1]] = there * (1 - weight) + strip * weight
 
     free = before[y0:y1, x1:end].astype(np.float32)
@@ -99,19 +102,12 @@ def slid(photo: str) -> tuple[np.ndarray, np.ndarray]:
     return before, np.rint(after).astype(np.uint8)
 
 
-def _where_it_differs(before: np.ndarray, after: np.ndarray) -> spots.Box:
+def _where_it_differs(before: np.ndarray, after: np.ndarray, tile: int = 8) -> spots.Box:
     h, w = before.shape[:2]
     off = np.abs(spots._soft(before, 2) - spots._soft(after, 2)).mean(2)
-    left = spots._tiles(off) > 25
-    best = np.zeros_like(left)
-    while left.any():
-        start = np.zeros_like(left)
-        start[tuple(np.argwhere(left)[0])] = True
-        group = spots._reach(start, left)
-        best = group if group.sum() > best.sum() else best
-        left &= ~group
-    ys, xs = np.where(best)
-    tile = spots.TILE
+    rows, cols = h // tile, w // tile
+    means = off[:rows * tile, :cols * tile].reshape(rows, tile, cols, tile).mean((1, 3))
+    ys, xs = np.where(spots._parts(means > 25)[0])
     return spots.grow(
         (int(xs.min() * tile), int(ys.min() * tile), int(xs.max() + 1) * tile, int(ys.max() + 1) * tile),
         0.25, 48, w, h,
@@ -150,7 +146,7 @@ async def check(model: str, only: list[str]) -> None:
         a, b, order, fine = pair(name)
         if not kept.exists():
             begun = time.monotonic()
-            seen, cost = await rearrange.compare(client, before=a, after=b, orders=[order])
+            seen, _, cost = await rearrange.compare(client, before=a, after=b, orders=[order])
             kept.write_text(json.dumps({
                 **seen.model_dump(), "fine": seen.fine, "seconds": time.monotonic() - begun, "cost_usd": cost,
             }, indent=1))
@@ -164,6 +160,187 @@ async def check(model: str, only: list[str]) -> None:
     print(f"{model}: ${spent() - before_all:.4f}, total ${spent():.2f}")
 
 
+# ------------------------------------------------------------ plan and draw ----
+
+
+def review_of(photo: str) -> tuple[dict, bytes]:
+    path = REVIEWS[photo]
+    return json.loads(path.read_text()), (path.parent / f"{photo}.jpg").read_bytes()
+
+
+def points(photo: str) -> list[rearrange.Point]:
+    review, _ = review_of(photo)
+    findings = [{**item, "perspective": side} for side, items in review["findings"].items() for item in items]
+    return rearrange.points_of(findings, review["actions"])
+
+
+async def plan(photos: list[str], run: str) -> None:
+    from test_multimodal_rag import knowledge
+
+    async def one(client, photo: str) -> None:
+        folder = OUT / run / photo
+        if (folder / "plan.json").exists():
+            return
+        folder.mkdir(parents=True, exist_ok=True)
+        review, source = review_of(photo)
+        ids = list(dict.fromkeys(i for used in review["knowledge_ids"].values() for i in used))
+        standards = rearrange.standards_of(await knowledge(False).fetch(ids, None))
+        answers = []
+        complete = client.complete
+
+        async def kept(**kwargs):
+            answers.append(await complete(**kwargs))
+            return answers[-1]
+
+        client.complete = kept
+        begun = time.monotonic()
+        moves, left_out, cost = await rearrange.plan_moves(
+            client, photo=pixels(source), points=points(photo), standards=standards
+        )
+        (folder / "plan.json").write_text(json.dumps({
+            "answer": answers[0].as_json(), "seconds": round(time.monotonic() - begun, 1),
+            "cost_usd": cost, "standards": sorted(standards),
+        }, indent=1))
+
+    async def alone(photo: str) -> None:
+        async with MeteredClient("pictures: plan") as client:
+            await one(client, photo)
+
+    await asyncio.gather(*(alone(photo) for photo in photos))
+    for photo in photos:
+        show_plan(photo, run)
+
+
+def planned(photo: str, run: str):
+    kept = json.loads((OUT / run / photo / "plan.json").read_text())
+    _, source = review_of(photo)
+    height, width = pixels(source).shape[:2]
+    seen = Image.new("RGB", (width, height))
+    seen.thumbnail((rearrange.INVENTORY_MAX_PX, rearrange.INVENTORY_MAX_PX))
+    moves, left_out = rearrange.read_plan(
+        rearrange.PicturePlan.model_validate(kept["answer"]), points(photo), scale=width / seen.width,
+        width=width, height=height, limit=get_settings().rearrange_max_changes,
+    )
+    return moves, left_out, kept
+
+
+def show_plan(photo: str, run: str) -> None:
+    """Red: where something stands now. Green: where it goes."""
+    moves, left_out, kept = planned(photo, run)
+    _, source = review_of(photo)
+    base = pixels(source)
+    picture = Image.fromarray(base)
+    pen = ImageDraw.Draw(picture)
+    print(f"--- {photo}: {len(moves)} drawn, {len(left_out)} not; {kept['seconds']}s ${kept['cost_usd']:.4f}")
+    for move in moves:
+        for thing in move.things:
+            pen.rectangle(thing.now, outline=(230, 20, 20), width=3)
+            if thing.new:
+                pen.rectangle(thing.new, outline=(0, 200, 60), width=3)
+            pen.text((thing.now[0] + 6, thing.now[1] + 4), str(move.number), fill=(255, 255, 0), font_size=34)
+        print(f"  {move.number} {'move' if move.things[0].new else 'take away'}: {move.order}\n"
+              f"      behind: {move.behind}\n      caption: {move.caption}")
+        for thing in move.things:
+            print(f"      - {thing.what} {thing.now} -> {thing.new}")
+    for item in left_out:
+        print(f"  {item['point']} not shown ({item['reason']}): {item['caption']}")
+    picture.save(OUT / run / photo / "plan.jpg", quality=85)
+
+
+def _keep(folder: Path, record: rearrange.Try, photo: np.ndarray) -> dict:
+    name = f"{record.number}_{record.attempt}"
+    x0, y0, x1, y1 = record.view
+    pictures = {"before": photo[y0:y1, x0:x1], "edit": record.edit, "emptied": record.emptied, "after": record.after}
+    for kind, part in pictures.items():
+        if part is not None:
+            Image.fromarray(part).save(folder / f"{name}_{kind}.png")
+    kept = {k: v for k, v in vars(record).items() if k not in ("edit", "emptied", "after", "things")}
+    return {**kept, "things": [vars(thing) for thing in record.things]}
+
+
+async def draw(photos: list[str], run: str, name: str) -> None:
+    async def one(photo: str) -> None:
+        folder = OUT / run / photo / name
+        if (folder / "result.json").exists():
+            return
+        folder.mkdir(parents=True, exist_ok=True)
+        review, source = review_of(photo)
+        base = pixels(source)
+        moves, left_out, _ = planned(photo, run)
+        tries: list[dict] = []
+        answers: list[dict] = []
+        begun = time.monotonic()
+        findings = [{**i, "perspective": s} for s, items in review["findings"].items() for i in items]
+        async with MeteredClient(f"pictures: draw {run}") as client:
+            complete = client.complete
+
+            async def kept(**kwargs):
+                asked = time.monotonic()
+                answer = await complete(**kwargs)
+                answers.append({
+                    "step": kwargs["schema_name"], "seconds": round(time.monotonic() - asked, 1),
+                    "cost_usd": answer.cost_usd, "asked": kwargs["messages"][0]["content"][0]["text"],
+                    "answer": answer.as_json(),
+                })
+                return answer
+
+            client.complete = kept
+            edited = await rearrange.rearrange_display(
+                client, photo=source, findings=findings, actions=review["actions"],
+                planned=(moves, left_out), on_try=lambda t: tries.append(_keep(folder, t, base)),
+            )
+        if edited.data:
+            (folder / "after.webp").write_bytes(edited.data)
+        (folder / "result.json").write_text(json.dumps({
+            "seconds": round(time.monotonic() - begun, 1), "cost_usd": round(edited.cost_usd, 4), "tries": tries,
+            "changes": edited.changes, "answers": answers, "settings": {
+                k: v for k, v in get_settings().model_dump().items()
+                if k.startswith("rearrange_") or k in ("image_edit_model", "reasoning_model")
+            },
+        }, indent=1))
+
+    await asyncio.gather(*(one(photo) for photo in photos))
+    for photo in photos:
+        result = json.loads((OUT / run / photo / name / "result.json").read_text())
+        print(f"--- {photo} {name}: {result['seconds']}s ${result['cost_usd']:.4f}, "
+              f"{len(result['changes']['changes'])} shown")
+        for t in result["tries"]:
+            print(f"  {t['number']} try {t['attempt']}{' (only moved again)' if t['moved_again'] else ''} "
+                  f"{'FINE' if t['fine'] else 'refused ' + (t['verdict'].get('fault') or '')} drift {t['drift']:.1f} "
+                  f"draw {t['draw_seconds']:.0f}s check {t['check_seconds']:.0f}s ${t['cost_usd']:.4f} {t['problem']}")
+        for item in result["changes"]["not_shown"]:
+            print(f"  {item['point']} not shown ({item['reason']}): {item['caption']}")
+
+
+def sheet(photos: list[str], run: str, name: str) -> None:
+    """Every place enlarged: the photo, the emptied place, and the item at its new place."""
+    for photo in photos:
+        folder = OUT / run / photo / name
+        result = json.loads((folder / "result.json").read_text())
+        rows = []
+        for t in result["tries"]:
+            stem = f"{t['number']}_{t['attempt']}"
+            row = Image.new("RGB", (3 * 610, 640), "white")
+            for n, kind in enumerate(("before", "emptied", "after")):
+                part = folder / f"{stem}_{kind}.png"
+                if kind == "emptied" and not part.exists():
+                    part = folder / f"{stem}_edit.png"
+                if part.exists():
+                    picture = Image.open(part)
+                    scale = min(600 / picture.width, 600 / picture.height)
+                    size = (round(picture.width * scale), round(picture.height * scale))
+                    row.paste(picture.resize(size, Image.LANCZOS), (n * 610, 36))
+            said = f"{photo}: {stem} {'FINE' if t['fine'] else 'REFUSED'}  {t['problem']}"
+            ImageDraw.Draw(row).text((4, 4), said[:190], fill=(0, 0, 0), font_size=18)
+            rows.append(row)
+        if rows:
+            page = Image.new("RGB", (rows[0].width, sum(r.height for r in rows)), "white")
+            for n, row in enumerate(rows):
+                page.paste(row, (0, n * 640))
+            page.save(folder / "sheet.png")
+            print(folder / "sheet.png")
+
+
 # --------------------------------------------------------------------- main ----
 
 
@@ -172,11 +349,22 @@ def main() -> None:
     parser.add_argument("step", choices=["check", "plan", "draw", "sheet"])
     parser.add_argument("photos", nargs="*")
     parser.add_argument("--model", default="openai:gpt-6.2-sol")
-    parser.add_argument("--run", default="try1")
-    parser.add_argument("--whole", action="store_true")
+    parser.add_argument("--run", default="try2")
+    parser.add_argument("--name", default="places")
+    parser.add_argument("--set", action="append", default=[], help="a setting, as name=value")
     options = parser.parse_args()
+    for pair_ in options.set:
+        key, value = pair_.split("=", 1)
+        kind = type(getattr(get_settings(), key))
+        setattr(get_settings(), key, value == "True" if kind is bool else kind(value))
     if options.step == "check":
         asyncio.run(check(options.model, options.photos))
+    elif options.step == "plan":
+        asyncio.run(plan(options.photos, options.run))
+    elif options.step == "draw":
+        asyncio.run(draw(options.photos, options.run, options.name))
+    else:
+        sheet(options.photos, options.run, options.name)
 
 
 if __name__ == "__main__":

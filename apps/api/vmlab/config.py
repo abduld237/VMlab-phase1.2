@@ -444,11 +444,13 @@ class Settings(BaseSettings):
     rearrange_timeout_seconds: float = 100.0
     rearrange_retry_within_seconds: float = 45.0
     # How large one place is drawn. The image model takes no fewer than 655,360 pixels.
-    rearrange_edit_pixels: int = 1_048_576
-    rearrange_quality: str = "medium"
+    # It only fills the gap where an item stood, so the lowest quality is enough: $0.032
+    # instead of $0.053 an edit, 25 December 2026.
+    rearrange_edit_pixels: int = 700_000
+    rearrange_quality: str = "low"
     # "low" keeps an edit to the one thing asked for (OpenAI's image guide).
     rearrange_complexity: str = "low"
-    # A box around what moves and an arrow to where it goes, sent as a separate layer.
+    # A red line around what is taken away, sent as a separate layer.
     rearrange_marks: bool = True
     rearrange_effort: str = "low"
     # Compares each place before and after. Empty means reasoning_model.
