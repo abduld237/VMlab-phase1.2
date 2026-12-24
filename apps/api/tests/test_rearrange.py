@@ -157,6 +157,14 @@ def emptied(before, after, item=RED_AT):
     return spots.empty(before, edit, [cut(before, edit.pixels, item)], crop=WHOLE)
 
 
+def drawn(edited) -> list[dict]:
+    return [point for point in edited.changes["points"] if point["drawn"]]
+
+
+def marked(edited) -> list[dict]:
+    return [point for point in edited.changes["points"] if not point["drawn"]]
+
+
 async def run(models, photo=None, **kwargs):
     photo = jpeg(shop()) if photo is None else photo
     return await rearrange_display(models, photo=photo, findings=FINDINGS, actions=ACTIONS, **kwargs)
@@ -409,7 +417,16 @@ def read(*points, limit=4):
     advice = [Point(f"seen {n}", f"do {n}") for n in range(1, 8)]
     plan = rearrange.PicturePlan.model_validate({"points": list(points)})
     places, left_out = rearrange.read_plan(plan, advice, scale=1.0, width=WIDTH, height=HEIGHT, limit=limit)
-    return [[m.number for m in place] for place in places], [(p["point"], p["reason"]) for p in left_out]
+    return [[m.number for m in place] for place in places], [(move.number, reason) for move, reason in left_out]
+
+
+async def test_a_step_that_was_not_carried_out_leaves_the_advice_and_no_false_arrow():
+    """The advice was to raise the board. An arrow at the vase before it would say something else."""
+    for as_advised, arrow in ((True, [25.0, 33.3, 31.7, 46.7]), (False, None)):
+        models = Models([RED_MOVE | {"as_advised": as_advised}], measured={1: {"fits": False}})
+        (point,) = marked(await run(models))
+        assert point["reason"] == "no_room" and point["marks"][0]["to"] == arrow
+        assert point["caption"] == point["advice"], "it says what was done, but nothing was done"
 
 
 def test_what_cannot_be_carried_out_is_left_out_with_its_reason():
@@ -477,14 +494,19 @@ async def test_a_move_shows_the_shops_own_item_and_the_rest_is_the_photo():
     away = np.ones(result.shape[:2], bool)
     away[240:480, 90:440] = away[240:480, 790:1140] = False
     assert (result[away] == original[away]).all(), "something else changed"
-    shown = edited.changes["changes"]
-    assert [c["n"] for c in shown] == [1, 2] and shown[0]["sources"] == ["VM-004.26"]
-    assert shown[0]["marks"] == [{"at": [12.5, 33.3, 19.2, 46.7], "to": [25.0, 33.3, 31.7, 46.7]}]
-    assert shown[0]["how"] == "move" and shown[0]["gain"] == "It stands free"
-    left_out = edited.changes["not_shown"]
-    assert [(p["n"], p["reason"], p["caption"], p["marks"]) for p in left_out] == [
-        (3, "adds", "Add a small price ticket", [{"at": [70.8, 33.3, 77.5, 46.7], "to": None}])
+    shown = drawn(edited)
+    assert [c["n"] for c in shown] == [1, 3] and shown[0]["sources"] == ["VM-004.26"]
+    assert edited.changes["size"] == [WIDTH, HEIGHT]
+    outline = [[12.49, 33.33], [19.16, 33.33], [19.16, 46.67], [12.49, 46.67]]
+    assert shown[0]["marks"] == [
+        {"at": [12.5, 33.3, 19.2, 46.7], "to": [25.0, 33.3, 31.7, 46.7], "shape": [outline]}
     ]
+    assert shown[0]["kind"] == "move" and shown[0]["gain"] == "It stands free"
+    left_out = marked(edited)
+    assert [(p["n"], p["reason"], p["caption"], p["marks"]) for p in left_out] == [
+        (2, "adds", "Add a small price ticket", [{"at": [70.8, 33.3, 77.5, 46.7], "to": None, "shape": None}])
+    ]
+    assert left_out[0]["kind"] == "add"
     assert edited.cost_usd == pytest.approx(0.02 + 2 * (0.005 + 0.05 + 0.01))
     assert len(models.images) == 2 and all(i["markup"] and i["complexity"] == "low" for i in models.images)
 
@@ -493,8 +515,8 @@ async def test_taking_away_leaves_the_place_empty():
     edited = await run(Models([planned(1, thing(RED_AT), how="take_away")]))
     result = pixels(edited.data)
     assert np.abs(part(result, RED_AT).mean((0, 1)) - part(WALL, RED_AT).mean((0, 1))).max() < 4
-    assert edited.changes["changes"][0]["how"] == "take_away"
-    assert edited.changes["changes"][0]["marks"] == [{"at": [12.5, 33.3, 19.2, 46.7], "to": None}]
+    assert drawn(edited)[0]["kind"] == "take_away"
+    assert drawn(edited)[0]["marks"] == [{"at": [12.5, 33.3, 19.2, 46.7], "to": None, "shape": None}]
 
 
 async def test_two_things_of_one_point_change_places():
@@ -512,7 +534,7 @@ async def test_two_things_of_one_point_change_places():
     after = pixels(edited.data)
     assert np.abs(part(after, BLUE_AT, 8) - part(pixels(jpeg(shop())), RED_AT, 8)).max() <= 2
     assert np.abs(part(after, RED_AT, 8) - part(pixels(jpeg(shop())), BLUE_AT, 8)).max() <= 2
-    assert len(edited.changes["changes"]) == 1 and len(edited.changes["changes"][0]["marks"]) == 2
+    assert len(drawn(edited)) == 1 and len(drawn(edited)[0]["marks"]) == 2
 
 
 @pytest.mark.parametrize(("found", "reason"), [
@@ -522,7 +544,7 @@ async def test_what_the_closer_look_rules_out_costs_no_picture(found, reason):
     models = Models([RED_MOVE], measured={1: found})
     edited = await run(models)
     assert models.images == [] and edited.data == b""
-    assert [p["reason"] for p in edited.changes["not_shown"]] == [reason]
+    assert [p["reason"] for p in marked(edited)] == [reason]
     assert edited.cost_usd == pytest.approx(0.025)
 
 
@@ -531,12 +553,12 @@ async def test_the_next_point_gets_its_turn_if_the_first_is_impossible():
     other_way = planned(3, thing(RED_AT, (380, 300, 460, 420)), caption="Moved it further", not_with=[1])
     models = Models([RED_MOVE, other_way], measured={1: {"whole": False}})
     edited = await run(models)
-    assert [c["point"] for c in edited.changes["changes"]] == [3] and len(models.images) == 1
-    assert [(p["point"], p["reason"]) for p in edited.changes["not_shown"]] == [(1, "hidden")]
+    assert [c["n"] for c in drawn(edited)] == [3] and len(models.images) == 1
+    assert [(p["n"], p["reason"]) for p in marked(edited)] == [(1, "hidden")]
     models = Models([RED_MOVE, other_way])
     edited = await run(models)
-    assert [c["point"] for c in edited.changes["changes"]] == [1] and len(models.looks) == 1
-    assert [(p["point"], p["reason"]) for p in edited.changes["not_shown"]] == [(3, "conflict")]
+    assert [c["n"] for c in drawn(edited)] == [1] and len(models.looks) == 1
+    assert [(p["n"], p["reason"]) for p in marked(edited)] == [(3, "conflict")]
 
 
 async def test_two_items_never_end_up_on_the_same_spot():
@@ -551,15 +573,15 @@ async def test_two_items_never_end_up_on_the_same_spot():
     photo = jpeg(shop())
     edited = await run(models, photo)
     assert len(models.checks) == 2, "each was fine alone"
-    assert [c["point"] for c in edited.changes["changes"]] == [1], "the more important one stays"
-    assert (3, "conflict") in [(p["point"], p["reason"]) for p in edited.changes["not_shown"]]
+    assert [c["n"] for c in drawn(edited)] == [1], "the more important one stays"
+    assert (3, "conflict") in [(p["n"], p["reason"]) for p in marked(edited)]
     assert (part(pixels(edited.data), BLUE_AT, 0) == part(pixels(photo), BLUE_AT, 0)).all(), "it stands where it stood"
 
 
 async def test_without_the_closer_look_the_plan_has_to_do():
     models = Models([RED_MOVE], measured={1: {"outlines": "nonsense"}})
     edited = await run(models)
-    assert len(edited.changes["changes"]) == 1
+    assert len(drawn(edited)) == 1
 
 
 async def test_an_item_that_only_stands_wrong_is_put_elsewhere_without_a_new_edit():
@@ -571,7 +593,7 @@ async def test_an_item_that_only_stands_wrong_is_put_elsewhere_without_a_new_edi
     edited = await run(models, on_try=tries.append)
     assert len(models.images) == 1 and len(models.checks) == 2 and len(models.looks) == 1
     assert [(t.attempt, t.moved_again, t.fine) for t in tries] == [(1, False, False), (2, True, True)]
-    assert edited.changes["changes"][0]["marks"][0]["to"][0] == pytest.approx(28.3, abs=0.2)
+    assert drawn(edited)[0]["marks"][0]["to"][0] == pytest.approx(28.3, abs=0.2)
 
 
 async def test_a_step_that_does_not_ease_the_problem_is_not_shown():
@@ -580,7 +602,7 @@ async def test_a_step_that_does_not_ease_the_problem_is_not_shown():
     models = Models([other_way], answers={1: no_gain})
     edited = await run(models)
     assert len(models.images) == 1 and len(models.checks) == 1, "trying again would not help"
-    assert edited.data == b"" and edited.changes["not_shown"][0]["reason"] == "no_gain"
+    assert edited.data == b"" and marked(edited)[0]["reason"] == "no_gain"
     assert FINDINGS[0]["observation"] in models.checks[0]
     models = Models([RED_MOVE])
     await run(models)
@@ -599,7 +621,7 @@ async def test_a_badly_cut_item_is_traced_again_on_the_same_edit():
     models = Models([RED_MOVE], answers={1: torn})
     edited = await run(models)
     assert len(models.images) == 1 and len(models.looks) == 2 and "Its rim is torn." in models.looks[1]
-    assert len(edited.changes["changes"]) == 1
+    assert len(drawn(edited)) == 1
 
 
 async def test_a_new_outline_of_another_size_still_fits_the_edit_there_is():
@@ -648,7 +670,7 @@ async def test_a_badly_emptied_place_gets_one_more_edit_with_the_reason():
     models = Models([RED_MOVE], answers={1: wrong})
     edited = await run(models)
     assert len(models.images) == 2 and "The lamp is gone." in models.images[1]["prompt"]
-    assert len(models.looks) == 1 and len(edited.changes["changes"]) == 1
+    assert len(models.looks) == 1 and len(drawn(edited)) == 1
 
 
 async def test_a_twig_nobody_traced_goes_without_a_new_edit():
@@ -693,7 +715,7 @@ async def test_a_check_that_failed_is_asked_again_without_a_new_edit():
     models = Models([RED_MOVE], answers={1: {"same_items": "perhaps"}})
     edited = await run(models)
     assert len(models.images) == 1 and len(models.checks) == 2
-    assert len(edited.changes["changes"]) == 1
+    assert len(drawn(edited)) == 1
 
 
 async def test_a_better_place_is_kept_when_the_item_is_traced_again():
@@ -707,14 +729,14 @@ async def test_a_better_place_is_kept_when_the_item_is_traced_again():
     models = Models([RED_MOVE], answers=answers)
     edited = await run(models)
     assert len(models.images) == 1
-    assert edited.changes["changes"][0]["marks"][0]["to"][0] == pytest.approx(28.3, abs=0.2)
+    assert drawn(edited)[0]["marks"][0]["to"][0] == pytest.approx(28.3, abs=0.2)
 
 
 async def test_a_place_refused_again_and_again_stays_as_it_was():
     models = Models([RED_MOVE, BLUE_MOVE], answers={n: REFUSED for n in range(1, 9)})
     edited = await run(models)
-    assert edited.data == b"" and edited.changes["changes"] == []
-    assert {p["reason"] for p in edited.changes["not_shown"]} == {"changed"}
+    assert edited.data == b"" and drawn(edited) == []
+    assert {p["reason"] for p in marked(edited)} == {"changed"}
     assert len(models.images) == 4, "two places, two edits each, no more"
     torn = REFUSED | {"fault": "thing"}
     models = Models([RED_MOVE], answers={n: torn for n in range(1, 9)})
@@ -736,15 +758,15 @@ async def test_one_place_that_fails_does_not_cost_the_others():
         return empty(sent, crop, gone, call)
 
     edited = await run(Models([RED_MOVE, BLUE_MOVE], paint))
-    assert [c["point"] for c in edited.changes["changes"]] == [1]
-    assert [p["point"] for p in edited.changes["not_shown"]] == [3]
+    assert [c["n"] for c in drawn(edited)] == [1]
+    assert [p["n"] for p in marked(edited)] == [3]
 
 
 async def test_nothing_to_draw_costs_no_picture():
     models = Models([planned(1, how="not_shown", why_not="replaces", order="", caption="Reprint the sign"), TICKET])
     edited = await run(models)
     assert edited.data == b"" and models.images == []
-    assert [len(p["marks"]) for p in edited.changes["not_shown"]] == [0, 1]
+    assert [len(p["marks"]) for p in marked(edited)] == [0, 1]
 
 
 async def test_no_second_try_when_time_is_short(monkeypatch):

@@ -325,3 +325,30 @@ A garment that is for sale has changed, and `gpt-6.2-sol` did not see it.
 
 **So the marked photo becomes the main thing,** with its own short order and its own test. The after-picture made of real
 pixels stays in the code, switched off, until the user has decided.
+
+## The marked photo: practice and rules of its test
+
+`apps/api/vmlab/graph/marks.py`, `IMAGE_MODE=marks`. One look at the whole photo finds the place of every point. For
+what should stand elsewhere, a closer look gives the exact outline and spot, so that the page can slide the thing there,
+cut out of the photo. No image model is asked, and the photo is not changed.
+
+**Practice** on photos 6 and 18, which had four of the five bad arrows, first look only ($0.03): 13 of 13 points in the
+right place, all arrows lead where the advice wants the thing. One kind was wrong ("replace" for two pots that change
+places), so the order now says what a swap is.
+
+**Rules, written before the test**
+- **Photos:** 4 and Ar22, which nobody has used for pictures yet. Then, by lot from the photos whose marks were never
+  looked at (`random.Random(20261227)`): 8, 3, Ar_24, as far as the money goes. A photo is begun only if the rest pays
+  for its first look and four closer looks. One run each, nothing is repeated.
+- **Marks,** judged by me on the enlarged photo, with a reason for every fault:
+
+| Measure | Needed |
+|---|---|
+| Every point of the review has its number in the photo | all |
+| The frame is around the right thing, or the right spot for something new | 9 in 10 |
+| An arrow leads where the advice wants the thing | 9 in 10 |
+| The kind (move, take away, add, turn, replace) fits the advice | 9 in 10 |
+| What slides is the whole thing with a clean outline, and lands where it can stand | 8 in 10 |
+| Cost and waiting time after the review | at most $0.06 and 35 s |
+
+The code and the order are frozen with the commit that adds these lines. $43.08 spent, $0.17 left.

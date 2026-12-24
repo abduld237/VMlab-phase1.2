@@ -5,6 +5,7 @@
     python scripts/test_pictures.py closer 7 8 16 --run try2           the closer look alone, kept too
     python scripts/test_pictures.py draw 7 8 16 --run try2             the picture from that plan
     python scripts/test_pictures.py sheet 7 8 16 --run try2            every place enlarged
+    python scripts/test_pictures.py mark 9 --run marks                 the marked photo
 
 The rules, the photos and the marks are in docs/after-image-protocol.md. Everything
 paid is kept under data/multimodal/runs/pictures/, and a step that is done is not paid
@@ -34,7 +35,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from spend import LIMIT_USD, MeteredClient, SpendingLimitReached, spent  # noqa: E402
 
 from vmlab.config import get_settings  # noqa: E402
-from vmlab.graph import rearrange, spots  # noqa: E402
+from vmlab.graph import marks, rearrange, spots  # noqa: E402
 from vmlab.models.openrouter import Completion  # noqa: E402
 
 RUNS = ROOT / "data" / "multimodal" / "runs"
@@ -50,7 +51,7 @@ REVIEWS = {
 
 
 # What a call costs at most, by its step. An edit costs more the larger it is.
-MOST = {"pictureplan": 0.03, "picturemeasure": 0.014, "picturecheck": 0.0135}
+MOST = {"pictureplan": 0.03, "picturemeasure": 0.014, "picturecheck": 0.0135, "marks": 0.025}
 MOST_PER_EDIT = 0.034  # up to 700,000 pixels
 
 
@@ -307,8 +308,8 @@ def show_plan(photo: str, run: str) -> None:
               f"      gain: {move.gain}{'' if move.as_advised else '   (ANOTHER WAY than the advice)'}")
         for thing in move.things:
             print(f"      - {thing.what} {thing.now} -> {thing.new}")
-    for item in left_out:
-        print(f"  {item['point']} not shown ({item['reason']}): {item['caption']}")
+    for move, reason in left_out:
+        print(f"  {move.number} not shown ({reason}): {move.caption or move.point.advice}")
     picture.save(OUT / run / photo / "plan.jpg", quality=85)
 
 
@@ -383,14 +384,16 @@ async def draw(photos: list[str], run: str, name: str) -> None:
     await asyncio.gather(*(one(photo) for photo in photos))
     for photo in photos:
         result = json.loads((OUT / run / photo / name / "result.json").read_text())
+        points = result["changes"]["points"]
         print(f"--- {photo} {name}: {result['seconds']}s ${result['cost_usd']:.4f}, "
-              f"{len(result['changes']['changes'])} shown")
+              f"{sum(point['drawn'] for point in points)} shown")
         for t in result["tries"]:
             print(f"  {t['number']} try {t['attempt']}{' (only moved again)' if t['moved_again'] else ''} "
                   f"{'FINE' if t['fine'] else 'refused ' + (t['verdict'].get('fault') or '')} drift {t['drift']:.1f} "
                   f"draw {t['draw_seconds']:.0f}s check {t['check_seconds']:.0f}s ${t['cost_usd']:.4f} {t['problem']}")
-        for item in result["changes"]["not_shown"]:
-            print(f"  {item['point']} not shown ({item['reason']}): {item['caption']}")
+        for point in points:
+            if not point["drawn"]:
+                print(f"  {point['n']} not shown ({point['reason']}): {point['caption']}")
 
 
 def sheet(photos: list[str], run: str, name: str) -> None:
@@ -422,12 +425,42 @@ def sheet(photos: list[str], run: str, name: str) -> None:
             print(folder / "sheet.png")
 
 
+# -------------------------------------------------------- the marked photo ----
+
+
+async def mark(photos: list[str], run: str) -> None:
+    async def one(photo: str) -> None:
+        folder = OUT / run / photo
+        if (folder / "marks.json").exists():
+            return
+        folder.mkdir(parents=True, exist_ok=True)
+        review, source = review_of(photo)
+        findings = [{**i, "perspective": s} for s, items in review["findings"].items() for i in items]
+        begun = time.monotonic()
+        async with Remembering(f"pictures: marks {run}") as client:
+            marked = await marks.mark_display(
+                client, photo=source, findings=findings, actions=review["actions"]
+            )
+        (folder / "marks.json").write_text(json.dumps({
+            "seconds": round(time.monotonic() - begun, 1), "cost_usd": round(marked.cost_usd, 4),
+            "changes": marked.changes,
+        }, indent=1))
+
+    await asyncio.gather(*(one(photo) for photo in photos))
+    for photo in photos:
+        kept = json.loads((OUT / run / photo / "marks.json").read_text())
+        print(f"--- {photo}: {kept['seconds']}s ${kept['cost_usd']:.4f}")
+        for point in kept["changes"]["points"]:
+            how = " ".join("slides" if m["shape"] else "arrow" if m["to"] else "frame" for m in point["marks"])
+            print(f"  {point['n']} {point['kind']:9} {how or 'NO PLACE':14} {point['caption']}")
+
+
 # --------------------------------------------------------------------- main ----
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["check", "plan", "closer", "draw", "sheet"])
+    parser.add_argument("step", choices=["check", "plan", "closer", "draw", "sheet", "mark"])
     parser.add_argument("photos", nargs="*")
     parser.add_argument("--model", default="openai:gpt-6.2-sol")
     parser.add_argument("--run", default="try2")
@@ -442,6 +475,8 @@ def main() -> None:
         asyncio.run(check(options.model, options.photos))
     elif options.step == "plan":
         asyncio.run(plan(options.photos, options.run))
+    elif options.step == "mark":
+        asyncio.run(mark(options.photos, options.run))
     elif options.step == "closer":
         asyncio.run(closer(options.photos, options.run))
     elif options.step == "draw":
