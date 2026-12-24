@@ -293,3 +293,35 @@ missed. What this round can still tell is how good the single places are.
 - Whatever comes out, the app stays as it is until the user has seen all pictures and decided.
 
 The code and the prompts are frozen with the commit that adds these lines.
+
+## Last round: the result ($0.12)
+
+**The closer look let one of the nine places through.** I looked at all nine myself: seven refusals are right
+(goods would be covered, the item is partly covered, or it lies under the "Visit site" button of a screenshot).
+One is wrong: the hanging sign of photo 9 would only have covered climbing leaves, on a wall that is free, and that
+is exactly what the advice asks for. One was let through rightly.
+
+**The one place that was drawn, the frond on photo 1, passed the check, and I count it as a fault.** The skirt behind
+the frond has an open slit with the white leg in it. The model closed the slit, and the skirt now covers the leg.
+A garment that is for sale has changed, and `gpt-6.2-sol` did not see it.
+
+| Measure | Needed | Test photos 14, 6, 9, 1, 18, 12 |
+|---|---|---|
+| At least two changes in the picture | 4 of 6 photos | 0 of 6 |
+| Outside the changed places identical | all | yes, on photo 1 also in the saved file |
+| Same items, number and look, of the places shown | 9 in 10 | 0 of 1 |
+| Cost and waiting time | $0.20 and 75 s | up to $0.28 with the plan, up to 55 s |
+| Points marked on the right thing or spot | 9 in 10 | **43 of 43** |
+| Arrows that point to a sensible place (not asked for before) | | 19 of 24 |
+
+**What this means**
+- *Moving real pixels works where an item stands free,* as on photos 7, 8 and 10. Most real displays are full, and most
+  advice adds, turns or replaces something. So on most photos nothing is left to show.
+- *What an item covered has to be guessed.* In front of a wall that does no harm. In front of goods it changes goods,
+  and the check does not always notice.
+- *The marks are the strong part.* They need no image model, they never change the photo, and they cover every point.
+- *Three of the five bad arrows* belong to steps of the advice, two to steps the planner chose instead of the advice.
+  Its order is written for cutting and pasting, not for arrows.
+
+**So the marked photo becomes the main thing,** with its own short order and its own test. The after-picture made of real
+pixels stays in the code, switched off, until the user has decided.
