@@ -116,6 +116,34 @@ export type ProgressStep = {
   seconds?: number;
 };
 
+/** Left, top, right and bottom, in percent of the photo. */
+export type PhotoBox = [number, number, number, number];
+
+/** A thing a point is about, or the spot where something new belongs. */
+export type PhotoMark = {
+  at: PhotoBox;
+  /** Where the advice wants it, if somewhere else. */
+  to: PhotoBox | null;
+  /** The outlines to cut it out of the photo along, in percent. Null if it only gets an arrow. */
+  shape: [number, number][][] | null;
+};
+
+export type MarkedPoint = {
+  /** Its rank in the review: the top actions come first. */
+  n: number;
+  kind: "move" | "take_away" | "add" | "turn" | "replace";
+  caption: string;
+  advice: string;
+  /** What was seen in the photo. */
+  why: string;
+  /** Its rank among the top actions, 0 if it is none. */
+  action: number;
+  sources: string[];
+  marks: PhotoMark[];
+  /** A more important thing goes to the same spot, so this one slides only when it is chosen. */
+  alone?: boolean;
+};
+
 export type Analysis = {
   id: string;
   status:
@@ -129,13 +157,18 @@ export type Analysis = {
   /** The mix this analysis ran with. `{}` for anything run before sliders existed. */
   priority_weights: Partial<Priorities>;
   /**
-   * The AI-edited picture of the display: "none" for analyses made before it
-   * existed, "pending" while it is being made after the review has completed.
+   * The picture of the changes: "none" for analyses made before it existed,
+   * "pending" while it is being made after the review has completed.
    */
   image_status: "none" | "pending" | "complete" | "failed";
   /** Short-lived signed URLs; null until available. They expire after 15 minutes. */
   photo_url: string | null;
   generated_image_url: string | null;
+  /**
+   * Where in the photo each point belongs. Null if the picture is an AI edit of the
+   * whole display instead, as for every analysis made before the marks existed.
+   */
+  image_changes: { size: [number, number]; points: MarkedPoint[] } | null;
   error_detail: string | null;
   created_at: string;
   completed_at: string | null;

@@ -931,6 +931,7 @@ class _ImageClient:
     """Stands in for OpenRouterClient inside _generate_display_image."""
 
     fail = False
+    prompt = ""
 
     async def __aenter__(self):
         return self
@@ -943,9 +944,48 @@ class _ImageClient:
 
         if _ImageClient.fail:
             raise OpenRouterError("the model answered without an image")
+        _ImageClient.prompt = prompt
         buffer = io.BytesIO()
         Image.new("RGB", (80, 60), (10, 120, 200)).save(buffer, format="PNG")
         return buffer.getvalue(), "image/png", Completion(text="", model="stub-image", cost_usd=0.039)
+
+
+class _MarksClient(_ImageClient):
+    """The same for IMAGE_MODE=marks, where nothing but a look at the photo is allowed."""
+
+    async def generate_image(self, **kwargs):
+        raise AssertionError("the photo has to stay as it is")
+
+    async def complete(self, **kwargs):
+        from vmlab.models.openrouter import Completion, OpenRouterError
+
+        if _ImageClient.fail:
+            raise OpenRouterError("the model did not answer")
+        return Completion(text=json.dumps({"points": [
+            {"point": 1, "kind": "add", "caption": "Add a price sign", "marks": [
+                {"what": "free spot on the shelf", "at": [100, 100, 200, 160], "whole": True, "to": []}]},
+            {"point": 2, "kind": "turn", "caption": "Turn the vase to the front", "marks": [
+                {"what": "vase", "at": [300, 100, 400, 300], "whole": True, "to": []}]},
+        ]}), model="stub", cost_usd=0.014)
+
+
+def _review():
+    """A finished review with one top action and one more finding."""
+    from vmlab.graph.schemas import AnalysisResult
+
+    return AnalysisResult.model_validate({
+        "evidence": {"display_type": "table"},
+        "findings": [{"perspective": "creative_vm", "items": [{
+            "observation": "The vase shows its back.", "recommendation": "Turn the vase to the front.",
+            "reason": "Its pattern sells it.", "confidence": 0.8, "severity": "high",
+            "supporting_rule_ids": ["VM-004.26"],
+        }]}],
+        "synthesis": {"overall_summary": "Good, but silent.", "actions": [{
+            "rank": 1, "action": "Add signage", "rationale": "No price can be read.",
+            "effort": "quick_win", "confidence": 0.9, "customer_impact": 4, "commercial_impact": 4,
+            "urgency": 4, "effort_score": 1, "priority_score": 80,
+        }]},
+    })
 
 
 async def _analysis_with_pending_image() -> str:
@@ -969,12 +1009,13 @@ async def _analysis_with_pending_image() -> str:
 
 async def test_a_generated_image_is_stored_and_served_signed(client):
     from vmlab.api.routes.analyses import _generate_display_image
+    from vmlab.graph.nodes import visualise
 
     _ImageClient.fail = False
     analysis_id = await _analysis_with_pending_image()
     await _generate_display_image(
         analysis_id=analysis_id, tenant_id=ALPHA, photo=photo_bytes(),
-        mime_type="image/jpeg", actions=["Add signage"], client_factory=_ImageClient,
+        mime_type="image/jpeg", result=_review(), client_factory=_ImageClient,
     )
 
     body = (await client.get(f"/api/analyses/{analysis_id}", headers=auth(ALICE))).json()
@@ -982,6 +1023,10 @@ async def test_a_generated_image_is_stored_and_served_signed(client):
     assert body["generated_image_url"] and body["photo_url"]
     assert f"tenant/{ALPHA}/" in body["generated_image_url"], "stored under the tenant's own path"
     assert float(body["image_cost_usd"]) == pytest.approx(0.039)
+    assert body["image_changes"] is None
+    assert _ImageClient.prompt == visualise.build_prompt(
+        ["Add signage"], display_type=None, hero_product=None, vm_fixes=["Turn the vase to the front."]
+    )
     assert "storage_path" not in body and "generated_image_path" not in body, "raw paths stay server-side"
 
 
@@ -993,7 +1038,7 @@ async def test_a_failed_image_never_breaks_the_review(client):
     analysis_id = await _analysis_with_pending_image()
     await _generate_display_image(  # must not raise
         analysis_id=analysis_id, tenant_id=ALPHA, photo=photo_bytes(),
-        mime_type="image/jpeg", actions=["Add signage"], client_factory=_ImageClient,
+        mime_type="image/jpeg", result=_review(), client_factory=_ImageClient,
     )
     _ImageClient.fail = False
 
@@ -1001,6 +1046,69 @@ async def test_a_failed_image_never_breaks_the_review(client):
     assert body["status"] == "complete"
     assert body["image_status"] == "failed"
     assert body["generated_image_url"] is None
+
+
+async def test_the_marks_are_saved_and_the_photo_stays_the_only_picture(client, monkeypatch):
+    from vmlab.api.routes.analyses import _generate_display_image
+    from vmlab.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "image_mode", "marks")
+    analysis_id = await _analysis_with_pending_image()
+    await _generate_display_image(
+        analysis_id=analysis_id, tenant_id=ALPHA, photo=photo_bytes(),
+        mime_type="image/jpeg", result=_review(), client_factory=_MarksClient,
+    )
+    body = (await client.get(f"/api/analyses/{analysis_id}", headers=auth(ALICE))).json()
+    assert body["image_status"] == "complete" and body["photo_url"]
+    assert body["generated_image_url"] is None, "there is no second picture"
+    assert float(body["image_cost_usd"]) == pytest.approx(0.014)
+    first, second = body["image_changes"]["points"]
+    assert (first["n"], first["action"], first["advice"]) == (1, 1, "Add signage")
+    assert (second["n"], second["action"], second["perspective"]) == (2, 0, "creative_vm")
+    assert second["sources"] == ["VM-004.26"] and len(second["marks"][0]["at"]) == 4
+
+
+async def test_marks_that_fail_never_break_the_review(client, monkeypatch):
+    from vmlab.api.routes.analyses import _generate_display_image
+    from vmlab.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "image_mode", "marks")
+    monkeypatch.setattr(_ImageClient, "fail", True)
+    analysis_id = await _analysis_with_pending_image()
+    await _generate_display_image(  # must not raise
+        analysis_id=analysis_id, tenant_id=ALPHA, photo=photo_bytes(),
+        mime_type="image/jpeg", result=_review(), client_factory=_MarksClient,
+    )
+    body = (await client.get(f"/api/analyses/{analysis_id}", headers=auth(ALICE))).json()
+    assert (body["status"], body["image_status"], body["image_changes"]) == ("complete", "failed", None)
+
+
+async def test_without_the_new_column_only_the_marks_are_missing(client, monkeypatch):
+    """A push deploys at once, a migration is applied by hand. Between the two, every page
+    still opens, today's picture still works, and a marked photo fails quietly."""
+    from vmlab.api.routes.analyses import _generate_display_image
+    from vmlab.config import get_settings
+    from vmlab.tenancy.session import service_session
+
+    async with service_session() as connection:
+        await connection.execute("alter table public.analyses drop column image_changes")
+    try:
+        for mode, factory, status_ in (
+            ("reset", _ImageClient, "complete"), ("marks", _MarksClient, "failed"),
+        ):
+            monkeypatch.setattr(get_settings(), "image_mode", mode)
+            analysis_id = await _analysis_with_pending_image()
+            await _generate_display_image(
+                analysis_id=analysis_id, tenant_id=ALPHA, photo=photo_bytes(),
+                mime_type="image/jpeg", result=_review(), client_factory=factory,
+            )
+            answer = await client.get(f"/api/analyses/{analysis_id}", headers=auth(ALICE))
+            assert answer.status_code == 200
+            assert (answer.json()["image_status"], answer.json()["image_changes"]) == (status_, None)
+    finally:
+        async with service_session() as connection:
+            with open(os.path.join(ROOT, "db/migrations/0013_image_changes.sql")) as handle:
+                await connection.execute(handle.read())
 
 
 async def test_an_image_left_pending_by_a_restart_is_marked_failed(client):

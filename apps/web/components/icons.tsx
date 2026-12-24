@@ -197,3 +197,32 @@ export const Info = (p: IconProps) => (
     <path d="M12 11v5M12 8h.01" />
   </Svg>
 );
+
+export const MoveArrows = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 12h15M14 7l5 5-5 5" />
+  </Svg>
+);
+export const Minus = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M8.5 12h7" />
+  </Svg>
+);
+export const Plus = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M8.5 12h7M12 8.5v7" />
+  </Svg>
+);
+export const Rotate = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M19 12a7 7 0 1 1-2.2-5.1" />
+    <path d="M19.5 3.5v4h-4" />
+  </Svg>
+);
+export const Swap = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 9h14M14 5l4 4-4 4M20 15H6M10 11l-4 4 4 4" />
+  </Svg>
+);

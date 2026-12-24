@@ -121,14 +121,17 @@ async def trace(client: OpenRouterClient, *, photo: np.ndarray, move: Move) -> t
     """
     going = tuple(thing for thing in move.things if thing.new)
     try:
-        exact, reason, cost = await rearrange.measure(client, photo=photo, move=replace(move, things=going))
+        exact, reason, cost = await rearrange.measure(
+            client, photo=photo, move=replace(move, things=going)
+        )
     except Exception as exc:  # noqa: BLE001 - then this one has only its arrow
         logger.warning("marks: tracing point %s failed: %s", move.number, exc or type(exc).__name__)
         return move, 0.0
     if reason:
         return move, cost
     traced = iter(exact.things)
-    return replace(move, things=tuple(next(traced) if thing.new else thing for thing in move.things)), cost
+    things = tuple(next(traced) if thing.new else thing for thing in move.things)
+    return replace(move, things=things), cost
 
 
 def sharing_a_spot(moves: list[Move]) -> set[int]:
@@ -141,7 +144,7 @@ def sharing_a_spot(moves: list[Move]) -> set[int]:
     waiting = set()
     for move in moves:
         sliding = [thing for thing in move.things if thing.new and thing.outlines]
-        if any(rearrange.shared(thing.new, other.new) > 0.1 for thing in sliding for other in taken):
+        if any(rearrange.shared(a.new, b.new) > 0.1 for a in sliding for b in taken):
             waiting.add(move.number)
         else:
             taken += sliding
@@ -174,13 +177,17 @@ async def mark_display(
         for mark in item.marks[:MARKS]:
             at, to = (rearrange.box_of(raw, scale, width, height) for raw in (mark.at, mark.to))
             if at:
-                things.append(Thing(" ".join(mark.what.split()), at, to if item.kind == "move" else None))
+                to = to if item.kind == "move" else None
+                things.append(Thing(" ".join(mark.what.split()), at, to))
         moves.append(Move(
             number=number, point=points[number - 1], things=tuple(things), behind="",
             order=points[number - 1].advice, caption=" ".join(item.caption.split()), kind=item.kind,
         ))
     # Half of what moves is partly covered. The first look sees that, so no closer one is needed.
-    covered = {n for n, item in found.items() if any(mark.to and not mark.whole for mark in item.marks)}
+    covered = {
+        number for number, item in found.items()
+        if any(mark.to and not mark.whole for mark in item.marks)
+    }
     traced = await asyncio.gather(*(
         trace(client, photo=pixels, move=move) for move in moves
         if move.number not in covered and any(thing.new for thing in move.things)
@@ -193,6 +200,7 @@ async def mark_display(
         data=b"", mime_type="", model=get_settings().reasoning_model,
         cost_usd=cost + sum(paid for _, paid in traced),
         changes={"size": [width, height], "points": [
-            rearrange.described(move, size=(width, height), alone=move.number in alone) for move in moves
+            rearrange.described(move, size=(width, height), alone=move.number in alone)
+            for move in moves
         ]},
     )

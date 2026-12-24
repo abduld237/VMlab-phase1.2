@@ -25,7 +25,7 @@ const POLL_MS = 2000;
 // than for a slow analysis. It was ten minutes when a run could genuinely take
 // six.
 const GIVE_UP_MS = 240_000;
-// The AI-edited picture starts only once the review is saved, and the server
+// The picture of the changes starts only once the review is saved, and the server
 // abandons it after 90s. Polling for it gets its own allowance, counted from the
 // moment the review completed, so a slow picture never cuts the review short.
 const IMAGE_GIVE_UP_MS = 150_000;
@@ -154,7 +154,7 @@ export default function AnalysisPage({ params }: { params: Promise<{ id: string 
   return (
     <AppShell>
 
-      <PageTitle sub="Three specialist perspectives on your display, the actions that matter most, and a picture of them applied.">
+      <PageTitle sub="Three specialist perspectives on your display, the actions that matter most, and a picture of the changes.">
         AI Display Review
       </PageTitle>
 

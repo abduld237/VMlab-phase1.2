@@ -1,15 +1,17 @@
 "use client";
 
 /**
- * The user's photo beside an AI edit of it with the top three actions applied —
- * the "Before / After" view from the client's design.
+ * The picture of the changes: the user's own photo with every point marked in it
+ * (MarkedPhoto), if the server made that one. Otherwise the photo beside an AI edit of
+ * it with the top three actions applied — the "Before / After" view from the client's
+ * design, and the only one for analyses made before the marks existed.
  *
- * It is labelled illustrative everywhere it appears, because it is: an image
+ * The edit is labelled illustrative everywhere it appears, because it is: an image
  * model drew what the changes *might* look like. It measured nothing, and it is
  * not a forecast. Added signs are blank on purpose; the model is told never to
  * invent prices or names.
  *
- * The picture is made after the review completes, so this component spends its
+ * Either one is made after the review completes, so this component spends its
  * first seconds as a placeholder. A failure is reported quietly — the review
  * above it is unaffected and the user should not read it as a broken analysis.
  */
@@ -18,6 +20,7 @@ import { useState } from "react";
 import type { Analysis } from "@/lib/api";
 import { Card, SectionHeader } from "@/components/ui";
 import { Info, Sparkles } from "@/components/icons";
+import MarkedPhoto from "@/components/MarkedPhoto";
 
 export default function BeforeAfter({
   analysis,
@@ -28,19 +31,23 @@ export default function BeforeAfter({
   gaveUp: boolean;
 }) {
   const [split, setSplit] = useState(50);
-  const { image_status, photo_url, generated_image_url } = analysis;
+  const { image_status, image_changes, photo_url, generated_image_url } = analysis;
 
   if (image_status === "none") return null;
+  if (image_status === "complete" && photo_url && image_changes) {
+    return <MarkedPhoto photo={photo_url} changes={image_changes} />;
+  }
+  const edited = image_status === "complete" && photo_url && generated_image_url;
 
   return (
     <Card>
       <SectionHeader
         icon={<Sparkles size={20} />}
-        title="Before and after"
-        sub="Your display with the top three actions applied."
+        title={edited ? "Before and after" : "The changes in your photo"}
+        sub={edited ? "Your display with the top three actions applied." : undefined}
       />
 
-      {image_status === "complete" && photo_url && generated_image_url ? (
+      {edited ? (
         <>
           <div className="relative mx-auto w-fit max-w-full select-none overflow-hidden rounded-2xl border border-line bg-cream-deep">
             {/* The original sits in normal flow and sets the frame's height. */}
@@ -97,7 +104,7 @@ export default function BeforeAfter({
       ) : image_status === "pending" && !gaveUp ? (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-violet-300 bg-violet-50/50 px-6 py-10 text-center">
           <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-violet-500 border-r-transparent" />
-          <p className="mt-4 text-sm font-semibold text-ink">Preparing an AI-edited version of your display…</p>
+          <p className="mt-4 text-sm font-semibold text-ink">Preparing the picture of the changes…</p>
           <p className="mt-1 text-xs text-ink-muted">
             Usually 15–30 seconds. Your review is ready below in the meantime.
           </p>
@@ -105,8 +112,8 @@ export default function BeforeAfter({
       ) : (
         <p className="rounded-2xl border border-line bg-cream/60 p-4 text-sm text-ink-muted">
           {image_status === "pending"
-            ? "The AI-edited picture is taking longer than usual. Refresh the page in a minute to see it."
-            : "The AI-edited picture could not be made for this display. The review is unaffected."}
+            ? "The picture of the changes is taking longer than usual. Refresh the page in a minute to see it."
+            : "The picture of the changes could not be made for this display. The review is unaffected."}
         </p>
       )}
     </Card>

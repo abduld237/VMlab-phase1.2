@@ -23,6 +23,7 @@ from vmlab import storage as storage_module
 from vmlab.api.deps import CurrentUser, current_user, db, not_found
 from vmlab.config import get_settings
 from vmlab.feedback import revise, sentiment
+from vmlab.graph import marks
 from vmlab.graph.nodes import inventory, visualise
 from vmlab.graph.nodes.validate import ImageRejected, validate_and_normalise
 from vmlab.graph.pipeline import run_analysis
@@ -417,9 +418,7 @@ async def _execute_analysis(
             logger.exception("could not mark analysis %s failed", analysis_id)
         return
 
-    actions = [action.action for action in result.synthesis.actions]
-    vm_fixes = _vm_fixes(result)
-    make_image = settings.image_generation_enabled and bool(actions)
+    make_image = settings.image_generation_enabled and bool(result.synthesis.actions)
     make_inventory = settings.inventory_enabled
 
     async with service_session() as connection:
@@ -440,10 +439,9 @@ async def _execute_analysis(
                 tenant_id=tenant_id,
                 photo=image_bytes,
                 mime_type=mime_type,
-                actions=actions,
+                result=result,
                 display_type=display_type,
                 hero_product=hero_product,
-                vm_fixes=vm_fixes,
             )
         )
     if make_inventory:
@@ -478,13 +476,15 @@ async def _generate_display_image(
     tenant_id: str,
     photo: bytes,
     mime_type: str,
-    actions: list[str],
+    result: AnalysisResult,
     display_type: str | None = None,
     hero_product: str | None = None,
-    vm_fixes: list[str] | None = None,
     client_factory=OpenRouterClient,
 ) -> None:
-    """Edit the user's photo to show the top actions applied. Never raises.
+    """Show the review in a picture, as IMAGE_MODE says. Never raises.
+
+    "marks" finds the place of every point in the photo and leaves the photo alone, so
+    there is no second image to store. "reset" has the photo edited by an image model.
 
     image_status is already 'pending' -- set in the same write that completed
     the review, so the page never sees a finished review with no image coming
@@ -496,19 +496,52 @@ async def _generate_display_image(
     settings = get_settings()
     try:
         async with client_factory() as client:
-            edited = await visualise.edit_display(
-                client,
-                photo=photo,
-                mime_type=mime_type,
-                actions=actions,
-                display_type=display_type,
-                hero_product=hero_product,
-                vm_fixes=vm_fixes,
+            if settings.image_mode == "marks":
+                made = await asyncio.wait_for(
+                    marks.mark_display(
+                        client,
+                        photo=photo,
+                        findings=[
+                            {**item.model_dump(mode="json"), "perspective": found.perspective.value}
+                            for found in result.findings for item in found.items
+                        ],
+                        actions=[a.model_dump(mode="json") for a in result.synthesis.actions],
+                    ),
+                    timeout=settings.marks_timeout_seconds,
+                )
+            else:
+                made = await visualise.edit_display(
+                    client,
+                    photo=photo,
+                    mime_type=mime_type,
+                    actions=[action.action for action in result.synthesis.actions],
+                    display_type=display_type,
+                    hero_product=hero_product,
+                    vm_fixes=_vm_fixes(result),
+                )
+        path = None
+        if made.data:
+            path = storage_module.build_path(tenant_id, "jpg")
+            await storage_module.for_settings(settings).put(path, made.data, made.mime_type)
+        async with service_session() as connection:
+            if made.changes:
+                await connection.execute(
+                    "update public.analyses set image_changes = %s where id = %s",
+                    (json.dumps(made.changes), analysis_id),
+                )
+            await connection.execute(
+                """
+                update public.analyses
+                set image_status = 'complete', generated_image_path = %s, image_cost_usd = %s
+                where id = %s
+                """,
+                (path, made.cost_usd, analysis_id),
             )
-        path = storage_module.build_path(tenant_id, "jpg")
-        await storage_module.for_settings(settings).put(path, edited.data, edited.mime_type)
     except Exception as exc:  # noqa: BLE001 - the picture is optional, the review is not
-        logger.warning("display image for analysis %s failed: %s", analysis_id, exc)
+        # A timeout has no words of its own.
+        logger.warning(
+            "display image for analysis %s failed: %s", analysis_id, exc or type(exc).__name__
+        )
         try:
             async with service_session() as connection:
                 await connection.execute(
@@ -517,17 +550,6 @@ async def _generate_display_image(
                 )
         except Exception:  # noqa: BLE001
             logger.exception("could not mark the image for %s failed", analysis_id)
-        return
-
-    async with service_session() as connection:
-        await connection.execute(
-            """
-            update public.analyses
-            set image_status = 'complete', generated_image_path = %s, image_cost_usd = %s
-            where id = %s
-            """,
-            (path, edited.cost_usd, analysis_id),
-        )
 
 
 async def _generate_inventory(
@@ -790,6 +812,8 @@ async def get_analysis(
                    a.uncertainty_note, a.stage_timings_ms, a.model_versions, a.cost_usd,
                    a.priority_weights, a.error_detail, a.created_at, a.completed_at,
                    a.image_status, a.generated_image_path, a.image_cost_usd,
+                   -- Read like this, a database without migration 0013 answers null.
+                   to_jsonb(a) -> 'image_changes' as image_changes,
                    a.inventory_status, a.inventory, a.inventory_cost_usd,
                    u.storage_path
             from public.analyses a

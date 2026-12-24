@@ -7,7 +7,17 @@ import json
 import pytest
 
 from tests.test_rearrange import (
-    ACTIONS, BLUE_AT, FINDINGS, HEIGHT, RED_AT, RED_TO, WIDTH, Models, jpeg, shop, thing,
+    ACTIONS,
+    BLUE_AT,
+    FINDINGS,
+    HEIGHT,
+    RED_AT,
+    RED_TO,
+    WIDTH,
+    Models,
+    jpeg,
+    shop,
+    thing,
 )
 from vmlab.graph import marks
 from vmlab.models.openrouter import Completion

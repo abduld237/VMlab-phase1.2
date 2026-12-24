@@ -433,12 +433,15 @@ class Settings(BaseSettings):
     # Generous: a slow image only delays the picture, never the review, which
     # is already on screen by the time this starts.
     image_timeout_seconds: float = 90.0
-    # What the picture shows. "reset": the whole display tidied up in one edit, which also
-    # changes the items themselves. "rearrange": only what is really in the photo, moved by
-    # the review's own points, each place checked and pasted into the untouched photo
-    # (graph/rearrange.py; needs an openai: image model and migration 0013).
-    image_mode: Literal["reset", "rearrange"] = "reset"
-    # The settings below are for "rearrange".
+    # What the picture shows. "reset": the whole display tidied up in one AI edit, which also
+    # changes the items themselves. "marks": the user's own photo, unchanged, with every
+    # point of the review at its place, and what should stand elsewhere slides there
+    # (graph/marks.py; needs migration 0013). About $0.05 and 16 s, 25 December 2026.
+    image_mode: Literal["reset", "marks"] = "reset"
+    marks_timeout_seconds: float = 60.0
+    # The rest is for an after-image that moves the real items (graph/rearrange.py). It
+    # missed its test twice (docs/after-image-protocol.md), so the app does not offer it;
+    # scripts/test_pictures.py still runs it. "marks" shares its effort setting.
     rearrange_max_changes: int = 4
     # The whole picture, and until when a refused place gets its second try.
     rearrange_timeout_seconds: float = 100.0
