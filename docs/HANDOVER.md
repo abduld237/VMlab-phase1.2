@@ -818,6 +818,40 @@ new workspaces are capped at five analyses a day. Turn it off with
 own storage path and served through 15-minute signed URLs; raw paths never reach
 the browser.
 
+### The marked photo (`IMAGE_MODE=marks`, migration 0013): built and tested, not switched on yet
+
+The edited picture above redraws the whole display. In all eight pictures that were looked at, goods had changed
+(three spray bottles became six, a two-piece outfit became a dress). The marked photo keeps the shop's own photo and
+shows every point of the review at its place. **No image model is involved.**
+
+- `graph/marks.py` looks at the photo once with all findings and top actions. Every point gets a number, a few words, a
+  kind (move, take away, add, turn, replace) and its places in percent of the photo. For things that move and are not
+  partly covered, a closer look per thing traces its outline. If it is whole and its new spot is free, its own pixels
+  slide there in the browser. Otherwise it gets an arrow.
+- The result is stored in `analyses.image_changes`; `generated_image_path` stays empty. The page
+  (`components/MarkedPhoto.tsx`) draws the marks over the photo. Reviews from before keep their slider.
+- About $0.04 to $0.06 and 16 s, against $0.06 and 15 s for the edited picture.
+- **Test on three photos, 22 points:** every number and frame was on the right thing, 13 of 14 arrows were right, 4 of the
+  5 things that slid landed where they can stand. Most points (17 of 22) do not slide. Full record, faults and ideas:
+  `docs/after-image-protocol.md`.
+
+**To switch it on, in this order:**
+1. Apply `db/migrations/0013_image_changes.sql` to the live database. It only adds one empty column.
+2. Set `IMAGE_MODE=marks` on the API service, or make it the default in `config.py`, and deploy both services.
+
+The API also runs without the column: then only the marks are missing, and the log says so. `IMAGE_MODE=reset`
+is the way back.
+
+**Known limits**
+- The marks show the findings as they were first written. If approved feedback revises a section, they are not made again.
+- What hangs can slide to a place without a rail or hook (photo 8, point 7).
+- "Take one away and move the other" only frames both things; the words say which one goes.
+
+`graph/rearrange.py` can also make a realistic after-picture out of the item's own pixels. **It missed its test twice and
+the app does not offer it:** on most photos nothing could be shown, and what an item had covered was guessed, once by
+closing the slit of a skirt. Only `scripts/test_pictures.py` uses it. `marks.py` needs its closer look (`measure`), so
+the file has to stay.
+
 ### Feedback: written, classified, and reviewed
 
 Each specialist's review ends with its own comment box, and rating an individual
