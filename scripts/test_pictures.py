@@ -2,6 +2,7 @@
 
     python scripts/test_pictures.py check --model openai:gpt-6.2-sol   step 0: the check itself
     python scripts/test_pictures.py plan 7 8 16 --run try2             one plan per photo, kept
+    python scripts/test_pictures.py closer 7 8 16 --run try2           the closer look alone, kept too
     python scripts/test_pictures.py draw 7 8 16 --run try2             the picture from that plan
     python scripts/test_pictures.py sheet 7 8 16 --run try2            every place enlarged
 
@@ -19,6 +20,8 @@ import io
 import json
 import sys
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -28,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from spend import MeteredClient, spent  # noqa: E402
+from spend import LIMIT_USD, MeteredClient, SpendingLimitReached, spent  # noqa: E402
 
 from vmlab.config import get_settings  # noqa: E402
 from vmlab.graph import rearrange, spots  # noqa: E402
@@ -46,11 +49,29 @@ REVIEWS = {
 }
 
 
+# What a call costs at most, by its step. An edit costs more the larger it is.
+MOST = {"pictureplan": 0.03, "picturemeasure": 0.014, "picturecheck": 0.0135}
+MOST_PER_EDIT = 0.034  # up to 700,000 pixels
+
+
 class Remembering(MeteredClient):
     """The same question is never paid for twice: every answer is kept, with what was asked.
 
-    So after a change to the pixel work only the check has to be asked again.
+    So after a change to the pixel work only the check has to be asked again. And no call
+    starts that could go over the limit together with those that are still under way.
     """
+
+    under_way = 0.0  # of all clients together
+
+    @contextmanager
+    def _paid_for(self, most: float) -> Iterator[None]:
+        if spent() + Remembering.under_way + most > LIMIT_USD:
+            raise SpendingLimitReached(f"${LIMIT_USD - spent():.3f} left, this could cost ${most:.3f}")
+        Remembering.under_way += most
+        try:
+            yield
+        finally:
+            Remembering.under_way -= most
 
     def _kept(self, asked: dict) -> Path:
         written = json.dumps(asked, sort_keys=True, default=lambda data: hashlib.sha256(data).hexdigest())
@@ -60,7 +81,8 @@ class Remembering(MeteredClient):
         kept = self._kept(kwargs).with_suffix(".json")
         if kept.exists():
             return Completion(**json.loads(kept.read_text()), cost_usd=0.0)
-        answer = await super().complete(**kwargs)
+        with self._paid_for(MOST.get(kwargs.get("schema_name", ""), 0.06)):
+            answer = await super().complete(**kwargs)
         kept.parent.mkdir(parents=True, exist_ok=True)
         kept.write_text(json.dumps({"text": answer.text, "model": answer.model}))
         return answer
@@ -69,7 +91,9 @@ class Remembering(MeteredClient):
         kept = self._kept(kwargs).with_suffix(".png")
         if kept.exists():
             return kept.read_bytes(), "image/png", Completion(text="", model=kwargs["model"], cost_usd=0.0)
-        data, mime, answer = await super().generate_image(**kwargs)
+        wide, high = (int(edge) for edge in kwargs["size"].split("x"))
+        with self._paid_for(MOST_PER_EDIT * max(1.0, wide * high / 700_000)):
+            data, mime, answer = await super().generate_image(**kwargs)
         kept.parent.mkdir(parents=True, exist_ok=True)
         kept.write_bytes(data)
         return data, mime, answer
@@ -251,6 +275,9 @@ def planned(photo: str, run: str):
     seen.thumbnail((rearrange.INVENTORY_MAX_PX, rearrange.INVENTORY_MAX_PX))
     newer = {"not_with": [], "as_advised": True, "gain": ""}  # what the first plans did not have yet
     answer = {"points": [newer | point for point in kept["answer"]["points"]]}
+    for point in answer["points"]:
+        if point["why_not"] == "conflict":  # a reason of the first plans, since then the code's own
+            point["why_not"] = "unclear"
     places, left_out = rearrange.read_plan(
         rearrange.PicturePlan.model_validate(answer), points(photo), scale=width / seen.width,
         width=width, height=height, limit=get_settings().rearrange_max_changes,
@@ -294,6 +321,22 @@ def _keep(folder: Path, record: rearrange.Try, photo: np.ndarray) -> dict:
             Image.fromarray(part).save(folder / f"{name}_{kind}.png")
     kept = {k: v for k, v in vars(record).items() if k not in ("edit", "emptied", "after", "things")}
     return {**kept, "things": [vars(thing) for thing in record.things]}
+
+
+async def closer(photos: list[str], run: str) -> None:
+    """The closer look at the first step of every place. `draw` then does not pay for it again."""
+    async def one(photo: str, move: rearrange.Move) -> str:
+        async with Remembering(f"pictures: closer {run}") as client:
+            exact, reason, cost = await rearrange.measure(
+                client, photo=pixels(review_of(photo)[1]), move=move
+            )
+        went = " ".join(f"{thing.now} -> {thing.new or 'gone'}" for thing in exact.things)
+        return f"{photo} {move.number}: {reason or 'fits'}  {went}  ${cost:.4f}  {move.order}"
+
+    for line in await asyncio.gather(*(
+        one(photo, place[0]) for photo in photos for place in planned(photo, run)[0]
+    )):
+        print(line)
 
 
 async def draw(photos: list[str], run: str, name: str) -> None:
@@ -384,7 +427,7 @@ def sheet(photos: list[str], run: str, name: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["check", "plan", "draw", "sheet"])
+    parser.add_argument("step", choices=["check", "plan", "closer", "draw", "sheet"])
     parser.add_argument("photos", nargs="*")
     parser.add_argument("--model", default="openai:gpt-6.2-sol")
     parser.add_argument("--run", default="try2")
@@ -399,6 +442,8 @@ def main() -> None:
         asyncio.run(check(options.model, options.photos))
     elif options.step == "plan":
         asyncio.run(plan(options.photos, options.run))
+    elif options.step == "closer":
+        asyncio.run(closer(options.photos, options.run))
     elif options.step == "draw":
         asyncio.run(draw(options.photos, options.run, options.name))
     else:

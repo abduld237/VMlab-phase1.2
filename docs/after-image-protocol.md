@@ -246,3 +246,50 @@ more than expected, and more than the money up to $42.90 pays for.
 hard stop of $43.25. Reason: half a test helps nobody to decide. A live review then needs its own approval,
 together with the decision to go live. The photos are drawn in the order of the lot, and none is begun that the
 rest of the money does not pay for. Nothing else is changed.
+
+## Second test: missed on photos 14 and 6, so it ends there
+
+Five places were drawn ($0.428), and the check refused all five. By my own look at the enlarged places every
+refusal is right. With two photos at zero, "at least two changes on 4 of 6 photos" cannot be met any more: of
+the four photos left, only 9 and 18 have more than one place in their plan.
+
+| Photo, point | What went wrong | Whose fault |
+|---|---|---|
+| 14, front watering can | Its spout is partly behind a magazine and was cut short | The closer look called it whole |
+| 14, can on the floor | The first edit was good, but my code said "not taken away" and paid for a second one. Then the can came out a fifth smaller | My code, twice |
+| 14, jar stacks | The first edit drew the second stack again, with an invented label. After the second one, thin dark traces were left at the rims | The image model, then my code |
+| 6, pot with rosettes | First below the edge of the table, then in front of the orchid pot | The planned spot |
+| 6, candle jar | The first edit removed two other jars. The second was good, but the jar stood half on the rim of the tray, over a short jar | The image model, then the planned spot |
+
+Waiting time 55 s and 54 s with the plan. Points marked on the right thing: judged at the end, with the others.
+
+**Repaired afterwards, on the saved edits, for almost nothing ($0.09)**
+1. *The spot is judged before the paid edit.* The closer look now says whether the item can be laid down there
+   without hiding another one and without having to stand behind something, or names the nearest spot like that.
+   Asked again about the four spots above: the three bad ones are refused now, for a cent each. Asked about three
+   moves that had passed in practice: two fit exactly, the hanging sign of photo 10 does not, because it is wider
+   than the free wall and would cover a piece of the shelf beside it. That rule stays: *no item covers another.*
+2. *An item keeps its size,* wherever it goes. Before, it followed the size of the planned box.
+3. *Half a pixel at the rim stays behind,* so that no dark line of the old neighbour goes along.
+4. *A dark bar at the edge of a photo* no longer makes the code believe that nothing was taken away.
+5. *No invented words.* What was hidden behind a moved item has to be filled in, and that is a guess. The order
+   now asks for blank labels there, and the check refuses any word or price that was not in the photo.
+6. The check asks "is the problem smaller?" only if the step is another way than the advice. If it is the advice
+   itself, the picture shows what the review asked for.
+
+## Last round: the four photos that were not drawn, with the repaired code
+
+This is not the second test continued, because the code has changed. The marks for the number of changes stay
+missed. What this round can still tell is how good the single places are.
+
+- **Photos** 9, 1, 18, 12, in the order of the lot, with the plans that were made before (9 places). The new
+  sentences in the planner's order therefore have no effect here.
+- **First the closer look at all nine places, then the edits,** photo by photo in that order. No photo is begun
+  whose edits and checks the rest of the money does not pay for, and no call starts that could go over $43.25.
+  $42.93 is spent, so $0.32 is left. A place that has to stop for lack of money counts as "not drawn".
+- **Marks for the places:** outside identical, also in the saved file; same items, number and look in 9 of 10;
+  visible and fitting the finding in 8 of 10; at most $0.20 and 75 s a photo; marks of the other points on the
+  right thing in 9 of 10.
+- Whatever comes out, the app stays as it is until the user has seen all pictures and decided.
+
+The code and the prompts are frozen with the commit that adds these lines.

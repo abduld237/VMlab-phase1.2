@@ -110,7 +110,7 @@ class Models:
                 other = self.measured.get(len(self.looks), {})
                 found.append({
                     "whole": True, "solid": True, "outlines": [corners(boxes[0])], "room": [],
-                    "new": boxes[1] if len(boxes) > 1 else [],
+                    "new": boxes[1] if len(boxes) > 1 else [], "fits": True,
                 } | (other(boxes[0]) if callable(other) else other))
             return Completion(text=json.dumps({"things": found}), model="m", cost_usd=0.005)
         self.checks.append(content[0]["text"])
@@ -309,17 +309,17 @@ def test_its_shadow_goes_along():
     assert canvas[460, 340, 0] == 200
 
 
-def test_a_nearer_place_makes_it_larger_and_a_similar_one_does_not():
+def test_an_item_keeps_its_size_wherever_it_stands():
+    """Photo 14: a can that went half a metre further back came out a fifth smaller."""
     item = cut(shop(), WALL)
-    near, same = WALL.copy(), WALL.copy()
-    spots.lay(near, item, RED_AT, (400, 500, 520, 680))
-    spots.lay(same, item, RED_AT, (400, 500, 482, 622))
+    canvas = WALL.copy()
+    spots.lay(canvas, item, RED_AT, (400, 500, 520, 680))
 
     def red(picture):
         ys, xs = np.where((picture[..., 0] > 170) & (picture[..., 1] < 80))
         return xs.max() - xs.min() + 1, ys.max() + 1
 
-    assert red(near) == pytest.approx((120, 680), abs=3) and red(same) == pytest.approx((80, 622), abs=2)
+    assert red(canvas) == pytest.approx((80, 680), abs=2)
 
 
 def test_a_dark_item_before_a_dark_wall_keeps_the_shape_of_its_outline():
@@ -345,7 +345,8 @@ def test_an_outline_that_is_a_little_off_is_laid_on_the_real_edge():
     found = np.zeros_like(truth)
     a, b, c, d = item.box
     found[b:d, a:c] = item.cover
-    assert np.abs(found - truth).sum() < 0.02 * truth.sum()
+    around = 2 * (x1 - x0 + y1 - y0)
+    assert np.abs(found - truth).sum() < 0.02 * truth.sum() + 0.5 * around, "it stops half a pixel before the edge"
 
 
 def test_no_line_in_the_colour_of_the_old_wall_goes_along():
@@ -359,6 +360,30 @@ def test_no_line_in_the_colour_of_the_old_wall_goes_along():
     redder = canvas[..., 0].astype(int) - canvas[..., 2]
     assert redder.max() <= 14, "an orange rim"
     assert (part(canvas, RED_TO, 12) == 245).all()
+
+
+def test_a_dark_line_beside_the_item_stays_behind():
+    """Photo 14: the dark gap between two jars went along as dashes on the rim."""
+    before = np.full((HEIGHT, WIDTH, 3), 190, np.uint8)
+    without = before.copy()
+    block(before, RED_AT, (235, 230, 225))
+    x0, y0, x1, y1 = RED_AT
+    before[y0:y1, x1:x1 + 1] = 40
+    before = np.asarray(Image.fromarray(before).filter(ImageFilter.GaussianBlur(0.5)))  # as a camera sees it
+    item = cut(before, without)
+    canvas = np.full((HEIGHT, WIDTH, 3), 190, np.uint8)
+    spots.lay(canvas, item, RED_AT, RED_TO)
+    beside = canvas[RED_TO[1] + 8:RED_TO[3] - 8, RED_TO[2] - 4:RED_TO[2] + 4]
+    assert beside.min() > 165, "a rest of the dark line"
+
+
+def test_a_dark_bar_at_the_photos_edge_does_not_hide_that_the_item_is_gone():
+    """Photo 14: the edit filled the bar in, and the box was thought to be still there."""
+    before = shop()
+    block(before, RED_AT, (175, 150, 130))  # not far from the wall's colour
+    after = WALL.copy()
+    before[700:] = 0
+    assert cut(before, after) is not None
 
 
 def test_nothing_to_cut_out_is_said():
@@ -420,8 +445,7 @@ def test_an_item_keeps_its_size_and_stands_free():
     assert rearrange._put_in(RED_AT, (300, 300, 380, 420), (310, 1200)) == (315, 300, 395, 420), "too close"
     assert rearrange._put_in(RED_AT, (300, 300, 380, 420), (300, 370)) is None, "it does not fit"
     assert rearrange._put_in(RED_AT, (300, 310, 372, 420), (300, 375)) is None, "it is not shrunk to fit"
-    x0, _, x1, y1 = rearrange._put_in(RED_AT, (300, 300, 460, 540), (0, 1200))
-    assert (x1 - x0, y1) == (160, 540), "it comes nearer, so it is larger"
+    assert rearrange._put_in(RED_AT, (300, 300, 460, 540), (0, 1200)) == (340, 420, 420, 540), "nor made larger"
 
 
 async def test_the_standard_behind_a_point_reaches_the_planner():
@@ -435,6 +459,8 @@ async def test_prices_and_wording_never_reach_the_image_model():
     models = Models([planned(1, thing(RED_AT, RED_TO, 'the red box below the "Summer Edit" sign priced £40'))])
     await run(models)
     assert "Summer Edit" not in models.images[0]["prompt"] and "£40" not in models.images[0]["prompt"]
+    assert "write no word, number or price" in models.images[0]["prompt"], "photo 14 got a label nobody ever printed"
+    assert "no word, number or price can be read in AFTER" in models.checks[0]
 
 
 # ------------------------------------------------------------- the picture ----
@@ -490,7 +516,7 @@ async def test_two_things_of_one_point_change_places():
 
 
 @pytest.mark.parametrize(("found", "reason"), [
-    ({"whole": False}, "hidden"), ({"room": [400, 460]}, "no_room"),
+    ({"whole": False}, "hidden"), ({"room": [400, 460]}, "no_room"), ({"fits": False}, "no_room"),
 ])
 async def test_what_the_closer_look_rules_out_costs_no_picture(found, reason):
     models = Models([RED_MOVE], measured={1: found})
@@ -550,11 +576,15 @@ async def test_an_item_that_only_stands_wrong_is_put_elsewhere_without_a_new_edi
 
 async def test_a_step_that_does_not_ease_the_problem_is_not_shown():
     no_gain = {"eases": False, "problem": "The poster is still covered.", "fault": "idea"}
-    models = Models([RED_MOVE], answers={1: no_gain})
+    other_way = RED_MOVE | {"as_advised": False}
+    models = Models([other_way], answers={1: no_gain})
     edited = await run(models)
     assert len(models.images) == 1 and len(models.checks) == 1, "trying again would not help"
     assert edited.data == b"" and edited.changes["not_shown"][0]["reason"] == "no_gain"
     assert FINDINGS[0]["observation"] in models.checks[0]
+    models = Models([RED_MOVE])
+    await run(models)
+    assert FINDINGS[0]["observation"] not in models.checks[0], "it is the advice itself, so that is not asked"
 
 
 async def test_a_wrong_spot_without_a_better_one_is_left():

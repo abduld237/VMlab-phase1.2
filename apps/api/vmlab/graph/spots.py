@@ -501,7 +501,12 @@ def cut_out(
     for box in all_items or [item]:
         x0, y0, x1, y1 = grow(box, 0.15, 16, width, height)
         quiet[y0:y1, x0:x1] = False
-    noise = float(np.percentile(off[quiet], 90)) if quiet.sum() > 2000 else 8.0
+    noise = 8.0
+    if quiet.sum() > 2000:
+        # In a good edit the two agree. If the edit filled in a dark bar at the photo's edge,
+        # only the first does not drive the noise up (54 instead of 12 on photo 14).
+        most, ninth = np.percentile(off[quiet], (75, 90))
+        noise = float(min(1.5 * most, ninth))
     least = min(36.0, max(13.0, 1.4 * noise + 5))
 
     # The item with its surroundings and its shadow.
@@ -542,7 +547,7 @@ def cut_out(
     sure = (differs > 1.5 * least) & typical
     mask = _thin(sure, 2) if _thin(sure, 2).sum() > 50 else sure
     if mask.sum() < 0.05 * tight.sum():
-        return None
+        return None  # or it was drawn again on the same spot, which is no better
     around_it = _look_up(_colours(np.concatenate([photo[~near], wall[near]])), photo)
     smooth = _AlongEdges(photo, max(3, min(h, w) // 40), 2e-4)
 
@@ -570,7 +575,7 @@ def cut_out(
         cover = _share_by_colour(own, behind, cover, max(2, round(1.5 * less)))
         # Hair-thin bits beside something solid are remains of what stood next to it.
         body = _thick(_thin(cover > 0.3, 1), 1)
-        return _as_item(wide, own, behind, np.where(_thick(body, 1), cover, 0), bits())
+        return _as_item(wide, own, behind, np.where(_thick(body, 1), cover, 0), bits(), solid)
     for _ in range(2):  # the second time with the colours of what was found the first time
         its_own = _look_up(_colours(photo[mask & typical]), photo)
         colour = np.clip(np.log((its_own + 2e-5) / (around_it + 2e-5)) / 3, -1, 1)
@@ -597,15 +602,21 @@ def cut_out(
     rim = max(2, round(1.5 * less))
     cover = _AlongEdges(own, max(2, rim), 1e-4)(whole.astype(np.float64))
     cover = np.where(_thin(whole, rim + 1), 1, np.where(_thick(whole, rim + 1), cover, 0))
-    return _as_item(wide, own, behind, _share_by_colour(own, behind, cover, rim), bits())
+    return _as_item(wide, own, behind, _share_by_colour(own, behind, cover, rim), bits(), solid)
 
 
 def _as_item(
-    box: Box, own: np.ndarray, behind: np.ndarray, cover: np.ndarray, bits: np.ndarray
+    box: Box, own: np.ndarray, behind: np.ndarray, cover: np.ndarray, bits: np.ndarray, solid: bool
 ) -> Item:
+    """What is filled in goes to the very rim, what is put down stops half a pixel before it.
+
+    Else a thin line of whatever stood beside the item, like the dark gap between two jars,
+    would go along. Something thin, like the wires of a rack, has no half pixel to give away.
+    """
+    kept = np.clip(2 * _blur(cover, 0.7) - 1, 0, cover) if solid else cover
     return Item(
-        box=box, pixels=_its_colour(own, behind, cover), cover=cover, left=(cover > 0.05) | bits,
-        shadow=_shadow(own, behind, cover),
+        box=box, pixels=_its_colour(own, behind, kept), cover=kept.astype(np.float32),
+        left=(cover > 0.05) | bits, shadow=_shadow(own, behind, cover),
     )
 
 
@@ -652,39 +663,22 @@ def _its_colour(own: np.ndarray, behind: np.ndarray, cover: np.ndarray) -> np.nd
 
 
 def lay(canvas: np.ndarray, item: Item, now: Box, new: Box) -> None:
-    """Put the item down so that what filled `now` fills `new`; both in the photo.
+    """Put the item down so that what stood on the foot of `now` stands on the foot of `new`.
 
-    Its pixels are copied as they are. Only if the new box is larger or smaller, because
-    the item comes nearer or goes further away, are they scaled. The shadow goes along right
-    beside the item. Further away the light falls differently there.
+    Both are boxes in the photo. Its pixels are copied as they are, in the same size. The
+    shadow goes along right beside it. Further away the light falls differently there.
     """
     height, width = canvas.shape[:2]
-    scale = (((new[2] - new[0]) * (new[3] - new[1])) / ((now[2] - now[0]) * (now[3] - now[1]))) ** 0.5
-    scale = 1.0 if 0.97 < scale < 1.03 else min(1.6, max(0.6, scale))
     x0, y0, x1, y1 = item.box
-    # The item stands on the middle of its lower edge.
-    foot_now = ((now[0] + now[2]) / 2, now[3])
-    foot_new = ((new[0] + new[2]) / 2, new[3])
-    left = round(foot_new[0] + (x0 - foot_now[0]) * scale)
-    top = round(foot_new[1] + (y0 - foot_now[1]) * scale)
-    size = (round((x1 - x0) * scale), round((y1 - y0) * scale))
-
-    def fit(values: np.ndarray) -> np.ndarray:
-        if scale == 1.0:
-            return values.astype(np.float32)
-        if values.ndim == 3:
-            return np.asarray(Image.fromarray(values).resize(size, Image.LANCZOS), dtype=np.float32)
-        return np.asarray(Image.fromarray(values.astype(np.float32)).resize(size, Image.BILINEAR))
-
-    beside = _blurred(item.cover > 0.5, max(4, 0.07 * min(item.cover.shape)))
-    shade = 1 - item.shadow * np.clip(3 * beside - 0.15, 0, 1)
-    own, cover, shade = (fit(v) for v in (item.pixels, item.cover, shade))
+    left, top = x0 + round((new[0] + new[2] - now[0] - now[2]) / 2), y0 + new[3] - now[3]
     # What runs out of the photo is cut off.
     a, b = max(0, -left), max(0, -top)
-    c, d = min(size[0], width - left), min(size[1], height - top)
+    c, d = min(x1 - x0, width - left), min(y1 - y0, height - top)
     if a >= c or b >= d:
         return
-    own, cover, shade = (v[b:d, a:c] for v in (own, cover, shade))
+    beside = _blurred(item.cover > 0.1, max(4, 0.07 * min(item.cover.shape)))
+    shade = 1 - item.shadow * np.clip(3 * beside - 0.15, 0, 1)
+    own, cover, shade = (v[b:d, a:c].astype(np.float32) for v in (item.pixels, item.cover, shade))
     there = canvas[top + b:top + d, left + a:left + c]
     share = cover[..., None]
     laid = share * own + (1 - share) * there * shade[..., None]

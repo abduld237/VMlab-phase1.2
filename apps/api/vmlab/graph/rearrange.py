@@ -155,7 +155,7 @@ Every place is measured afterwards on an enlarged picture, and what does not fit
 "move": one to four items go to another place. Each of them
 - can be seen whole now: nothing stands in front of any part of it. Only the front edge of its shelf may cover its foot, if there is such an edge at the new place too
 - keeps its pose and the side it shows
-- goes to a place that can be seen in the photograph, carries it, and is free or becomes free in the same step
+- goes to a place that can be seen in the photograph, carries it, and is free or becomes free in the same step. It is laid on top of the picture there: it cannot go behind or under something
 - moves far enough to be noticed at a glance, at least a quarter of its own width
 Items that stand together and keep their arrangement can move as one.
 
@@ -176,7 +176,7 @@ For a point that is shown give
 - items: one entry for each thing that moves or goes, with
   - what: how many, colour, kind and where it stands ("the black fluted planter, the leftmost pot on the upper-left shelf")
   - now: the box around it where it stands now, tight, as {box_rule}
-  - new: the box it fills afterwards, in the same form. The same size, larger or smaller only if it comes nearer or goes further away. Its lower edge is where the item then touches the surface, and it covers no other item. An empty list if the thing is taken away
+  - new: the box it fills afterwards, in the same form and size. Its lower edge is where the item then touches the surface, and it covers no other item. An empty list if the thing is taken away
 - behind: what comes into view where the things stood, judged by what can be seen around them ("the lower right corner of the poster, the dark wall panel and the shelf")
 - order: the change in one or two plain sentences: what goes where, on which shelf or surface and next to what. Whoever reads it sees only this part of the photograph, so name neighbours that are there, and no pixels
 - caption: for the shop owner, at most 14 words, what was done, in the past tense ("Moved the black planter to the right, clear of the poster")
@@ -404,16 +404,18 @@ Go through the things in this order and measure each on this picture. Points are
 - whole: true if all of it can be seen: nothing stands in front of any part of it, and no edge of the photograph cuts it off. The front edge of its shelf may cover its foot if there is such an edge at the new place too
 - solid: false if one can see through parts of it, as with a plant, a chair, a rack or a wire basket, otherwise true
 - outlines: one outline if the thing is in one piece. If it is a group with a gap between its parts, one for each part that stands apart, and together they take in all of the group. Each has 16 to 32 points, clockwise, exactly along the visible edge with everything that belongs to it (contents, handles, straps, labels, leaves), without its shadow and without its neighbours. Put a point on every corner and enough points on every curve
-- room: [left, right], the free stretch at the new place at the height of the thing: from the edge of whatever is on its left to the edge of whatever is on its right. What moves away in the same change does not count. An empty list if the thing is taken away
-- new: the box it fills afterwards, inside that room. The same size as now, larger or smaller only if it comes nearer or goes further away. Its lower edge lies exactly where things on that surface touch it: compare with its neighbours there. An empty list if the thing is taken away{again}"""
+- new: the box it fills afterwards, as large as it is now. Its lower edge lies exactly where things on that surface touch it: compare with its neighbours there. An empty list if the thing is taken away
+- fits: true if the thing can be laid down there as it is. It then hides nothing of another item that can be seen now, or at most a narrow strip at its side, and it does not have to stand behind something, as under a table whose edge would cross it. What moves away in the same change does not count. If the place that was planned is not like that, put the nearest place that is like that, and still does what the change is about, into "new". If there is none, fits is false. If the thing is taken away, fits is true
+- room: [left, right], the free stretch at that new place at the height of the thing: from the edge of whatever is on its left to the edge of whatever is on its right. An empty list if the thing is taken away{again}"""
 
 
 class Measured(BaseModel):
     whole: bool
     solid: bool
     outlines: list[list[list[int]]]
-    room: list[int]
     new: list[int]
+    fits: bool
+    room: list[int]
 
 
 class Measurements(BaseModel):
@@ -441,23 +443,23 @@ def _around(pieces: Sequence[Sequence[tuple[float, float]]]) -> Box:
     return round(min(xs)), round(min(ys)), round(max(xs)), round(max(ys))
 
 
-def _put_in(now: Box, new: Box, room: tuple[float, float]) -> Box | None:
-    """Where the thing goes: as large as it is, and free on both sides. None if it does not fit.
-
-    It keeps its size to the pixel. Only if the new box is much larger or smaller, because
-    the thing comes a good deal nearer or goes further away, does it follow that. A little
-    less is not believed: a shop's item that shrinks to fit a gap would not be true.
-    """
+def _stands(now: Box, at: Box) -> Box:
+    """The thing on the foot of `at`, in its own size: an item of the shop does not shrink."""
     wide, high = now[2] - now[0], now[3] - now[1]
-    scale = (_size(new) / _size(now)) ** 0.5
-    if not 0.85 < scale < 1.18:
-        wide, high = round(wide * scale), round(high * scale)
+    left = round((at[0] + at[2] - wide) / 2)
+    return left, at[3] - high, left + wide, at[3]
+
+
+def _put_in(now: Box, new: Box, room: tuple[float, float]) -> Box | None:
+    """Where the thing goes: as large as it is, and free on both sides. None if it does not fit."""
+    wide = now[2] - now[0]
     free = room[1] - room[0] - wide
     if free < 0:
         return None
     gap = min(free / 2, 0.06 * wide)
-    left = min(max((new[0] + new[2] - wide) / 2, room[0] + gap), room[1] - gap - wide)
-    return round(left), new[3] - high, round(left) + wide, new[3]
+    left, top, right, foot = _stands(now, new)
+    by = round(min(max(left, room[0] + gap), room[1] - gap - wide)) - left
+    return left + by, top, right + by, foot
 
 
 async def measure(
@@ -499,8 +501,8 @@ async def measure(
         outlines = _outlines(seen_.outlines, scale, x0, y0, thing.now)
         now, new = _around(outlines) if outlines else thing.now, thing.new
         if new:
-            if not seen_.whole:
-                return move, "hidden", completion.cost_usd
+            if not (seen_.whole and seen_.fits):
+                return move, "no_room" if seen_.whole else "hidden", completion.cost_usd
             exact = _box([round(v) for v in seen_.new], scale, x1 - x0, y1 - y0)
             if exact:
                 new = (exact[0] + x0, exact[1] + y0, exact[2] + x0, exact[3] + y0)
@@ -520,7 +522,7 @@ async def measure(
 
 # ------------------------------------------------------------------- draw ----
 
-DRAW_PROMPT = """This is a part of a photograph of a real shop display. Take away {what}. It goes completely, with everything that belongs to it, such as contents, handles, straps and labels, and with the shadow it casts. {marks}Show what is behind: {behind}. Continue the surfaces, edges and items that are already around that spot, in the same light and sharpness, and put nothing else there.
+DRAW_PROMPT = """This is a part of a photograph of a real shop display. Take away {what}. It goes completely, with everything that belongs to it, such as contents, handles, straps and labels, and with the shadow it casts. {marks}Show what is behind: {behind}. Continue the surfaces, edges and items that are already around that spot, in the same light and sharpness, and put nothing else there. An item that was partly covered is completed in its own shape and colour, and its label stays blank: write no word, number or price that cannot be read in the photograph.
 
 Keep everything else exactly as it is: every other item, its place, shape and colour, every label, patch and handle on it, all words, prices and signs, the shelves and furniture, the walls, the light, the camera angle and the framing. Add nothing. The result is a photograph, without any drawn line."""
 
@@ -574,7 +576,7 @@ class Drawing:
 
     def placed(self, boxes: list[Box]) -> Drawing:
         return replace(self, items=tuple(
-            (item, now, box) for (item, now, _), box in zip(self.items, boxes, strict=True)
+            (item, now, _stands(now, box)) for (item, now, _), box in zip(self.items, boxes, strict=True)
         ))
 
 
@@ -668,7 +670,7 @@ Then answer strictly:
 - same_items: everything in BEFORE is still in AFTER, apart from what the order takes away, and AFTER has nothing that was not there before
 - same_number: the number of each kind of item is the same, apart from what the order takes away
 - same_look: the moved items, and those next to them, have the same shape, proportions, colour, pattern, material, print and label as before, and the same size compared with their neighbours
-- clean: nothing is cut off, doubled, floating, half transparent or grown into something else, no drawn mark is left, and no bit of a moved or removed thing remains at its old place
+- clean: nothing is cut off, doubled, floating, half transparent or grown into something else, no drawn mark is left, no bit of a moved or removed thing remains at its old place, and no word, number or price can be read in AFTER that cannot be read in BEFORE
 - done: what was asked for has been done and can be seen without searching for it
 
 Do not mind a slightly different light, shadow, sharpness or grain, or that the surface, wall or item behind a moved item now comes into view.
@@ -679,11 +681,17 @@ PLACE_PROMPT = """
 This is where the things of the order are, each as {box_rule}. AFTER is just as large.
 {things}
 
-They were cut out of BEFORE and put down in AFTER, so look at that place especially.
-- eases: this step is meant to make the following problem smaller: "{problem}" Is it visibly smaller in AFTER, and nothing else worse, with no new hole, crowding or blocked view?
+They were cut out of BEFORE and put down in AFTER, so look at that place especially.{eases}
 - stands: each of them rests on its surface, neither floating nor sunk in, stands at a sensible distance from its neighbours, and covers no other item
-- fault: if any answer is false, where the problem is. "old_place": where the thing stood, something else is missing, new or drawn differently now. "left_over": nothing else is wrong there, but a bit of the moved or removed thing is still to be seen. "thing": the moved thing itself is torn, incomplete or distorted, or has bits of its old surroundings on it. "new_place": the thing is whole, but stands in the wrong spot. "idea": all of it is carried out well, but the problem did not get smaller. Otherwise empty
+- fault: if any answer is false, where the problem is. "old_place": where the thing stood, something else is missing, new or drawn differently now. "left_over": nothing else is wrong there, but a bit of the moved or removed thing is still to be seen. "thing": the moved thing itself is torn, incomplete or distorted, or has bits of its old surroundings on it. "new_place": the thing is whole, but stands in the wrong spot.{idea} Otherwise empty
 - better: only for "new_place": for each thing that was moved, in the order above, the box it should fill instead, in the same form. Keep the size it has now unless the size is the mistake. Otherwise an empty list"""
+
+
+# Only asked about a step that is another way than the advice. If it is the advice itself,
+# the picture shows what the review asked for, and that is enough.
+EASES = """
+- eases: this step is meant to make the following problem smaller: "{problem}" Is it visibly smaller in AFTER, and nothing else worse, with no new hole, crowding or blocked view?"""
+IDEA = """ "idea": all of it is carried out well, but the problem did not get smaller."""
 
 
 class Comparison(BaseModel):
@@ -702,14 +710,22 @@ class Comparison(BaseModel):
 
 
 class PlacedComparison(Comparison):
-    eases: bool
     stands: bool
-    fault: Literal["", "old_place", "left_over", "thing", "new_place", "idea"]
+    fault: Literal["", "old_place", "left_over", "thing", "new_place"]
     better: list[list[int]]
 
     @property
     def fine(self) -> bool:
-        return super().fine and self.stands and self.eases
+        return super().fine and self.stands
+
+
+class EasedComparison(PlacedComparison):
+    eases: bool
+    fault: Literal["", "old_place", "left_over", "thing", "new_place", "idea"]
+
+    @property
+    def fine(self) -> bool:
+        return super().fine and self.eases
 
 
 def _enlarged(part: np.ndarray, edge: int = 1024) -> Image.Image:
@@ -725,8 +741,9 @@ async def compare(
     """Are these the same items, do the moved ones stand right, and is the `problem` smaller?
 
     `things` are what the order is about, each with its place in `before` and in `after`
-    (None if it was taken away). Both parts are shown enlarged. Returns the answer, better
-    places in pixels of the parts if the check has any, and the cost.
+    (None if it was taken away). Without a `problem` that is not asked. Both parts are shown
+    enlarged. Returns the answer, better places in pixels of the parts if the check has any,
+    and the cost.
     """
     settings = get_settings()
     first, second = _enlarged(before), _enlarged(after)
@@ -737,12 +754,13 @@ async def compare(
         def at(box: Box | None) -> str:
             return str([round(v * scale) for v in box]) if box else "gone"
 
-        answer = PlacedComparison
+        answer = EasedComparison if problem else PlacedComparison
         text += PLACE_PROMPT.format(
             things="\n".join(
                 f"{n}. {what}: in BEFORE {at(now)}, in AFTER {at(new)}" for n, (what, now, new) in enumerate(things, 1)
             ),
-            box_rule=PIXEL_RULE.format(width=second.width, height=second.height), problem=problem,
+            box_rule=PIXEL_RULE.format(width=second.width, height=second.height),
+            eases=EASES.format(problem=problem) if problem else "", idea=IDEA if problem else "",
         )
     completion = await client.complete(
         model=settings.rearrange_check_model or settings.reasoning_model,
@@ -966,7 +984,7 @@ def build_graph(
                     (thing.what, spots.moved(thing.now, view), new and spots.moved(new, view))
                     for thing, new in zip(move.things, places, strict=True)
                 ],
-                problem=move.point.observation or move.point.advice,
+                problem="" if move.as_advised else move.point.observation or move.point.advice,
             ), left())
             record.fine, record.problem, record.verdict = seen.fine, seen.problem, seen.model_dump()
             fault = seen.fault or "old_place"
