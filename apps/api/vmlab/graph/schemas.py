@@ -290,11 +290,6 @@ class CheckedPoint(BaseModel):
     change: str = Field(description="For fix: the change that works here. Otherwise empty")
 
 
-class SourcedPoint(CheckedPoint):
-    verdict: Literal["wrong", "trivial", "fix", "source"]
-    source: int = Field(description="The number of the source for this finding, or 0")
-
-
 class CheckedSynthesis(BaseModel):
     """A multimodal review's synthesis: the findings are held against the photo first."""
 
@@ -302,12 +297,6 @@ class CheckedSynthesis(BaseModel):
     overall_summary: str
     actions: list[PrioritisedAction] = Field(min_length=1, max_length=3)
     uncertainty_note: str | None = None
-
-
-class SourcedSynthesis(CheckedSynthesis):
-    """The same, when pages were found for issues that had none."""
-
-    checked: list[SourcedPoint]
 
 
 class AnalysisResult(BaseModel):

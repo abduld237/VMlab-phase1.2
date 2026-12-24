@@ -463,13 +463,6 @@ of 19 December. The table can stay.
 For the client all of this is in `VMlab_Additional_Improvements.docx` (in `vmlab-roadmap/new/`,
 outside this repository), together with the other additions.
 
-### One more search per issue: built, tested, off
-
-`KNOWLEDGE_ISSUE_SEARCH=true` looks once more for a page for every planned issue that has none,
-beside the specialists (`back_up` in `graph/pipeline.py`, started with LangGraph's `Send`). It gave
-a new source to only 13 of 174 findings and did not pass its test, so it is off by default. Record:
-`docs/multimodal-rag-protocol.md`, round three.
-
 ### The priority mix
 
 Three sliders on the capture screen weight the specialists for one analysis.

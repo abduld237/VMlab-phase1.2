@@ -26,7 +26,6 @@ from vmlab.retrieval.retriever import FAULT, RetrievedChunk
 # prose whose point comes early.
 PAGE_CHARS = 2400
 PASSAGE_CHARS = 1800
-SOURCE_CHARS = 900  # of a page the closing check reads as text
 
 _SOURCE = {
     "canonical": "the retailer's own standard",
@@ -172,21 +171,6 @@ def page_blocks(pages: list[RetrievedChunk]) -> list[dict[str, Any]]:
         if page.image_url:
             blocks.append({"type": "image_url", "image_url": {"url": page.image_url}})
     return blocks
-
-
-def source_lines(backing: list[dict[str, Any]]) -> str:
-    """The pages found after the plan, numbered for the closing check."""
-    out = []
-    for number, found in enumerate(backing, 1):
-        page: RetrievedChunk = found["page"]
-        text = (
-            f"{number}. Label: {name_of(page)}. {page.heading}\n   Looked up for: {found['issue']}\n"
-            f"   The page: {' '.join(page.content.split())[:SOURCE_CHARS]}"
-        )
-        if page.picture:
-            text += f"\n   Its picture shows: {' '.join(page.picture.split())[:300]}"
-        out.append(text)
-    return "\n".join(out)
 
 
 def _leads(pages: list[RetrievedChunk]) -> str:

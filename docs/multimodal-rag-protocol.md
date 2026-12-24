@@ -413,3 +413,59 @@ main search of 16 of the 22 reviews ran without embeddings; the searches per iss
 affected. This leaves more issues without a page (33% against 30% in round two), which can only
 have helped Backed. No saved review of an earlier round carries the note. The app's own packages
 (`apps/api/requirements.txt`) do not include it. Run these scripts with `.venv/bin/python`.
+
+# Round four: every finished finding checked once more
+
+Written before any of it was run. The stop stays at $40.59, so $2.32 is left.
+
+**Why round three failed**, traced through its saved results. About 42 of the 86 issues it
+searched were in no finished finding (matched by words, so roughly). It compared only four pages
+and left out the list of contents, so its statement that the library has no rule for 48 issues
+goes further than the test allows: a page may exist that was never compared. And it aimed at the
+smaller problem: 80% of findings had a source already, while 18 of the 74 findings of test 8 were
+weak, only one because of its source. Mostly the change would not work in the photo or was not
+worth making.
+
+**What is new.** After the specialists, one check per section holds each finding against the
+photo and its enlarged halves: keep it, write a better change, or drop it (two always stay). A
+finding without a source may get one from the review's pages or from the list of contents.
+
+**Tuning**, two versions at most: the 74 judged findings of test 8. **Test:** the findings of the
+twelve planted-fault reviews of round three (`plain`), never judged and not used for tuning. The judge and
+prompt of test 1 mark every finding as it was and as it is now in one list. Two complete reviews
+show time, cost and errors.
+
+**It passes only if all hold:** (1) relevant and accurate findings at least 8 percentage points
+more; (2) not fewer such findings; (3) findings with a fitting source not a lower share; (4)
+every planted fault that was reported is still reported; (5) at most 8 seconds and $0.05 more
+for a review.
+
+**What it cannot show.** Whether whole reviews win side by side. The tested findings had already
+been through the closing check, while in a review the new check comes before it.
+
+## Result of round four: stopped after tuning, not built into the app
+
+$1.08 spent, $39.35 in all. Both tuning tries were used. Neither showed a gain, so the test on the
+twelve reviews and the complete reviews were not run.
+
+| | Relevant and accurate before | After |
+|---|---|---|
+| Try A: keep, repair or drop (74 findings, 10 photos) | 54 of 74 (73.0%) | 46 of 62 (74.2%) |
+| Try B: a dropped finding is replaced by a stronger one (4 of these photos) | 22 of 30 (73.3%) | 21 of 30 (70.0%) |
+
+Checks cost $0.045 to $0.048 a review and the slowest section took 5.5 to 11.3 s, over 8 s in 7
+of 14 reviews.
+
+**Why.** By the marks of test 8, the check of try A objected to 15 of the 18 weak findings, but
+also to 33 of the 56 good ones. It and the judge do not agree on what is worth doing: whether a
+small overlap matters, or whether a rack should move, is a matter of taste.
+
+**The judge wavers too.** Of 32 findings it was given a second time, word for word, it marked 25
+the same (78%). These were the disputed ones, so for all findings it is probably steadier. A gain of a few points
+cannot be shown with it on this many photos.
+
+**What follows.** Another AI step is not the way on. What is missing is a yardstick: findings
+marked by a person who knows the trade. With those the prompts can be tuned to that taste, and a
+gain can be measured.
+
+The code of rounds three and four is in the commit before the one that removed it.

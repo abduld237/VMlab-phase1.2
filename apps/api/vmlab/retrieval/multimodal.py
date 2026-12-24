@@ -77,7 +77,6 @@ PAGE_CANDIDATES_WITH_NOTES = 24
 CONTENTS_PICKS = 3
 OWN_PLACE = 10  # how many of the questions get their own best page among the candidates
 PASSAGE_CANDIDATES_PER_AGENT = 2
-ISSUE_CANDIDATES = 4  # pages compared for one issue that has none
 MAX_PAGES_PER_DOCUMENT = 6
 MAX_PAGES_PER_GUIDE = 3  # general guides match every photo a little
 
@@ -542,17 +541,6 @@ You choose background reading for three reviewers of one shop display. You get a
 passages: for each reviewer, at most {passages} passages that would change what it says about this display. creative_vm: how the display is executed and styled. retail_psychology: what shoppers notice, understand and feel. commercial: main product, prices, offers, range, products sold together. None is better than one that does not fit."""
 
 
-BACK_UP_SYSTEM = """\
-You look for the rule behind one remark about a shop display. You get a photograph of the display and the remark, then numbered pages from a library of merchandising standards, most with their picture.
-
-page: the number of the page whose own advice, followed in this display, would put right the very problem in the remark. A manager who opens the page must see at once that it is the rule for this. Judge by the principle, not by the product: a page on shirts turned sideways fits boxes turned sideways. A page that only shares a product, a word or a general aim does not fit. When two fit, take the more direct one, and the retailer's standard rather than a guide. 0 when none fits, which is common and a good answer."""
-
-
-class _Backing(BaseModel):
-    page: int
-    why: str = Field(description="At most 12 words")
-
-
 def candidate_blocks(
     cards: list[tuple[int, Card]], images: PageImages, *, pictures: bool, notes_chars: int = NOTES_CHARS
 ) -> list[dict[str, Any]]:
@@ -866,48 +854,6 @@ class KnowledgeBase:
             "/".join(str(len(v)) for v in found.passages.values()),
         )
         return found
-
-    async def back_up(
-        self, client: OpenRouterClient, *, issue: str, photo_url: str | None,
-        tenant_id: str | None = None, known: Iterable[str] = (),
-    ) -> tuple[RetrievedChunk | None, float]:
-        """The page with the rule behind one planned issue, or none, and what it cost.
-
-        `known` are the pages the review already has: the planner saw them and gave this
-        issue none of them. May raise; the caller sets the time limit.
-        """
-        settings, index = get_settings(), self.index
-        within = index.visible_to(tenant_id) & index.is_page
-        for id in known:
-            if id in index.row:
-                within[index.row[id]] = False
-        before = getattr(client, "embedding_cost_usd", 0.0)
-        vectors: list[np.ndarray] | None = None
-        try:
-            raw = await asyncio.wait_for(
-                client.embed([issue], model=settings.knowledge_embedding_model),
-                timeout=settings.knowledge_issue_timeout_seconds / 3,
-            )
-            vectors = [np.asarray(raw[0], dtype=np.float32)]
-        except Exception as exc:  # noqa: BLE001 - the keyword search still answers
-            logger.warning("no embedding for an issue (%s); keywords only", exc or type(exc).__name__)
-        cost = getattr(client, "embedding_cost_usd", 0.0) - before
-        rows = await asyncio.to_thread(
-            index.rank, [issue], vectors, within=within, pictures=self.pictures
-        )
-        cards = [c for c in (index.cards[row] for row in rows) if c.cite_as or c.rule_ids]
-        cards = cards[:ISSUE_CANDIDATES]
-        if not cards:
-            return None, cost
-        if self.pictures:
-            await self.images.load(card.image_path for card in cards)
-        answer, paid = await _judge(
-            client, system=BACK_UP_SYSTEM, notes=f"The remark: {issue}", photo_url=photo_url,
-            blocks=candidate_blocks(list(enumerate(cards, 1)), self.images, pictures=self.pictures),
-            schema=_Backing, name="backing", model=settings.knowledge_rerank_model,
-        )
-        found = self.chunk(cards[answer.page - 1]) if 1 <= answer.page <= len(cards) else None
-        return found, cost + paid
 
     async def fetch(self, ids: list[str], tenant_id: str | None) -> list[RetrievedChunk]:
         """The cards a saved review used, in the order given, with their pictures."""
