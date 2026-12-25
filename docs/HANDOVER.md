@@ -747,14 +747,17 @@ Without that reservation, similarity returns narrative sections and the
 specialists have nothing citable — which produced three perspectives and zero
 citations on a live run.
 
-### The AI-edited "before and after" image
+### The AI-edited "before and after" image (`IMAGE_MODE=reset`): until 25 December 2026
+
+**New reviews no longer get this picture.** They get the marked photo, described in the
+next section. Reviews from before keep theirs, and `IMAGE_MODE=reset` brings it back.
 
 After every review is saved, the user's own photo is sent to an image model with
 the analysis's top three actions and edited to show them applied. The result
 appears under the actions as a drag-to-compare slider, **labelled illustrative**
 — an image model drew what the changes might look like; it measured nothing.
 
-It is built so it can never cost the review:
+It is built so it can never cost the review (the marked photo works the same way):
 
 - It starts only **after** the review is saved, and `image_status` is set to
   `pending` in the same write that completes the review — otherwise the page
@@ -818,7 +821,7 @@ new workspaces are capped at five analyses a day. Turn it off with
 own storage path and served through 15-minute signed URLs; raw paths never reach
 the browser.
 
-### The marked photo (`IMAGE_MODE=marks`, migration 0013): built and tested, not switched on yet
+### The marked photo (`IMAGE_MODE=marks`, migration 0013): the default since 25 December 2026
 
 The edited picture above redraws the whole display. In all eight pictures that were looked at, goods had changed
 (three spray bottles became six, a two-piece outfit became a dress). The marked photo keeps the shop's own photo and
@@ -835,12 +838,11 @@ shows every point of the review at its place. **No image model is involved.**
   5 things that slid landed where they can stand. Most points (17 of 22) do not slide. Full record, faults and ideas:
   `docs/after-image-protocol.md`.
 
-**To switch it on, in this order:**
-1. Apply `db/migrations/0013_image_changes.sql` to the live database. It only adds one empty column.
-2. Set `IMAGE_MODE=marks` on the API service, or make it the default in `config.py`, and deploy both services.
+**What it needs:** the column from `db/migrations/0013_image_changes.sql`, which the live database has since
+25 December 2026. On a new database, apply it before the first deploy. The API also runs without the column: then only
+the marks are missing, and the log says so.
 
-The API also runs without the column: then only the marks are missing, and the log says so. `IMAGE_MODE=reset`
-is the way back.
+**The way back** is `IMAGE_MODE=reset` on the API service, then a deploy. Reviews that already have marks keep them.
 
 **Known limits**
 - The marks show the findings as they were first written. If approved feedback revises a section, they are not made again.
@@ -978,7 +980,7 @@ What differs on the OpenAI path, each found on a live call:
   `OPENAI_PRICE_*` settings (developers.openai.com/api/docs/pricing, 2026-12-16:
   gpt-6.2-sol $2 in / $0.10 cached / $10 out per million tokens; gpt-image-2.6
   $5 text in / $8 image in / $30 image out). Update them if prices change.
-- gpt-6.2-sol outputs text only. The after-image uses `gpt-image-2.6-flare`
+- gpt-6.2-sol outputs text only. The edited picture (`IMAGE_MODE=reset`) uses `gpt-image-2.6-flare`
   through `/images/edits`: on the same prompt it kept the real fixtures where
   `-sunburst` swapped a table base, and took 11-16s against 38-44s.
 - **Production runs on OpenAI since 2026-12-17.** Railway has two services, and
@@ -998,9 +1000,8 @@ What differs on the OpenAI path, each found on a live call:
   detected": it ignored `apps/api/railway.json`. Railway is retiring config
   files ("keep working until 2027-01-01"), so the API's start command is now
   also set in the service settings: Deploy, then Custom Start Command,
-  `uvicorn vmlab.main:app --host 0.0.0.0 --port $PORT`. **The web service still
-  relies on `apps/web/railway.json`; set its start command and healthcheck in
-  its settings before 2027-01-01.**
+  `uvicorn vmlab.main:app --host 0.0.0.0 --port $PORT`. The web service has its
+  own there too, `npm run start`, so both are ready for that date.
 
 ### The traffic-light diagnostic (migration 0010, `graph/nodes/inventory.py`)
 
@@ -1029,7 +1030,7 @@ list. The agents use a much shorter version of the same green/amber/red idea; se
 the multimodal knowledge section below.
 
 When it runs, it runs after the review is saved, side by side with the
-after-image, and has the same status contract (`inventory_status`
+picture of the changes, and has the same status contract (`inventory_status`
 none/pending/complete/failed, swept to failed if left pending past the timeout).
 `INVENTORY_MODEL` is separate from `REASONING_MODEL` because box quality varies a
 great deal between models.

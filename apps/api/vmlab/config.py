@@ -406,10 +406,13 @@ class Settings(BaseSettings):
     # out of time leaves the feedback pending review -- never approved.
     sentiment_timeout_seconds: float = 8.0
 
-    # --- The AI-edited image ------------------------------------------------
-    # After the text review is saved, the user's own photo is edited to show the
-    # top three actions applied -- the deck's "Before / After" view. It is
-    # labelled illustrative in the interface, because it is.
+    # --- The picture of the changes ------------------------------------------
+    # Made after the text review is saved. Since 25 December 2026 it is the user's own
+    # photo with every point marked in it (image_mode, below), and no image model is asked.
+    #
+    # image_edit_model is for the picture before that, image_mode "reset": the photo is
+    # edited to show the top three actions applied -- the deck's "Before / After" view. It
+    # is labelled illustrative in the interface, because it is.
     #
     # Measured on real photos from the live database, 2026-10-15:
     #
@@ -433,11 +436,12 @@ class Settings(BaseSettings):
     # Generous: a slow image only delays the picture, never the review, which
     # is already on screen by the time this starts.
     image_timeout_seconds: float = 90.0
-    # What the picture shows. "reset": the whole display tidied up in one AI edit, which also
-    # changes the items themselves. "marks": the user's own photo, unchanged, with every
-    # point of the review at its place, and what should stand elsewhere slides there
-    # (graph/marks.py; needs migration 0013). About $0.05 and 16 s, 25 December 2026.
-    image_mode: Literal["reset", "marks"] = "reset"
+    # What the picture shows. "marks": the user's own photo, unchanged, with every point of
+    # the review at its place, and what should stand elsewhere slides there (graph/marks.py;
+    # needs migration 0013). About $0.05 and 16 s, 25 December 2026. "reset": the whole
+    # display tidied up in one AI edit, which also changed the goods themselves in every
+    # picture that was looked at. It is the way back.
+    image_mode: Literal["reset", "marks"] = "marks"
     marks_timeout_seconds: float = 60.0
     # The rest is for an after-image that moves the real items (graph/rearrange.py). It
     # missed its test twice (docs/after-image-protocol.md), so the app does not offer it;

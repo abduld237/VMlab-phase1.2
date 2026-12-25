@@ -1007,10 +1007,19 @@ async def _analysis_with_pending_image() -> str:
     return analysis_id
 
 
-async def test_a_generated_image_is_stored_and_served_signed(client):
+def test_the_picture_of_a_new_review_is_the_marked_photo():
+    """The edited picture changed the goods, so it is no longer what a review gets by itself."""
+    from vmlab.config import Settings
+
+    assert Settings.model_fields["image_mode"].default == "marks"
+
+
+async def test_a_generated_image_is_stored_and_served_signed(client, monkeypatch):
     from vmlab.api.routes.analyses import _generate_display_image
+    from vmlab.config import get_settings
     from vmlab.graph.nodes import visualise
 
+    monkeypatch.setattr(get_settings(), "image_mode", "reset")
     _ImageClient.fail = False
     analysis_id = await _analysis_with_pending_image()
     await _generate_display_image(
@@ -1030,10 +1039,12 @@ async def test_a_generated_image_is_stored_and_served_signed(client):
     assert "storage_path" not in body and "generated_image_path" not in body, "raw paths stay server-side"
 
 
-async def test_a_failed_image_never_breaks_the_review(client):
+async def test_a_failed_image_never_breaks_the_review(client, monkeypatch):
     """The review is already saved; losing the picture must cost only the picture."""
     from vmlab.api.routes.analyses import _generate_display_image
+    from vmlab.config import get_settings
 
+    monkeypatch.setattr(get_settings(), "image_mode", "reset")
     _ImageClient.fail = True
     analysis_id = await _analysis_with_pending_image()
     await _generate_display_image(  # must not raise
@@ -1085,7 +1096,7 @@ async def test_marks_that_fail_never_break_the_review(client, monkeypatch):
 
 async def test_without_the_new_column_only_the_marks_are_missing(client, monkeypatch):
     """A push deploys at once, a migration is applied by hand. Between the two, every page
-    still opens, today's picture still works, and a marked photo fails quietly."""
+    still opens, the edited picture still works, and a marked photo fails quietly."""
     from vmlab.api.routes.analyses import _generate_display_image
     from vmlab.config import get_settings
     from vmlab.tenancy.session import service_session

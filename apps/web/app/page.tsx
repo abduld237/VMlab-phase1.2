@@ -194,7 +194,7 @@ export default function CapturePage() {
                 "Creative & visual merchandising",
                 "Retail psychology & customer behaviour",
                 "Commercial performance",
-                "An AI-edited picture of the top changes",
+                "Every change marked in your own photo",
               ].map((line) => (
                 <li key={line} className="flex items-center gap-2.5">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lavender text-violet-700">
